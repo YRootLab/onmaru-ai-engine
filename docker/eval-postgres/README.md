@@ -20,10 +20,13 @@
 
 `SnapshotGenerationLoader`는 하네스가 소유한 snapshot만 받아 실제 lexical adapter의
 후보와 EvidenceSelector, 공개 원문 및 검토 registry를 GenerationInput으로 연결합니다.
-DSN/환경 설정이나 연결 생성 코드는 없으며 loopback 임시 포트의 전용 평가 DB만
-허용합니다. typed snapshot 버전은 E2ERunner 생성자에서 planner 실행 전에 주입하고,
+DSN/환경 설정이나 연결 생성 코드는 없습니다. trusted 격리 하네스가 snapshot을
+제공한다는 전제이며 loopback/임시 포트/평가 DB명 검사는 연결 provenance를 완전히
+증명하는 보안장치가 아닌 보조 검사입니다. typed snapshot 버전은 E2ERunner 생성자에서
+planner 실행 전에 주입하고,
 loader에서 승인계획과 다시 비교합니다. 승인 후 plan/versions를 바꾸지 않습니다.
-최소 지원은 LEXICAL_ONLY 추천이며 hybrid/dense 생성 연결 및 전체 corpus 평가는
+지원은 RECOMMEND operation과 LEXICAL_ONLY 추천에 한정됩니다. 다른 operation은
+지원하지 않으며 hybrid/dense 생성 연결 및 전체 corpus 평가는
 이 부분 변경의 범위가 아닙니다. 기본 offline CLI 동작도 유지합니다.
 
 추가 13건은 정확한 공개 span을 production reviewed-fact importer로 검증한 뒤 실제

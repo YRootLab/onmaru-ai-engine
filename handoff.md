@@ -998,5 +998,6 @@ Continuation checkpoint (2026-11-24, production execution):
 - 승인: typed request_versions 생성자 주입 후 실제 snapshot과 재검사; DSN 설정 없이 strict harness가 연 snapshot만 소비. 공개 DB 검색/검토 fact/원문 span을 실제 GenerationInput과 별도 cassette로 연결.
 - AC: DB 검색→생성 재생/실패 nonzero만 부분 충족 목표. dialog/live-nightly/secret 미완료 및 Issue OPEN 유지.
 - 변경: eval loader/runner, strict 시험과 공개 cassette, strict script 및 문서. BE/query policy 제외.
-- 검증: full1359passed78skipped, strict32passed0skipped, CI범위ruff/mypy256files 통과. 버전/필터/철회/span/무기록/live0 포함. 운영접속/배포 금지; 외부리뷰/필수CI/merge전보고 남음.
+- 검증: full1359passed78skipped, strict32passed0skipped, CI범위ruff/mypy256files 통과. 버전/필터/철회/span/무기록/live0 포함. 운영접속/배포 금지.
+- 부분 PR https://github.com/YRootLab/onmaru-ai-engine/pull/161. Coordinator 외부리뷰에서 추가 P1/P2 없음, provenance 전제와 RECOMMEND/LEXICAL_ONLY 한정 문구 보완. 필수 CI 및 head/base 확인 후 승인된 일반병합 예정.
 - 중복 seam 편집 정리 전 diff/test는 /tmp/onmaru152-before-dedup.patch 및 /tmp/onmaru152-test-before-dedup.py로 보존.
