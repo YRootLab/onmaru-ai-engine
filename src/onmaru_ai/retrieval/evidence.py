@@ -108,7 +108,6 @@ class EvidenceSelector:
                     start_offset, end_offset = int(row["start_offset"]), int(row["end_offset"])
                     tier = "C"
                 else:
-                    # Grounding Tier A: catalog-level evidence for places without approved facts
                     revoked_places: frozenset[Any] = (
                         getattr(snapshot, "revoked_places", frozenset())
                     )
@@ -119,8 +118,46 @@ class EvidenceSelector:
                         continue
                     if any(src[1] == place_id for src in revoked_sources):
                         continue
-                    start_offset, end_offset = 0, 1
-                    tier = "A"
+
+                    # Grounding Tier B: raw document chunk span
+                    chunk_row = None
+                    try:
+                        chunk_rows = snapshot.connection.execute(
+                            """SELECT c.start_offset, c.end_offset, c.chunk_text, d.normalized_text
+                             FROM ai.chunks c
+                             JOIN ai.documents d USING (revision_id, document_id)
+                            WHERE c.revision_id=%s AND c.chunk_id=%s
+                              AND c.place_id=%s AND d.source_id=c.place_id
+                              AND d.source_id=%s AND d.source_revision=%s
+                              AND d.eligibility_status='PUBLIC'""",
+                            (
+                                snapshot.versions.corpus_revision,
+                                chunk_id,
+                                str(cand["place_id"]),
+                                str(cand["place_id"]),
+                                str(cand["source_revision"]),
+                            ),
+                        ).fetchall()
+                        def _matches_chunk(c_row: Mapping[str, Any]) -> bool:
+                            s_off = int(c_row["start_offset"])
+                            e_off = int(c_row["end_offset"])
+                            return (
+                                c_row["normalized_text"][s_off:e_off] == c_row["chunk_text"]
+                                and len(str(c_row["chunk_text"]).strip()) > 10
+                            )
+
+                        chunk_row = next((cr for cr in chunk_rows if _matches_chunk(cr)), None)
+                    except Exception:
+                        chunk_row = None
+
+                    if chunk_row is not None:
+                        start_offset = int(chunk_row["start_offset"])
+                        end_offset = int(chunk_row["end_offset"])
+                        tier = "B"
+                    else:
+                        # Grounding Tier A: catalog-level evidence fallback
+                        start_offset, end_offset = 0, 1
+                        tier = "A"
             else:
                 # Never mint evidence with guessed offsets.
                 continue
@@ -259,7 +296,69 @@ class EvidenceSelector:
             counts[place_id] += 1
             selected_chunks.add(chunk_id)
 
-        # Tier A fallback for places in requested without reviewed facts
+        # Tier B fallback for places in requested without reviewed facts
+        places_with_evidence = {e.place_id for e in selected}
+        missing_places = [p for p in requested if p not in places_with_evidence]
+        if missing_places:
+            try:
+                chunk_rows = snapshot.connection.execute(
+                    """SELECT c.chunk_id, c.place_id, c.start_offset, c.end_offset,
+                              c.chunk_text, d.place_id AS corpus_place_uuid, d.source_id,
+                              d.source_revision, d.source_type, d.region_code, d.category_code,
+                              d.eligibility_status, d.normalized_text
+                         FROM ai.chunks c
+                         JOIN ai.documents d USING (revision_id, document_id)
+                        WHERE c.revision_id=%s AND c.place_id = ANY(%s)
+                          AND d.source_id=c.place_id AND d.eligibility_status='PUBLIC'
+                        ORDER BY c.place_id, c.ordinal""",
+                    (snapshot.versions.corpus_revision, list(missing_places)),
+                ).fetchall()
+                for crow in chunk_rows:
+                    pid = str(crow["place_id"])
+                    cid = str(crow["chunk_id"])
+                    reg_code = str(crow["region_code"] or "").casefold()
+                    cat_code = str(crow["category_code"] or "").casefold()
+                    if (
+                        pid not in missing_places
+                        or pid in filters.excluded_place_ids
+                        or (filters.place_ids is not None and pid not in filters.place_ids)
+                        or counts[pid] >= self._max_per_place
+                        or len(selected) >= self._max_total
+                        or cid in selected_chunks
+                        or str(crow["corpus_place_uuid"]) in revoked_places
+                        or (crow["source_type"], crow["source_id"], crow["source_revision"])
+                        in revoked_sources
+                        or (region_codes is not None and reg_code not in region_codes)
+                        or (category_codes is not None and cat_code not in category_codes)
+                    ):
+                        continue
+                    st, en = int(crow["start_offset"]), int(crow["end_offset"])
+                    norm_text = crow["normalized_text"]
+                    if (
+                        norm_text[st:en] != crow["chunk_text"]
+                        or len(str(crow["chunk_text"]).strip()) <= 10
+                    ):
+                        continue
+                    selected.append(
+                        Evidence.model_validate(
+                            {
+                                "evidenceId": f"ev-sql-b-{len(selected) + 1}",
+                                "chunkId": cid,
+                                "placeId": pid,
+                                "sourceId": str(crow["source_id"]),
+                                "sourceRevision": str(crow["source_revision"]),
+                                "startOffset": st,
+                                "endOffset": en,
+                                "tier": "B",
+                            }
+                        )
+                    )
+                    counts[pid] += 1
+                    selected_chunks.add(cid)
+            except Exception:
+                pass
+
+        # Tier A fallback for places in requested without reviewed facts or chunk spans
         places_with_evidence = {e.place_id for e in selected}
         missing_places = [p for p in requested if p not in places_with_evidence]
         for place_id in missing_places:
