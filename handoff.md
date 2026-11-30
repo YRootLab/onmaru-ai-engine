@@ -1,5 +1,24 @@
 # Handoff
 
+Current work (Issue #132: [Retrieval] BM25 키워드·벡터 재작성 질의 분리와 선호 완화 재검색):
+- Issue: [#132](https://github.com/YRootLab/onmaru-ai-engine/issues/132), branch `feature/132-retrieval-query-separation-relaxation` from `develop`.
+- Goal: Separate BM25 keyword query from dense rewritten query (with `query:` prefix), eliminate BM25-only route when preferences exist (forcing HYBRID), implement 1-turn preference relaxation on insufficient evidence while strictly preserving mandatory filters, and apply preference tag match score bonus during reranking.
+- Implemented:
+  - `src/onmaru_ai/query/planner.py`:
+    - Updated `retrieval_mode`: when preferences (`vibe`, `who`, `purpose`) are present, any query that would otherwise be `LEXICAL_ONLY` is promoted to `HYBRID`.
+  - `src/onmaru_ai/retrieval/hybrid.py`:
+    - Extended `HybridSearchRequest` with `keywords`, `rewritten_query`, `preference_tags`, and `allow_relaxation`.
+    - In `execute()`: BM25 uses `keywords` (joined as string), while dense search uses `rewritten_query` with `query:` prefix.
+    - Added 1-turn relaxation re-search when retrieval status is `NO_EVIDENCE` and relaxation is allowed. Post-filter strictly enforces all mandatory filters (`public_only`, `place_ids`, `region_codes`, `category_codes`, `excluded_place_ids`), guaranteeing zero mandatory constraint violations.
+  - `src/onmaru_ai/retrieval/rerank.py`:
+    - Updated `rerank_candidates` and `Reranker.rerank`: accepts `preference_tags` and applies score bonus (`+0.1` per matched tag) using `TAG_BY_ID` vocabulary from Issue #131.
+  - `tests/retrieval/test_hybrid_query_separation.py`:
+    - Added 4 automated tests verifying BM25 keyword query vs dense rewritten query separation, preference queries avoiding BM25-only mode, 1-turn relaxation preserving mandatory constraints (0 violations), and reranker preference tag bonus.
+- Verification:
+  - `uv run pytest` → 1259 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (240 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #131: [Corpus] 오프라인 분위기·특징 태그 배치 (원문 근거 필수)):
 - Issue: [#131](https://github.com/YRootLab/onmaru-ai-engine/issues/131), branch `feature/131-offline-vibe-tags` from `develop`.
 - Goal: Define fixed vibe, companion, and context tag vocabulary (`TAG_VOCABULARY_VERSION = "vibe-tags-v1"`), extract grounded tags with mandatory exact character offset spans in source text, discard any tags without evidence, and report sample inspection precision.
