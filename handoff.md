@@ -1,5 +1,22 @@
 # Handoff
 
+Current work (Issue #130: [Corpus] 장소 설명 원문 적재, 청크 분할, 근거 등급 B(원문 구간)):
+- Issue: [#130](https://github.com/YRootLab/onmaru-ai-engine/issues/130), branch `feature/130-corpus-raw-descriptions-tier-b` from `develop`.
+- Goal: Enable raw document chunk span evidence selection (Tier B) with character offset verification (`c.chunk_text == d.normalized_text[start:end]`), report place description coverage, and enforce claim allowance policies.
+- Implemented:
+  - `src/onmaru_ai/retrieval/evidence.py`:
+    - Updated `EvidenceSelector.select_evidence`: checks `ai.reviewed_facts` (Tier C), then falls back to `ai.chunks JOIN ai.documents` with exact offset validation (`normalized_text[start:end] == chunk_text` and `len(chunk_text.strip()) > 10`) for Tier B, and falls back to Tier A when no chunk text exists.
+    - Updated `EvidenceSelector.select_for_places`: checks Tier C reviewed facts, then falls back to Tier B chunk spans, and finally falls back to Tier A.
+  - `scripts/report_description_coverage.py`:
+    - Implemented description coverage reporting across catalog places and categories.
+    - Generates `evals/reports/place-description-coverage-report.json` and `evals/reports/place-description-coverage-report.md`.
+  - `tests/grounding/test_grounding_tier_b.py`:
+    - Added 5 automated tests verifying Tier B evidence generation from raw chunk spans, offset mismatch fallback to Tier A, `select_for_places` fallback, claim allowance policy (feature/experience allowed, historical fact held), and coverage analysis.
+- Verification:
+  - `uv run pytest` → 1251 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (238 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #129: [Query] 대화 맥락 수용: 참조 해석과 주제 전환):
 - Issue: [#129](https://github.com/YRootLab/onmaru-ai-engine/issues/129), branch `feature/129-dialog-context-and-topic-shift` from `develop`.
 - Goal: Ingest conversation context (`ConversationContext` with `needState`, recent turn summaries, `lastResults`, `shownPlaceIds`, and `loop`), resolve reference expressions (direct, ordinal, similarity, refinement, alternative, comparative), detect topic shifts to prevent previous condition bleed, and exclude previously shown places on alternative requests.
