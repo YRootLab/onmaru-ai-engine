@@ -9,7 +9,8 @@ from onmaru_ai.contracts.models import CanonicalField, HardFilters, SafeQueryReq
 from onmaru_ai.contracts.vocabulary import ConceptCode
 
 from .dictionary import CatalogEntry, Mention, match_mentions
-from .normalization import OUT_OF_SCOPE, SENSITIVE, normalize_query
+from .normalization import normalize_query
+from .policy import policy_reason
 
 Operation = Literal["RECOMMEND", "EXPLAIN", "COMPARE", "REFINE"]
 ClarifyReason = Literal[
@@ -101,10 +102,9 @@ def _narrow(upper: tuple[str, ...] | None, selected: tuple[str, ...]) -> tuple[s
 
 def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> Interpretation:
     text = normalize_query(request.safe_query)
-    if not text or len(text) > 240 or SENSITIVE.search(text):
-        raise InterpretationError("SEMANTIC_LOSS")
-    if OUT_OF_SCOPE.search(text):
-        raise InterpretationError("UNSUPPORTED_SCOPE")
+    denied = policy_reason(text)
+    if denied is not None:
+        raise InterpretationError(denied)
     mentions = match_mentions(text, catalog)
     spans = [(m.start, m.end) for m in mentions]
     marked = [(m, _negative(text, m, mentions[i + 1].start if i + 1 < len(mentions)
