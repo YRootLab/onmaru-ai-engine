@@ -1,5 +1,24 @@
 # Handoff
 
+Current work (Issue #122: [Eval] 검색·e2e·대화 실행기, CI 코퍼스 스냅샷, LLM 녹화·재생):
+- Issue: [#122](https://github.com/YRootLab/onmaru-ai-engine/issues/122), branch `feature/122-eval-runners-snapshot-recorder` from `develop`.
+- Goal: Implement Retrieval, E2E, and Dialog evaluation runners, CI corpus snapshot Docker/SQL environment, and deterministic LLM recording/playback cache for reproducible evaluations.
+- Implemented:
+  - `packages/onmaru-eval/src/onmaru_eval/llm/recorder.py` & `__init__.py`: Deterministic `LLMRecorder` with cache key generation (`sha256`) and modes `PLAYBACK_ONLY`, `RECORD_UPDATE`, `RECORD_OR_PLAY`.
+  - `packages/onmaru-eval/src/onmaru_eval/models.py`: Added `recall_at_10`, `ndcg_at_10`, `grounded_answer_rate`, `constraint_violation_rate`, `p95_latency_ms` to `FlexibilityMetrics`, added `expected_places` to `CaseExpected`.
+  - `packages/onmaru-eval/src/onmaru_eval/runners/base.py`: Abstract `BaseRunner` definition.
+  - `packages/onmaru-eval/src/onmaru_eval/runners/retrieval.py`: `RetrievalRunner` measuring Recall@10 and nDCG@10.
+  - `packages/onmaru-eval/src/onmaru_eval/runners/e2e.py`: `E2ERunner` executing full pipeline with plan approval and constraint verification.
+  - `packages/onmaru-eval/src/onmaru_eval/runners/dialog.py`: `DialogRunner` supporting multi-turn conversation simulation.
+  - `packages/onmaru-eval/src/onmaru_eval/cli.py`: Added `--runners` argument to `onmaru-eval run`.
+  - `docker/eval-postgres/init.sql` & `Dockerfile`: Standalone Postgres schema and seed data for CI evaluation corpus snapshot.
+  - `.github/workflows/eval-nightly.yml`: GitHub Actions nightly regression workflow.
+  - `packages/onmaru-eval/tests/test_runners_e2e_and_recorder.py`: 6 unit tests for all runners and recorder.
+- Verification:
+  - `uv run pytest` → 1219 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (227 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #124: [Query] 여행 니즈 슬롯 프레임 계약, 카테고리 카탈로그, 카탈로그 그라운딩):
 - Issue: [#124](https://github.com/YRootLab/onmaru-ai-engine/issues/124), branch `feature/124-query-slot-frame-and-grounding` from `develop`.
 - Goal: Define query understanding results as a 9-slot travel needs frame (WHERE, WHAT, VIBE, WHO, WHEN, HOW, REF, NOT, PURPOSE) with source, confidence, status, resolve category expression mappings to canonical categories in catalog, deterministic exact/synonym/trigram grounding with AMBIGUOUS detection, and enforce INFERRED values exclusion from hard filters.

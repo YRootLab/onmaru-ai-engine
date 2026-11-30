@@ -80,9 +80,7 @@ class QueryPlannerRunner:
             actual_reason = plan.clarification.reason if plan.clarification else None
             matches_reason = (expected.reason is None) or (expected.reason == actual_reason)
             outcome: OutcomeType = (
-                "NECESSARY_CLARIFICATION"
-                if not case.is_answerable
-                else "UNNECESSARY_CLARIFICATION"
+                "NECESSARY_CLARIFICATION" if not case.is_answerable else "UNNECESSARY_CLARIFICATION"
             )
             if matches_reason:
                 return CaseExecutionResult(

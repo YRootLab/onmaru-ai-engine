@@ -105,9 +105,7 @@ def generate_markdown_report(report: EvalReport) -> str:
     lines.append("## Gate Evaluation")
     lines.append("")
     if report.gate.passed:
-        lines.append(
-            f"✨ All **{report.gate.rules_checked}** threshold and baseline rules passed."
-        )
+        lines.append(f"✨ All **{report.gate.rules_checked}** threshold and baseline rules passed.")
     else:
         lines.append(f"⚠️ **{len(report.gate.violations)}** gate violation(s) detected:")
         lines.append("")

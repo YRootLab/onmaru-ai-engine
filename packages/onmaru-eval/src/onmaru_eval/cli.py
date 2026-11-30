@@ -7,6 +7,7 @@ import datetime
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from onmaru_eval.compare import compare_reports, generate_markdown_comparison
 from onmaru_eval.gates.evaluator import evaluate_gates, load_thresholds
@@ -14,8 +15,11 @@ from onmaru_eval.metrics.flexibility import compute_flexibility_metrics
 from onmaru_eval.models import EvalReport
 from onmaru_eval.reporting.json_report import export_json_report, load_json_report
 from onmaru_eval.reporting.markdown_report import generate_markdown_report
+from onmaru_eval.runners.dialog import DialogRunner
+from onmaru_eval.runners.e2e import E2ERunner
 from onmaru_eval.runners.plan import QueryPlannerRunner
 from onmaru_eval.runners.qu import QueryUnderstandingRunner
+from onmaru_eval.runners.retrieval import RetrievalRunner
 from onmaru_eval.suites import load_suite_cases
 
 
@@ -31,14 +35,30 @@ def _get_git_commit() -> str | None:
 
 def run_command(args: argparse.Namespace) -> int:
     cases = load_suite_cases(suite=args.suite, input_path=args.input)
-    qu_runner = QueryUnderstandingRunner()
-    plan_runner = QueryPlannerRunner()
 
-    qu_summary = qu_runner.run_suite(cases)
-    plan_summary = plan_runner.run_suite(cases)
+    runners_map: dict[str, Any] = {
+        "qu": QueryUnderstandingRunner(),
+        "plan": QueryPlannerRunner(),
+        "retrieval": RetrievalRunner(),
+        "e2e": E2ERunner(),
+        "dialog": DialogRunner(),
+    }
+    requested = getattr(args, "runners", None) or ["qu", "plan"]
+    if "all" in requested:
+        requested = ["qu", "plan", "retrieval", "e2e", "dialog"]
 
-    # Compute overall flexibility metrics from plan runner results (primary path)
-    flexibility_metrics = compute_flexibility_metrics(plan_summary.results)
+    runner_summaries: dict[str, Any] = {}
+    for r_name in requested:
+        if r_name in runners_map:
+            runner_summaries[r_name] = runners_map[r_name].run_suite(cases)
+
+    # Compute overall flexibility metrics from plan runner results if present, else first runner
+    primary_results = (
+        runner_summaries["plan"].results
+        if "plan" in runner_summaries
+        else next(iter(runner_summaries.values())).results
+    )
+    flexibility_metrics = compute_flexibility_metrics(primary_results)
 
     # Baseline comparison metrics if provided
     base_report = None
@@ -61,10 +81,7 @@ def run_command(args: argparse.Namespace) -> int:
         timestamp=datetime.datetime.now(datetime.UTC).isoformat(),
         commit=_get_git_commit(),
         metrics=flexibility_metrics,
-        runners={
-            "qu": qu_summary,
-            "plan": plan_summary,
-        },
+        runners=runner_summaries,
         gate=gate_result,
     )
 
@@ -140,6 +157,13 @@ def main(argv: list[str] | None = None) -> int:
         choices=["pr", "baseline", "a2", "merge", "nightly", "release"],
         default="pr",
         help="Evaluation suite to run (default: pr)",
+    )
+    run_parser.add_argument(
+        "--runners",
+        nargs="+",
+        choices=["qu", "plan", "retrieval", "e2e", "dialog", "all"],
+        default=["qu", "plan"],
+        help="Runners to execute (default: qu plan)",
     )
     run_parser.add_argument("--input", default=None, help="Optional custom input cases JSON file")
     run_parser.add_argument("--output", default=None, help="Output JSON report path")

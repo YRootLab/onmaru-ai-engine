@@ -2,11 +2,28 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import Any
 
 from onmaru_ai.contracts import SafeQueryRequest
 from onmaru_ai.query import CatalogEntry
-from onmaru_eval.models import EvaluationCase
+from onmaru_eval.models import CaseExecutionResult, EvaluationCase, RunnerSummary
+
+
+class BaseRunner(ABC):
+    """Abstract base runner for onmaru-eval."""
+
+    @property
+    @abstractmethod
+    def name(self) -> str: ...
+
+    @abstractmethod
+    def run_case(self, case: EvaluationCase) -> CaseExecutionResult: ...
+
+    @abstractmethod
+    def run_suite(self, cases: Sequence[EvaluationCase]) -> RunnerSummary: ...
+
 
 DEFAULT_CATALOG: tuple[CatalogEntry, ...] = (
     CatalogEntry(code="JEONJU", kind="REGION", display_label="전주", synonyms=("전주시",)),
@@ -52,23 +69,25 @@ def build_safe_query_request(case: EvaluationCase) -> SafeQueryRequest:
             ["PUBLIC_ADDRESS", "REGION_CODE", "CATEGORY_CODE", "PUBLIC_STATUS"],
         ),
     }
-    return SafeQueryRequest.model_validate({
-        "schemaVersion": "ai-safe-query.v1",
-        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
-        "safeQuery": case.query,
-        "confirmedContext": context,
-        "authorityBounds": authority_bounds,
-        "versions": {
-            "corpusRevision": "corpus-1",
-            "configHash": "sha256:" + "a" * 64,
-            "questionDictionaryVersion": "questions-1",
-            "sourceRevocationSequence": 7,
-        },
-        "limits": {
-            "bm25K": 20,
-            "vectorK": 20,
-            "rerankK": 30,
-            "evidenceK": 12,
-            "maxPlaces": 5,
-        },
-    })
+    return SafeQueryRequest.model_validate(
+        {
+            "schemaVersion": "ai-safe-query.v1",
+            "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+            "safeQuery": case.query,
+            "confirmedContext": context,
+            "authorityBounds": authority_bounds,
+            "versions": {
+                "corpusRevision": "corpus-1",
+                "configHash": "sha256:" + "a" * 64,
+                "questionDictionaryVersion": "questions-1",
+                "sourceRevocationSequence": 7,
+            },
+            "limits": {
+                "bm25K": 20,
+                "vectorK": 20,
+                "rerankK": 30,
+                "evidenceK": 12,
+                "maxPlaces": 5,
+            },
+        }
+    )

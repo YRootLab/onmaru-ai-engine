@@ -70,14 +70,10 @@ def compare_reports(
         or base_m.unanswerable_rejection_rate is not None
     ):
         c_val = (
-            cur_m.unanswerable_rejection_rate.value
-            if cur_m.unanswerable_rejection_rate
-            else 1.0
+            cur_m.unanswerable_rejection_rate.value if cur_m.unanswerable_rejection_rate else 1.0
         )
         b_val = (
-            base_m.unanswerable_rejection_rate.value
-            if base_m.unanswerable_rejection_rate
-            else 1.0
+            base_m.unanswerable_rejection_rate.value if base_m.unanswerable_rejection_rate else 1.0
         )
         metrics_diff["unanswerableRejectionRate"] = diff(c_val, b_val)
 
