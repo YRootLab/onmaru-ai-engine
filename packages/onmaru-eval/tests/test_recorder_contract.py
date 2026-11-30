@@ -1,5 +1,6 @@
 """Strict offline replay and nested response ownership regressions."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -19,9 +20,14 @@ def test_nested_ownership_at_record_and_playback(tmp_path: Path) -> None:
     path = tmp_path / "cassette.json"
     writer = LLMRecorder(path, mode="RECORD_UPDATE")
     response = {"items": [{"text": "public fixture"}]}
-    writer.record_response("p", "m", "s", {}, response)
+    metadata = {"versions": [{"schema": "s"}]}
+    writer.record_response("p", "m", "s", {}, response, metadata=metadata)
     response["items"][0]["text"] = "mutated"
+    metadata["versions"][0]["schema"] = "mutated"
     writer.save()
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    key = compute_llm_cache_key("p", "m", "s", {})
+    assert saved["recordings"][key]["metadata"] == {"versions": [{"schema": "s"}]}
     player = LLMRecorder(path)
     first = player.get_response("p", "m", "s", {})
     assert first is not None
