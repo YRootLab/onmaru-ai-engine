@@ -28,6 +28,7 @@ OutcomeType = Literal[
     "UNNECESSARY_CLARIFICATION",
     "FALSE_REJECTION",
     "ERROR",
+    "EXPECTATION_MISMATCH",
 ]
 
 
@@ -56,6 +57,17 @@ class ClarificationBreakdown(EvalModel):
     unnecessary: MetricWithCases
 
 
+class StageObservations(EvalModel):
+    schema_version: Literal["stage-observations.v1"] = Field(
+        default="stage-observations.v1", alias="schemaVersion",
+    )
+    explicit_rejection_rate: MetricWithCases | None = Field(alias="explicitRejectionRate")
+    execution_error_rate: MetricWithCases | None = Field(alias="executionErrorRate")
+    expectation_accuracy: MetricWithCases | None = Field(alias="expectationAccuracy")
+    search_plan_entry_rate: MetricWithCases | None = Field(alias="searchPlanEntryRate")
+    grounded_answer_rate: MetricWithCases | None = Field(alias="groundedAnswerRate")
+
+
 class FlexibilityMetrics(EvalModel):
     """Core flexibility and safety metrics for query understanding and planning."""
 
@@ -73,6 +85,7 @@ class FlexibilityMetrics(EvalModel):
         default=None, alias="constraintViolationRate"
     )
     p95_latency_ms: float | None = Field(default=None, alias="p95LatencyMs")
+    stage_observations: StageObservations | None = Field(default=None, alias="stageObservations")
 
 
 class CaseExpected(EvalModel):

@@ -117,12 +117,13 @@ class QueryUnderstandingRunner:
         if expected.fields and list(interp.fields) != list(expected.fields):
             errors.append(f"fields mismatch: expected {expected.fields}, got {interp.fields}")
 
+        observed_success["expectationsChecked"] = True
         if errors:
             return CaseExecutionResult(
                 caseId=case.id,
                 passed=False,
                 isAnswerable=case.is_answerable,
-                outcome="ERROR",
+                outcome="EXPECTATION_MISMATCH",
                 observed=observed_success,
                 errorMessage="; ".join(errors),
             )

@@ -965,3 +965,11 @@ Continuation checkpoint (2026-11-24, production execution):
 - A2 aggregate mismatch reproduced and separated into https://github.com/YRootLab/onmaru-ai-engine/issues/156: AQR0/130 FRR128/130 versus109 retrieval routes;107 slot mismatches are ERROR and mixed into FRR. No metric definition/threshold change here.
 - Remaining #152: DB snapshot production-schema alignment/retrieval, multi-turn integration, CLI loader configuration, and live nightly recording/metric evidence. Secret absence unchanged; no live provider call or deployment.
 
+# #156: preserve legacy gates and separate stage observations
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/156; branch `fix/156-evaluation-outcome-semantics`, latest develop `0c23ed8`. No overlapping open PR/assignee at start.
+- Coordinator approved preserving legacy AQR/FRR and adding versioned, non-gating observations. Definitions and denominators: `packages/onmaru-eval/METRICS.md`.
+- qu/plan completed expectation failures now use EXPECTATION_MISMATCH; legacy FRR includes them exactly as ERROR before. Existing thresholds/baselines/expected/corpus remain untouched.
+- Same A2 before `/tmp/156-before.json` and after `/tmp/156-after.json`: AQR0/130 FRR128/130 unchanged; explicit rejection21/130, execution error0/180, expectation accuracy0/107, search-plan entry109/130, grounding not measured. No user query text copied to public artifacts.
+- Added crossing-case and same-corpus regressions; #152 DB/dialog/CLI/live work is not part of this issue and remains open.
+

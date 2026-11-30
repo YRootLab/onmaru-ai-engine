@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from onmaru_eval.metrics.stages import observe_stages
 from onmaru_eval.models import (
     CaseExecutionResult,
     ClarificationBreakdown,
@@ -38,7 +39,7 @@ def compute_flexibility_metrics(
         r
         for r in answerable
         if r.outcome in ("FALSE_REJECTION", "UNNECESSARY_CLARIFICATION")
-        or (not r.passed and r.outcome == "ERROR")
+        or (not r.passed and r.outcome in ("ERROR", "EXPECTATION_MISMATCH"))
     ]
     frr_num = len(false_rejections)
     frr_den = len(answerable)
@@ -117,6 +118,7 @@ def compute_flexibility_metrics(
         )
 
     return FlexibilityMetrics(
+        stageObservations=observe_stages(results),
         answerableQueryRate=MetricWithCases(
             numerator=aqr_num,
             denominator=aqr_den,
