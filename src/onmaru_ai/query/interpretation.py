@@ -34,6 +34,7 @@ class Interpretation:
     filters: HardFilters
     has_body: bool
     has_negation: bool
+    is_partial: bool = False
 
 
 FIELD_ALIASES: dict[CanonicalField, tuple[str, ...]] = {
@@ -43,7 +44,7 @@ FIELD_ALIASES: dict[CanonicalField, tuple[str, ...]] = {
     "PUBLIC_STATUS": ("현재 볼 수 있는지", "공개 여부"),
 }
 NEGATION = re.compile(r"말고|제외|빼(?:고|줘|주세요)?|싫")
-ADJECTIVE_NEGATION = re.compile(r"하지 않|하지않|지 않은|지 않|안\s|아닌|없[는어]")
+ADJECTIVE_NEGATION = re.compile(r"하지\s*않|하지않|지\s*않|안\s|아닌|않[은는]|없[는어]")
 REFERENCE = re.compile(
     r"첫\s*번째(?:\s*장소)?[가는은]?|두\s*번째(?:\s*장소)?[가는은]?|여기|이곳|그건"
 )
@@ -72,7 +73,8 @@ def _erase(text: str, spans: list[tuple[int, int]]) -> str:
 
 
 def _negative(text: str, mention: Mention, next_start: int) -> bool:
-    return bool(NEGATION.search(text[mention.end:next_start]))
+    span = text[mention.end:next_start]
+    return bool(NEGATION.search(span) or ADJECTIVE_NEGATION.search(span[:15]))
 
 
 def _resolve_place(mention: Mention, regions: tuple[str, ...], request: SafeQueryRequest,
@@ -103,8 +105,6 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
         raise InterpretationError("SEMANTIC_LOSS")
     if OUT_OF_SCOPE.search(text):
         raise InterpretationError("UNSUPPORTED_SCOPE")
-    if ADJECTIVE_NEGATION.search(text):
-        raise InterpretationError("SEMANTIC_LOSS")
     mentions = match_mentions(text, catalog)
     spans = [(m.start, m.end) for m in mentions]
     marked = [(m, _negative(text, m, mentions[i + 1].start if i + 1 < len(mentions)
@@ -180,12 +180,11 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
         raise InterpretationError("CONFLICTING_CONDITIONS" if target_ids else "AMBIGUOUS_TARGET")
     if has_body and len(canonical) > 1:
         raise InterpretationError("CONFLICTING_CONDITIONS")
-    if not canonical and not positive and not negative and not target_ids:
-        raise InterpretationError("SEMANTIC_LOSS")
     remainder = _erase(text, spans)
     remainder = GRAMMAR.sub(" ", remainder)
-    if re.sub(r"[\s\"'.,!?]", "", remainder):
-        raise InterpretationError("SEMANTIC_LOSS")
+    unparsed = re.sub(r"[\s\"'.,!?]", "", remainder)
+    has_recognized = bool(canonical or positive or negative or target_ids)
+    is_partial = bool(unparsed) or not has_recognized
     bounds = request.authority_bounds.filters
     pinned_ids = _unique([*bounds.pinned_place_ids, *pinned])
     excluded_ids = _unique([*bounds.excluded_place_ids, *excluded])
@@ -208,5 +207,15 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
         "categoryCodes": _narrow(bounds.category_codes, category_codes),
         "pinnedPlaceIds": pinned_ids, "excludedPlaceIds": excluded_ids,
     })
-    return Interpretation(text, operation, target_ids, positive, negative, canonical, filters,
-                          has_body, bool(NEGATION.search(text)))
+    return Interpretation(
+        text,
+        operation,
+        target_ids,
+        positive,
+        negative,
+        canonical,
+        filters,
+        has_body,
+        bool(NEGATION.search(text)),
+        is_partial=is_partial,
+    )

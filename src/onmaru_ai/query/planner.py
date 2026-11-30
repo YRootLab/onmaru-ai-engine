@@ -19,6 +19,10 @@ from .interpretation import Interpretation, InterpretationError, interpret
 
 
 def retrieval_mode(frame: Interpretation) -> RetrievalMode:
+    if frame.is_partial:
+        if not frame.positive and not frame.targets and not frame.negative and not frame.fields:
+            return "DENSE_ONLY"
+        return "HYBRID"
     if frame.has_negation or frame.operation in ("COMPARE", "REFINE"):
         return "HYBRID"
     if not frame.negative and len(frame.targets) + len(frame.positive) == 1:
@@ -54,8 +58,9 @@ class QueryPlanner:
                       "DENSE_ONLY": PlanReasonCode.SINGLE_SEMANTIC_TOPIC,
                       "HYBRID": PlanReasonCode.COMPOSITE_QUERY}[mode]
         filled_slots = tuple(sorted({str(c) for c in frame.positive + tuple(frame.fields)}))
+        interpretation_status = "PARTIAL" if frame.is_partial else "SUCCESS"
         summary = StepSummary(
-            interpretation_status="SUCCESS",
+            interpretation_status=interpretation_status,
             filled_slots=filled_slots,
             decision="ANSWER",
             decision_reason=str(reason),
