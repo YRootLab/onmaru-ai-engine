@@ -1,5 +1,30 @@
 # Handoff
 
+Current work (Issue #129: [Query] 대화 맥락 수용: 참조 해석과 주제 전환):
+- Issue: [#129](https://github.com/YRootLab/onmaru-ai-engine/issues/129), branch `feature/129-dialog-context-and-topic-shift` from `develop`.
+- Goal: Ingest conversation context (`ConversationContext` with `needState`, recent turn summaries, `lastResults`, `shownPlaceIds`, and `loop`), resolve reference expressions (direct, ordinal, similarity, refinement, alternative, comparative), detect topic shifts to prevent previous condition bleed, and exclude previously shown places on alternative requests.
+- Implemented:
+  - `src/onmaru_ai/contracts/models.py`:
+    - Added `DialogTurnSummary`, `LastResultPlace`, `ConversationContext`.
+    - Extended `SafeQueryRequest` with optional `conversation_context: ConversationContext | None = None`.
+  - `src/onmaru_ai/contracts/schemas/SafeQueryRequest.schema.json`: Synchronized schema.
+  - `src/onmaru_ai/query/references.py`:
+    - Implemented `ReferenceResolver` recognizing 6 reference types:
+      - `DIRECT`: '거기', '이곳', '여기' -> resolves to `last_results[0].place_id`.
+      - `ORDINAL`: '첫 번째', '두 번째', '마지막' -> resolves by index; triggers clarification if index exceeds count.
+      - `SIMILARITY`: '아까 거랑 비슷한' -> anchors to previous target place concepts.
+      - `REFINEMENT`: '더 조용한', '아이랑 가기 좋은' -> updates specific slots while retaining other needs.
+      - `ALTERNATIVE`: '그거 말고 다른 데' -> excludes all previously shown places in `excluded_place_ids`.
+      - `COMPARE`: '첫 번째랑 두 번째 비교' -> operation becomes `COMPARE`, target places set.
+    - Implemented `detect_topic_shift`: resets previous need state when user shifts to an unrelated region without negation.
+    - Implemented `apply_context_to_request`: updates request filters and pinned targets safely.
+  - `src/onmaru_ai/query/planner.py`: Integrated `ReferenceResolver` into `QueryPlanner.plan()`.
+  - `tests/query/test_references.py`: Added 8 automated tests verifying all reference types, out-of-bounds clarification, alternative exclusions, topic shift isolation, and backward compatibility without conversation context.
+- Verification:
+  - `uv run pytest` → 1246 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (236 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #127: [Query] 되묻기 루프: 충분성 판단, 탐색 검색, 질문 선택, 템플릿과 계약):
 - Issue: [#127](https://github.com/YRootLab/onmaru-ai-engine/issues/127), branch `feature/127-query-clarification-loop` from `develop`.
 - Goal: Implement sufficiency evaluation, exploratory candidate probe (`CandidateProbe`), question selection via normalized entropy and slot importance, non-LLM template synthesis, expanded clarification contract (`{slot, preface, question, options, allowFreeText, allowSkip, round, maxRounds}`), and answer merging.

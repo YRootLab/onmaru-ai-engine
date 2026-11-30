@@ -19,6 +19,7 @@ from .clarify import ClarificationManager
 from .dictionary import DICTIONARY_VERSION, EXACT_CONCEPTS, CatalogEntry
 from .interpretation import Interpretation, InterpretationError, interpret
 from .llm_parser import LLMQueryParser
+from .references import ReferenceResolver
 
 
 def retrieval_mode(frame: Interpretation) -> RetrievalMode:
@@ -45,17 +46,30 @@ class QueryPlanner:
         llm_parser: LLMQueryParser | None = None,
         probe: CandidateProbe | None = None,
         clarification_manager: ClarificationManager | None = None,
+        reference_resolver: ReferenceResolver | None = None,
         enable_clarification_loop: bool = False,
     ) -> None:
         self._catalog = catalog
         self._llm_parser = llm_parser or LLMQueryParser(catalog=catalog)
         self._probe = probe or CandidateProbe(catalog=catalog)
         self._clarification_mgr = clarification_manager or ClarificationManager()
+        self._reference_resolver = reference_resolver or ReferenceResolver(catalog=catalog)
         self._enable_clarification_loop = enable_clarification_loop
 
     def plan(self, request: SafeQueryRequest) -> PlanProposal:
         if request.versions.question_dictionary_version != DICTIONARY_VERSION:
             raise ContractViolation("VERSION_MISMATCH")
+
+        # Apply multi-turn context and reference resolution if conversation_context is present
+        ref_match = None
+        if request.conversation_context is not None:
+            try:
+                ref_match = self._reference_resolver.resolve(
+                    request.safe_query, request.conversation_context
+                )
+                request = self._reference_resolver.apply_context_to_request(request)
+            except InterpretationError as error:
+                return self._clarify(request, error)
 
         # Parse with LLM parser (runs in shadow mode or active mode)
         llm_result = self._llm_parser.parse(request)
@@ -64,6 +78,35 @@ class QueryPlanner:
             frame = interpret(request, self._catalog)
         except InterpretationError as error:
             return self._clarify(request, error)
+
+        # Apply resolved reference targets if frame has no explicit targets
+        if ref_match is not None and ref_match.target_place_ids and not frame.targets:
+            new_targets = ref_match.target_place_ids
+            new_op = (
+                "COMPARE"
+                if ref_match.ref_type == "COMPARE"
+                else (
+                    "EXPLAIN"
+                    if ref_match.ref_type in ("DIRECT", "ORDINAL")
+                    else frame.operation
+                )
+            )
+            frame = Interpretation(
+                frame.text,
+                new_op,
+                new_targets,
+                frame.positive,
+                frame.negative,
+                frame.fields,
+                frame.filters.model_copy(
+                    update={
+                        "pinned_place_ids": new_targets,
+                    }
+                ),
+                True,
+                frame.has_negation,
+                is_partial=False,
+            )
 
         # Clarification loop for broad / underspecified queries
         is_vague_query = (
