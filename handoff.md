@@ -1,5 +1,29 @@
 # Handoff
 
+Current work (Issue #126: [Query] LLM 구조화 질의 파서와 섀도 모드 전환):
+- Issue: [#126](https://github.com/YRootLab/onmaru-ai-engine/issues/126), branch `feature/126-llm-structured-query-parser` from `develop`.
+- Goal: Implement structured LLM query parser (`ParsedTravelSlots`), strict substring verification for hard slot boundaries, catalog grounding integration (`CatalogGrounder`), fallback on error/timeout, and shadow mode logging for safe rollout.
+- Implemented:
+  - `src/onmaru_ai/query/llm_parser.py`:
+    - Structured output model `ParsedTravelSlots` with 9 travel slots and clarification flags.
+    - System prompt and 8 representative Korean few-shot examples (typos, colloquialisms, exclusions, chitchat).
+    - Hard substring verification enforcing that all extracted hard tokens (`where`, `ref`, `not_conditions`) are substrings of user text.
+    - Deterministic catalog grounding via `CatalogGrounder` (LLM-invented IDs strictly prevented from entering `QueryFrame`).
+    - Timeout (1.5s) and error fallback returning rule frame + HYBRID mode without failing requests.
+    - Shadow mode vs active mode execution with divergence logging.
+  - `src/onmaru_ai/query/planner.py`:
+    - Integrated `LLMQueryParser` into `QueryPlanner.plan()`.
+    - Recorded `llm_used`, `llm_fallback`, and `prompt_version` in `StepSummary`.
+    - Maintained 100% deterministic plan proposals.
+  - `src/onmaru_ai/query/__init__.py`:
+    - Exported `LLMQueryParser`, `LLMQueryParserConfig`, `ParsedTravelSlots`, `LLMParseResult`.
+  - `tests/query/test_llm_parser.py`:
+    - Added 5 unit tests covering grounding, rejection of hallucinated IDs, fallback on timeout/error, shadow mode vs active mode, and few-shot accuracy.
+- Verification:
+  - `uv run pytest` → 1225 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (230 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #125: [Eval] 근거 단계 탈락률 측정 리포트 (P1 우선순위 확정)):
 - Issue: [#125](https://github.com/YRootLab/onmaru-ai-engine/issues/125), branch `feature/125-evidence-dropoff-report` from `develop`.
 - Goal: Measure candidate drop-off rates across retrieval, evidence selection, generation, and final places stages following query unblocking, analyze root causes (missing approved facts vs filters vs revocations), and codify P1 priority decisions in roadmap.

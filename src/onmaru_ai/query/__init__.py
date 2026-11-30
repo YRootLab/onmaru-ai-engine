@@ -3,6 +3,12 @@ from .categories import DEFAULT_CATEGORY_ENTRIES, resolve_category_code
 from .dictionary import DICTIONARY_VERSION, RULES_VERSION, CatalogEntry
 from .frame import FrameBuilder, build_query_frame, derive_hard_filters
 from .grounding import CatalogGrounder, GroundedMatch, GroundingResult
+from .llm_parser import (
+    LLMParseResult,
+    LLMQueryParser,
+    LLMQueryParserConfig,
+    ParsedTravelSlots,
+)
 from .normalization import normalize_query
 from .planner import QueryPlanner
 
@@ -14,6 +20,10 @@ __all__ = [
     "FrameBuilder",
     "GroundedMatch",
     "GroundingResult",
+    "LLMParseResult",
+    "LLMQueryParser",
+    "LLMQueryParserConfig",
+    "ParsedTravelSlots",
     "QueryPlanner",
     "RULES_VERSION",
     "build_query_frame",

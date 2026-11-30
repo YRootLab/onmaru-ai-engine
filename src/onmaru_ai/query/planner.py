@@ -16,6 +16,7 @@ from onmaru_ai.contracts.vocabulary import CLARIFICATION_QUESTIONS, PlanReasonCo
 
 from .dictionary import DICTIONARY_VERSION, EXACT_CONCEPTS, CatalogEntry
 from .interpretation import Interpretation, InterpretationError, interpret
+from .llm_parser import LLMQueryParser
 
 
 def retrieval_mode(frame: Interpretation) -> RetrievalMode:
@@ -35,12 +36,22 @@ def retrieval_mode(frame: Interpretation) -> RetrievalMode:
 class QueryPlanner:
     """Uses a reviewed local catalog. Has no network, provider, or executor capability."""
 
-    def __init__(self, *, catalog: tuple[CatalogEntry, ...] = ()) -> None:
+    def __init__(
+        self,
+        *,
+        catalog: tuple[CatalogEntry, ...] = (),
+        llm_parser: LLMQueryParser | None = None,
+    ) -> None:
         self._catalog = catalog
+        self._llm_parser = llm_parser or LLMQueryParser(catalog=catalog)
 
     def plan(self, request: SafeQueryRequest) -> PlanProposal:
         if request.versions.question_dictionary_version != DICTIONARY_VERSION:
             raise ContractViolation("VERSION_MISMATCH")
+
+        # Parse with LLM parser (runs in shadow mode or active mode)
+        llm_result = self._llm_parser.parse(request)
+
         try:
             frame = interpret(request, self._catalog)
         except InterpretationError as error:
@@ -62,12 +73,22 @@ class QueryPlanner:
         summary = StepSummary(
             interpretation_status=interpretation_status,
             filled_slots=filled_slots,
+            llm_used=True,
+            llm_fallback=llm_result.is_fallback,
             decision="ANSWER",
             decision_reason=str(reason),
             versions=StepSummaryVersions(
                 corpus_revision=request.versions.corpus_revision,
+                prompt_version=self._llm_parser.config.prompt_version,
             ),
         )
+
+        proposed_filters = (
+            llm_result.frame.to_hard_filters(request.authority_bounds.filters)
+            if (not self._llm_parser.config.shadow_mode and not llm_result.is_fallback)
+            else frame.filters
+        )
+
         return self._build(request, {
             "route": route, "retrievalMode": mode, "reasonCodes": [reason],
             "questionFrame": {"operation": frame.operation, "targetPlaceIds": frame.targets,
@@ -75,7 +96,7 @@ class QueryPlanner:
             "retrievalExpression": {"positiveConceptCodes": frame.positive,
                                     "negativeConceptCodes": frame.negative,
                                     "publicEntityIds": frame.targets},
-            "requestedCanonicalFields": frame.fields, "proposedFilters": frame.filters,
+            "requestedCanonicalFields": frame.fields, "proposedFilters": proposed_filters,
             "semanticQuery": frame.text if mode != "NONE" else None, "clarification": None,
             "stepSummary": summary,
             "failureCode": None,
@@ -90,10 +111,12 @@ class QueryPlanner:
         )
         summary = StepSummary(
             interpretation_status="CLARIFICATION_REQUIRED",
+            llm_used=True,
             decision="ASK",
             decision_reason=reason_str,
             versions=StepSummaryVersions(
                 corpus_revision=request.versions.corpus_revision,
+                prompt_version=self._llm_parser.config.prompt_version,
             ),
         )
         return self._build(request, {
