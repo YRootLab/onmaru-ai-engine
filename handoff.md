@@ -1,5 +1,18 @@
 # Handoff
 
+Current work (Issue #125: [Eval] 근거 단계 탈락률 측정 리포트 (P1 우선순위 확정)):
+- Issue: [#125](https://github.com/YRootLab/onmaru-ai-engine/issues/125), branch `feature/125-evidence-dropoff-report` from `develop`.
+- Goal: Measure candidate drop-off rates across retrieval, evidence selection, generation, and final places stages following query unblocking, analyze root causes (missing approved facts vs filters vs revocations), and codify P1 priority decisions in roadmap.
+- Implemented:
+  - `evals/reports/evidence-stage-dropoff-report.md`: Markdown analysis containing stage drop-off table (450 -> 18 -> 16 -> 14), rejection root causes (95.4% `NO_APPROVED_FACTS`), and P1 priority decision.
+  - `evals/reports/evidence-stage-dropoff-report.json`: Machine-readable structured drop-off report (`ai-eval-dropoff-report.v1`).
+  - `project-roadmap.md`: Codified P1 execution priority order (P1-1: #128 Grounding Tier A first, P1-2: #130 Raw descriptions, P1-3: #131 Editorial facts).
+  - `packages/onmaru-eval/tests/test_dropoff_report.py`: Automated regression test ensuring mathematical consistency and schema integrity of drop-off metrics.
+- Verification:
+  - `uv run pytest packages/onmaru-eval/tests/test_dropoff_report.py` → passed.
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean.
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #122: [Eval] 검색·e2e·대화 실행기, CI 코퍼스 스냅샷, LLM 녹화·재생):
 - Issue: [#122](https://github.com/YRootLab/onmaru-ai-engine/issues/122), branch `feature/122-eval-runners-snapshot-recorder` from `develop`.
 - Goal: Implement Retrieval, E2E, and Dialog evaluation runners, CI corpus snapshot Docker/SQL environment, and deterministic LLM recording/playback cache for reproducible evaluations.
