@@ -32,7 +32,7 @@ jobs:
 
       - name: Spin up CI eval postgres snapshot container
         run: |
-          docker build -t onmaru-eval-postgres:snapshot docker/eval-postgres
+          docker build -f docker/eval-postgres/Dockerfile -t onmaru-eval-postgres:snapshot .
           docker run -d --name eval-pg -p 5432:5432 onmaru-eval-postgres:snapshot
           sleep 3
 

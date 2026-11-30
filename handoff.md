@@ -982,3 +982,13 @@ Continuation checkpoint (2026-11-24, production execution):
 - 설정파일 디렉터리 기준 상대 cassette만 허용, malformed/unknown schema/중복 key·caseId/입력누락/승인변조/무기록/경로탈출은 실패. E2E 미선택 시 설정 무시도 차단. HTTP dispatch를 금지한 CLI entrypoint 회귀13건 통과, Ruff/mypy254 통과.
 - 남은 #152: production corpus schema 정렬과 DB retrieval, 다회대화, 실제 live 야간 녹화/지표변화. 공개 offline fixture는 실 LLM/DB/BE 권한 발급 증거가 아니며 #152는 OPEN 유지.
 
+# #152: production schema 평가 snapshot 전제 검증
+
+- 브랜치 `feature/152-production-eval-snapshot`, 기준 develop `582c7cf`. AI 열린 PR/담당 없음 및 BE #904 OPEN 재확인. database-engineer 스킬로 migration/트랜잭션/범위 경계 조사.
+- eval DB를 PG16 독자 schema에서 digest 고정 공식 PG17/pg_search0.27.0/vector0.8.6 이미지와 원본 production migrations001~005 재사용으로 변경. 활성 corpus는 자동 생성하지 않고 공개 고정 bundle을 실제 stage/activate로 적재해 검증.
+- 외부 DSN을 소비하지 않는 자체 loopback 컨테이너 스크립트와 필수 CI lane 추가. production snapshot→repository→lexical/dense/hybrid SQL19건 통과, 확장 누락은 strict 실패.
+- 일반 전체검증1354 passed/65 skipped, 별도 strict DB lane19 passed/0 skipped(로컬3.38초), Ruff/mypy254/shell eval 통과. 격리 디버그 컨테이너와 스크립트 생성 컨테이너는 삭제했으며 운영 자원은 사용하지 않음.
+- 공개/allowlist/excluded/철회/버전/활성상태/heartbeat/index 경계 검증. source 철회 fixture의 revision 오기를 실제 DB 결과로 발견해 정확한 fixture-r1로 수정. 운영 DB 미접속.
+- 이미지 build context가 루트로 바뀌어 nightly build 명령도 일치시킴. 기존 야간 평가/live의 다른 미완료 항목은 변경하지 않음.
+- 남은 #152: production DB retrieval의 eval runner/생성 입력 연결, 다회대화, 실제 live 야간 녹화·지표 변화. 이 부분 PR로 이슈를 닫지 않음.
+
