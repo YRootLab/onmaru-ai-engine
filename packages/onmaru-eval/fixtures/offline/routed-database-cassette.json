@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "llm-cassette.v1",
+  "recordCount": 1,
+  "recordings": {
+    "2386a4a38f4c32336df2f57565e23475f407033b9e7ea7cb37a280604b4de917": {
+      "key": "2386a4a38f4c32336df2f57565e23475f407033b9e7ea7cb37a280604b4de917",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"kind\": \"FACT\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    }
+  }
+}
