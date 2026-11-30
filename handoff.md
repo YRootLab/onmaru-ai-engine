@@ -1,5 +1,24 @@
 # Handoff
 
+Current work (Issue #131: [Corpus] 오프라인 분위기·특징 태그 배치 (원문 근거 필수)):
+- Issue: [#131](https://github.com/YRootLab/onmaru-ai-engine/issues/131), branch `feature/131-offline-vibe-tags` from `develop`.
+- Goal: Define fixed vibe, companion, and context tag vocabulary (`TAG_VOCABULARY_VERSION = "vibe-tags-v1"`), extract grounded tags with mandatory exact character offset spans in source text, discard any tags without evidence, and report sample inspection precision.
+- Implemented:
+  - `src/onmaru_ai/enrichment/tags.py`:
+    - Defined 10 fixed vocabulary tags across `VIBE` (QUIET, COZY, LIVELY, NIGHT_VIEW, NATURE), `COMPANION` (FAMILY, SOLO, DATE), and `CONTEXT` (RAINY_DAY, WALKABLE).
+    - Implemented `GroundedTag` model capturing `place_id`, `tag_id`, `label`, `category`, `start_offset`, `end_offset`, `evidence_text`, `confidence`, and `vocabulary_version`.
+    - Implemented `validate_grounded_tag` enforcing strict substring match and keyword presence.
+    - Implemented `TagExtractor` extracting clause/sentence-level grounded tags.
+  - `scripts/run_tag_extraction_batch.py`:
+    - Offline batch processing script with sample precision auditing.
+    - Generated `evals/reports/vibe-tag-sample-inspection-report.json` and `evals/reports/vibe-tag-sample-inspection-report.md`.
+  - `tests/enrichment/test_tag_extractor.py`:
+    - Automated tests verifying grounded extraction with valid offsets, rejection of tags without evidence, vocabulary immutability, and batch extraction precision reporting (100.0%).
+- Verification:
+  - `uv run pytest tests/enrichment/test_tag_extractor.py` → 4 passed (100%).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (239 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #130: [Corpus] 장소 설명 원문 적재, 청크 분할, 근거 등급 B(원문 구간)):
 - Issue: [#130](https://github.com/YRootLab/onmaru-ai-engine/issues/130), branch `feature/130-corpus-raw-descriptions-tier-b` from `develop`.
 - Goal: Enable raw document chunk span evidence selection (Tier B) with character offset verification (`c.chunk_text == d.normalized_text[start:end]`), report place description coverage, and enforce claim allowance policies.

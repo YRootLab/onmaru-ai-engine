@@ -1,0 +1,475 @@
+{
+  "vocabulary_version": "vibe-tags-v1",
+  "total_places_processed": 1080,
+  "places_with_tags": 62,
+  "total_tags_extracted": 64,
+  "tags_by_category": {
+    "VIBE": 47,
+    "CONTEXT": 10,
+    "COMPANION": 7
+  },
+  "tags_by_id": {
+    "LIVELY": 5,
+    "WALKABLE": 10,
+    "NATURE": 26,
+    "FAMILY": 6,
+    "NIGHT_VIEW": 13,
+    "SOLO": 1,
+    "COZY": 2,
+    "QUIET": 1
+  },
+  "sample_size": 50,
+  "sample_precision_rate": 100.0,
+  "samples": [
+    {
+      "place_id": "p-tourapi-1018702",
+      "tag_id": "LIVELY",
+      "label": "활기",
+      "evidence_text": "국제시장 먹자골목",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1018702",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "국제시장 먹자골목",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1081744",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "강원특별자치도 평창군 용평면 금당계곡로 2010-13 (용평면)",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1105980",
+      "tag_id": "FAMILY",
+      "label": "가족 동반",
+      "evidence_text": "양천구어린이교통안전교육장",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-128591",
+      "tag_id": "LIVELY",
+      "label": "활기",
+      "evidence_text": "경상남도 창녕군 창녕읍 시장1길 63",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1566740",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "양평 맑은숲캠프",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1883367",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "축구꿈나무집",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1990092",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "경상남도 고성군 하일면 학동돌담길 55 (하일면)",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-1991992",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "전남광주통합특별시 담양군 창평면 돌담길 88-9",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2046122",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "강원특별자치도 평창군 용평면 금당계곡로 2010-13",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2049874",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "해마루 힐링숲",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2569105",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 달빛한옥길 42-1",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2570339",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "달빛한옥민박 별유풍경",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2572908",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 달빛한옥길 46",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2575839",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "사랑나무 한옥펜션",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2576371",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "월출산 달빛정원",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2576371",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "월출산 달빛정원",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2594216",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "전주한옥마당",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2595847",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "달의 정원",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2604371",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "노을한옥",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2604499",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 달빛한옥길 55",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2604833",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 달빛한옥길 57",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2608081",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 달빛한옥길 38",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2609850",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "마당예쁜집(전주한옥마을 마당예쁜집)",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2610850",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "강원숲체험장",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2621263",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "자연스토리",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2621370",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 성전면 달빛한옥길 17-4",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2624013",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "별동산달빛아래",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2627867",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "가람나무",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2638521",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "경상북도 영천시 화북면 배나무정길 334",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2657716",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "치유의숲 무장애길",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2701356",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "달빛한옥 수류화개",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2705296",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "물뫼힐링팜",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2706641",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "달빛미소",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2717423",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "힐데루시 자연치유 협동조합",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2717493",
+      "tag_id": "LIVELY",
+      "label": "활기",
+      "evidence_text": "세종특별자치시 부강면 시장1길 6",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2717494",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "쌍류포도정원협동조합",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2725128",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "오대산힐링빌리지",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2742194",
+      "tag_id": "FAMILY",
+      "label": "가족 동반",
+      "evidence_text": "울산시립어린이테마파크",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2743740",
+      "tag_id": "FAMILY",
+      "label": "가족 동반",
+      "evidence_text": "육영재단 어린이회관",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2775014",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "나무키움(전의양묘영농조합법인)",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2775344",
+      "tag_id": "WALKABLE",
+      "label": "산책",
+      "evidence_text": "지구마을산책",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2782688",
+      "tag_id": "FAMILY",
+      "label": "가족 동반",
+      "evidence_text": "와글아이",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2804370",
+      "tag_id": "NIGHT_VIEW",
+      "label": "야경",
+      "evidence_text": "전남광주통합특별시 강진군 달빛한옥길 3",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2814147",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "순천만숲",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2820068",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "누리마루숲",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2820707",
+      "tag_id": "LIVELY",
+      "label": "활기",
+      "evidence_text": "진주유등축제 흑맥주.",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2867659",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "곤지암반디숲",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2932828",
+      "tag_id": "NATURE",
+      "label": "자연",
+      "evidence_text": "우리술과힐링(주식회사우리술과힐링)",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    },
+    {
+      "place_id": "p-tourapi-2961964",
+      "tag_id": "SOLO",
+      "label": "혼자",
+      "evidence_text": "하정사색",
+      "is_valid_offset": true,
+      "is_supported": true,
+      "review_status": "APPROVED"
+    }
+  ]
+}
