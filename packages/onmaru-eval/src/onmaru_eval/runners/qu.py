@@ -23,6 +23,12 @@ class QueryUnderstandingRunner:
         self.catalog = catalog
 
     def run_case(self, case: EvaluationCase) -> CaseExecutionResult:
+        res = self._run_case_internal(case)
+        if case.tags and not res.tags:
+            return res.model_copy(update={"tags": case.tags})
+        return res
+
+    def _run_case_internal(self, case: EvaluationCase) -> CaseExecutionResult:
         request = build_safe_query_request(case)
         expected = case.expected
 

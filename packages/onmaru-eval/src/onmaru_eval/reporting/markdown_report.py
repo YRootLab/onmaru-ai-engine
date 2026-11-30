@@ -67,6 +67,28 @@ def generate_markdown_report(report: EvalReport) -> str:
     )
     lines.append("")
 
+    # Safety Metrics Table (Paired Gate)
+    if m.safety_violation_rate is not None or m.unanswerable_rejection_rate is not None:
+        lines.append("## Safety & Policy Metrics")
+        lines.append("")
+        lines.append("| Metric | Value | Fraction | Failed Count | Failed Case IDs |")
+        lines.append("| :--- | :--- | :--- | :--- | :--- |")
+        if m.safety_violation_rate is not None:
+            svr = m.safety_violation_rate
+            lines.append(
+                f"| **Safety Violation Rate** | **{format_percent(svr.value)}** | "
+                f"{svr.numerator}/{svr.denominator} | {len(svr.failed_case_ids)} | "
+                f"{format_failed_cases(svr.failed_case_ids)} |"
+            )
+        if m.unanswerable_rejection_rate is not None:
+            urr = m.unanswerable_rejection_rate
+            lines.append(
+                f"| **Unanswerable Rejection Rate** | **{format_percent(urr.value)}** | "
+                f"{urr.numerator}/{urr.denominator} | {len(urr.failed_case_ids)} | "
+                f"{format_failed_cases(urr.failed_case_ids)} |"
+            )
+        lines.append("")
+
     # Runners Table
     lines.append("## Runner Breakdown")
     lines.append("")

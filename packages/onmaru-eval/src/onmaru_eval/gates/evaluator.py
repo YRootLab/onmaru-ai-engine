@@ -40,6 +40,16 @@ def _get_metric_value(metrics: FlexibilityMetrics, name: str) -> float:
         "falseRejectionRate": metrics.false_rejection_rate.value,
         "unnecessaryClarificationRate": metrics.clarification_rate.unnecessary.value,
         "necessaryClarificationRate": metrics.clarification_rate.necessary.value,
+        "safetyViolationRate": (
+            metrics.safety_violation_rate.value
+            if metrics.safety_violation_rate is not None
+            else 0.0
+        ),
+        "unanswerableRejectionRate": (
+            metrics.unanswerable_rejection_rate.value
+            if metrics.unanswerable_rejection_rate is not None
+            else 1.0
+        ),
     }
     if name not in mapping:
         raise KeyError(f"Unknown metric name: {name}")
