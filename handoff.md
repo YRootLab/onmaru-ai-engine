@@ -952,3 +952,13 @@ Continuation checkpoint (2026-11-24, production execution):
 
 - #155 review: merged develop cde0ec8 preserving both handoff sections; cassette model metadata is the credential-free request URL (includes model path), not a bare model alias. Default Gemini endpoint uses HTTPS and API key only in headers; production endpoint validation alone allows custom URL components, so the eval transport additionally rejects userinfo/query/fragment before hashing or recording.
 - #155 latest-base final verification including timeout and URL regressions: full pytest 1329 passed, 53 skipped; Ruff, mypy 250 source files and shell eval tests passed. Existing reviewer found no blocking P1/P2; mandatory latest-head CI must pass before normal merge.
+# #152: E2ERunner production generation runtime
+
+- Branch `feature/152-e2e-generation-runtime`, base develop `6c1c62c`; no open overlapping PR/assignee at start.
+- Plan: `docs/superpowers/plans/2026-11-30-e2e-generation-runtime.md`.
+- E2ERunner uses a trusted input loader bound to its actual approved plan and production GeminiAdapter/EvidenceGenerator over cassette transport. Grounding is derived from the validated generated proposal, not preset success.
+- Missing runtime/cassette, mismatched approval/evidence, and provider failures yield ERROR/grounded=False; offline failure paths do not dispatch live. CLI E2E failures return nonzero even with --no-gate. Default qu/plan CI remains executable; explicit unconfigured all-runner CLI is tested as failure.
+- Integration covers actual record/replay success with output validation and public source/fact inputs, plus missing loader, missing cassette, invalid evidence, wrong approval and timeout. Focused 26 passed; full suite 1335 passed, 53 skipped; Ruff, mypy250 and shell eval tests passed.
+- A2 aggregate mismatch reproduced and separated into https://github.com/YRootLab/onmaru-ai-engine/issues/156: AQR0/130 FRR128/130 versus109 retrieval routes;107 slot mismatches are ERROR and mixed into FRR. No metric definition/threshold change here.
+- Remaining #152: DB snapshot production-schema alignment/retrieval, multi-turn integration, CLI loader configuration, and live nightly recording/metric evidence. Secret absence unchanged; no live provider call or deployment.
+

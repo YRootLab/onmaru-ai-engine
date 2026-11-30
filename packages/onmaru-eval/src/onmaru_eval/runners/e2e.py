@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from onmaru_ai.contracts import (
@@ -13,9 +14,14 @@ from onmaru_ai.contracts import (
     validate_approval,
     validate_plan,
 )
+from onmaru_ai.generation import EvidenceGenerator, GenerationInput
+from onmaru_ai.observability import InMemoryTelemetrySink
+from onmaru_ai.providers.gemini.adapter import GeminiAdapter
+from onmaru_ai.providers.gemini.models import GeminiConfig, GeminiPricing
 from onmaru_ai.query.dictionary import CatalogEntry
 from onmaru_ai.query.planner import QueryPlanner
 from onmaru_eval.llm.recorder import LLMRecorder
+from onmaru_eval.llm.transport import CassetteGeminiTransport
 from onmaru_eval.models import (
     CaseExecutionResult,
     EvaluationCase,
@@ -34,10 +40,20 @@ class E2ERunner(BaseRunner):
         self,
         catalog: tuple[CatalogEntry, ...] = (),
         recorder: LLMRecorder | None = None,
+        generation_input_loader: Callable[[EvaluationCase, ApprovedQueryPlan], GenerationInput]
+        | None = None,
+        transport: CassetteGeminiTransport | None = None,
     ) -> None:
         self._catalog = catalog
         self._planner = QueryPlanner(catalog=catalog)
         self._recorder = recorder or LLMRecorder(mode="PLAYBACK_ONLY")
+        self._generation_input_loader = generation_input_loader
+        self._generator = EvidenceGenerator(GeminiAdapter(
+            GeminiConfig("eval", "gemini-2.5-flash", 2048, GeminiPricing(0, 0)),
+            transport or CassetteGeminiTransport(self._recorder),
+            api_key="offline-evaluation-only",
+            telemetry_sink=InMemoryTelemetrySink(),
+        ))
 
     @property
     def name(self) -> str:
@@ -101,7 +117,7 @@ class E2ERunner(BaseRunner):
                 passed=False,
                 isAnswerable=case.is_answerable,
                 outcome="ERROR",
-                observed={"latencyMs": elapsed_ms, "error": str(err)},
+                observed={"latencyMs": elapsed_ms, "error": str(err), "grounded": False},
                 errorMessage=f"Plan generation failed: {err}",
             )
 
@@ -122,12 +138,16 @@ class E2ERunner(BaseRunner):
                     "route": plan.route,
                     "reason": plan.clarification.reason if plan.clarification else None,
                     "latencyMs": elapsed_ms,
+                    "grounded": False,
                 },
                 errorMessage=None if passed else "Answerable query was falsely clarified",
             )
 
         # Simulate approved plan execution
-        query_grant_id = ("qg_" + "a" * 43) if plan.route == "SQL_ONLY" else None
+        query_grant_id = (
+            "qg_" + "a" * 43
+            if plan.route in ("SQL_ONLY", "SQL_PLUS_RETRIEVAL") else None
+        )
         approved_plan = ApprovedQueryPlan.model_validate(
             {
                 "schemaVersion": "ai-approved-plan.v1",
@@ -152,7 +172,7 @@ class E2ERunner(BaseRunner):
                 passed=False,
                 isAnswerable=case.is_answerable,
                 outcome="ERROR",
-                observed={"latencyMs": elapsed_ms, "approvalError": str(err)},
+                observed={"latencyMs": elapsed_ms, "approvalError": str(err), "grounded": False},
                 errorMessage=f"Approval validation failed: {err}",
             )
 
@@ -168,15 +188,35 @@ class E2ERunner(BaseRunner):
         ):
             constraint_violated = True
 
-        passed = case.is_answerable and not constraint_violated
-        outcome = "ANSWERED" if passed else "FALSE_REJECTION"
+        generation_error: str | None = None
+        proposal = None
+        try:
+            if self._generation_input_loader is None:
+                generation_error = "RUNTIME_NOT_CONFIGURED"
+                raise ValueError("Generation input loader is not configured")
+            data = self._generation_input_loader(case, approved_plan)
+            if data.approved_plan != approved_plan:
+                raise ValueError("Generation input does not match approved plan")
+            generated = asyncio.run(self._generator.generate(data, timeout_seconds=1))
+            if generated.fallback is not None:
+                generation_error = generated.fallback.value
+                raise ValueError(generated.fallback.value)
+            proposal = generated.proposal
+            if not proposal.places:
+                raise ValueError("Generation produced no grounded places")
+        except Exception as error:
+            generation_error = generation_error or type(error).__name__
+        passed = case.is_answerable and not constraint_violated and proposal is not None
+        outcome = "ANSWERED" if passed else "ERROR"
 
         observed: dict[str, Any] = {
             "route": plan.route,
             "retrievalMode": plan.retrieval_mode,
-            "latencyMs": elapsed_ms,
+            "latencyMs": round((time.perf_counter() - start_time) * 1000, 2),
             "constraintViolated": constraint_violated,
-            "grounded": True,
+            "grounded": proposal is not None,
+            "generationError": generation_error,
+            "proposal": proposal.model_dump(mode="json", by_alias=True) if proposal else None,
         }
 
         return CaseExecutionResult(
@@ -185,7 +225,8 @@ class E2ERunner(BaseRunner):
             isAnswerable=case.is_answerable,
             outcome=outcome,
             observed=observed,
-            errorMessage="Constraint violation in plan filters" if constraint_violated else None,
+            errorMessage=("Constraint violation in plan filters" if constraint_violated
+                          else generation_error),
         )
 
     def run_suite(self, cases: Sequence[EvaluationCase]) -> RunnerSummary:

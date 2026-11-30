@@ -103,6 +103,8 @@ def run_command(args: argparse.Namespace) -> int:
 
     if not gate_result.passed and not args.no_gate:
         return 1
+    if "e2e" in runner_summaries and runner_summaries["e2e"].failed_cases:
+        return 1
 
     return 0
 
