@@ -16,7 +16,26 @@
 생성하고 실제 `PostgresCorpusStore.stage → activate → snapshot`을 거칩니다.
 문서 기준시각·UUID·revision·content hash·벡터는 고정되어 있으며 벡터는 검색 모델
 품질의 증거가 아닙니다. 실제 repository의 BM25 SQL/pgvector 경로를 실행하고
-예상 점수를 결과에 대입하지 않습니다. 생성 입력/runner 연결은 다음 독립 범위입니다.
+예상 점수를 결과에 대입하지 않습니다.
+
+`SnapshotGenerationLoader`는 하네스가 소유한 snapshot만 받아 실제 lexical adapter의
+후보와 EvidenceSelector, 공개 원문 및 검토 registry를 GenerationInput으로 연결합니다.
+DSN/환경 설정이나 연결 생성 코드는 없습니다. trusted 격리 하네스가 snapshot을
+제공한다는 전제이며 loopback/임시 포트/평가 DB명 검사는 연결 provenance를 완전히
+증명하는 보안장치가 아닌 보조 검사입니다. typed snapshot 버전은 E2ERunner 생성자에서
+planner 실행 전에 주입하고,
+loader에서 승인계획과 다시 비교합니다. 승인 후 plan/versions를 바꾸지 않습니다.
+지원은 RECOMMEND operation과 LEXICAL_ONLY 추천에 한정됩니다. 다른 operation은
+지원하지 않으며 hybrid/dense 생성 연결 및 전체 corpus 평가는
+이 부분 변경의 범위가 아닙니다. 기본 offline CLI 동작도 유지합니다.
+
+추가 13건은 정확한 공개 span을 production reviewed-fact importer로 검증한 뒤 실제
+planner→승인→DB 검색→근거→EvidenceGenerator/GeminiAdapter를 실행합니다. 전용
+`packages/onmaru-eval/fixtures/offline/database-cassette.json`은 고정 공개 합성 응답을
+실제 wire 입력으로 한 번 기록한 artifact입니다. 정상 입력 한 건만 포함하고 테스트
+실행 중 녹화하거나 기대답을 출력에 대입하지 않습니다. 응답은 검색 품질의 증거가
+아닙니다. 동일 입력 재생, 무기록/입력변경/승인변경/근거변조/새 snapshot/철회/
+allowlist/제외/버전 실패를 확인하고 각 경로에서 live transport 호출은 0회입니다.
 
 각 테스트는 격리 DB의 ai schema만 새로 만듭니다. migration이 생성한 현재 DB
 트랜잭션 시각의 heartbeat로 시작하며, 이후 오래된 seed를 자동 갱신하거나 미래로
@@ -30,7 +49,7 @@ BM25 index 누락 및 실제 lexical/dense/hybrid SQL입니다. production 저�
 
 필수 CI의 verify job에 동일 스크립트를 추가했습니다. image/migration preflight는
 확장 부재·버전 불일치를 실패시키고 strict 검색 fixture도 skip하지 않습니다.
-로컬 warm-cache build/초기화/19개 DB 테스트는 수 초이며, CI cold image pull/build
+로컬 warm-cache build/초기화/32개 DB 테스트는 수 초이며, CI cold image pull/build
 비용은 별도 추가됩니다. DB memory limit은 1GiB, 준비 대기는 최대30초입니다.
 기존 verify timeout20분은 유지합니다. 운영 활성화/성능/전체 corpus 평가의 증거가
-아니며 #152 dialog·생성 runner/DB 연결·실제 야간 LLM 녹화는 미완료입니다.
+아니며 #152 dialog·전체 corpus/hybrid 생성 연결·실제 야간 LLM 녹화는 미완료입니다.

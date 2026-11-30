@@ -61,6 +61,130 @@ class SearchCase:
     store: PostgresCorpusStore
 
 
+@pytest.mark.parametrize("fault", [
+    "none", "missing-cassette", "allowlist", "excluded", "version", "span",
+    "source-revision", "snapshot-changed", "input", "approval", "evidence",
+    "revoked-place", "revoked-source",
+])
+def test_snapshot_search_to_actual_e2e_generation(
+    search_case: SearchCase, dsn: str, fault: str, tmp_path: Path,
+) -> None:
+    from dataclasses import replace
+    from unittest.mock import Mock
+
+    from onmaru_eval.database import SnapshotGenerationLoader
+    from onmaru_eval.llm.recorder import LLMRecorder
+    from onmaru_eval.llm.transport import CassetteGeminiTransport
+    from onmaru_eval.models import CaseExpected, EvaluationCase
+    from onmaru_eval.runners.e2e import E2ERunner
+    from psycopg.rows import dict_row
+
+    from onmaru_ai.corpus.reviewed_facts import (
+        ReviewedFactImport,
+        validate_and_import_reviewed_facts,
+    )
+    from onmaru_ai.corpus.revocation import RevocationEvent, RevocationLedger
+    from onmaru_ai.generation import GenerationInput
+    from onmaru_ai.query.dictionary import CatalogEntry
+
+    revision, documents, chunks, _ = _bundle()
+    document, chunk = documents[0], chunks[0]
+    with psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as db:
+        db.execute((ROOT / "migrations/ai/003_reviewed_facts.sql").read_text())
+        fact = ReviewedFactImport.model_validate({
+            "revisionId": revision.revision_id, "factId": "db-fact-1",
+            "chunkId": str(chunk.chunk_id), "placeId": document.source_id,
+            "startOffset": chunk.start_offset, "endOffset": chunk.end_offset,
+            "factText": chunk.chunk_text, "kind": "FACT", "supportType": "HISTORICAL_FACT",
+            "timeScope": "TIMELESS", "relation": None, "reviewStatus": "APPROVED",
+            "approvedBy": "public-synthetic-reviewer", "approvedAt": "2026-11-20T00:00:00Z",
+        })
+        assert validate_and_import_reviewed_facts(db, (fact,), apply=True) == 1
+        if fault == "span":
+            db.execute("UPDATE ai.reviewed_facts SET start_offset=1")
+        if fault == "source-revision":
+            db.execute("UPDATE ai.documents SET source_revision='changed'")
+    if fault in {"revoked-place", "revoked-source"}:
+        now = datetime.now(UTC)
+        event = (
+            RevocationEvent.place(1, document.place_id, "PRIVATE", now)
+            if fault == "revoked-place" else
+            RevocationEvent.source_revision(
+                1, "TOUR_API", document.source_id, document.source_revision, "PRIVATE", now,
+            )
+        )
+        RevocationLedger(dsn).apply((event,), heartbeat_sequence=1, heartbeat_at=now)
+    catalog = (CatalogEntry(
+        code=document.source_id, kind="PLACE", display_label=document.title,
+    ),)
+    case = EvaluationCase(id="db-bukchon", query="북촌 한옥마을 추천", expected=CaseExpected())
+    if fault == "allowlist":
+        case = case.model_copy(update={"authority_bounds": {"filters": _filters(
+            placeIds=("p-tourapi-jeonju",),
+        ).model_dump(by_alias=True)}})
+    if fault == "excluded":
+        case = case.model_copy(update={"context": {"excludedPlaceIds": [document.source_id]}})
+    cassette = ROOT / "packages/onmaru-eval/fixtures/offline/database-cassette.json"
+    if fault == "missing-cassette":
+        cassette = tmp_path / "absent.json"
+    live = Mock()
+    with search_case.store.snapshot() as snapshot:
+        loader = SnapshotGenerationLoader(snapshot)
+        approvals: list[ApprovedQueryPlan] = []
+
+        def load(case: EvaluationCase, approved: ApprovedQueryPlan) -> GenerationInput:
+            approvals.append(approved)
+            if fault == "snapshot-changed":
+                next_revision = replace(revision, revision_id="next-db-revision")
+                assert search_case.store.stage(next_revision, documents, chunks, _bundle()[3])
+                search_case.store.activate(
+                    next_revision.revision_id, manifest_hash=next_revision.manifest_hash,
+                    expected_active=revision.revision_id, expected_revocation_sequence=0,
+                )
+                with search_case.store.snapshot() as changed:
+                    return SnapshotGenerationLoader(changed)(case, approved)
+            data = loader(case, approved)
+            assert data.approved_plan == approved
+            if fault == "input":
+                return data.model_copy(update={"operation": "COMPARE"})
+            if fault == "approval":
+                changed_plan = approved.model_copy(update={"semantic_query": "changed"})
+                return data.model_copy(update={"approved_plan": changed_plan})
+            if fault == "evidence":
+                changed_evidence = data.evidence_set.evidence[0].model_copy(
+                    update={"start_offset": 1},
+                )
+                return data.model_copy(update={"evidence_set": data.evidence_set.model_copy(
+                    update={"evidence": (changed_evidence,)},
+                )})
+            if fault == "none":
+                assert data.documents[0].source_revision == document.source_revision
+                assert text_hash(data.documents[0].text) == document.content_hash
+                assert data.verified_facts[0].text == chunk.chunk_text
+            return data
+
+        versions = snapshot.versions
+        if fault == "version":
+            versions = versions.model_copy(update={"corpus_revision": "wrong-revision"})
+        runner = E2ERunner(
+            catalog=catalog, request_versions=versions, generation_input_loader=load,
+            transport=CassetteGeminiTransport(LLMRecorder(cassette), live=live),
+        )
+        result = runner.run_case(case)
+        if fault in {"allowlist", "excluded"}:
+            # The actual planner refuses the out-of-bounds named place before DB access.
+            assert not approvals
+            assert result.observed["route"] == "CLARIFY_OR_SCOPE"
+        else:
+            assert approvals, result.model_dump()
+        assert result.passed == (fault == "none"), result.model_dump()
+        if fault == "none":
+            again = runner.run_case(case)
+            assert result.observed["proposal"] == again.observed["proposal"]
+            assert result.observed["grounded"] is True
+        live.generate.assert_not_called()
+
+
 def _bundle() -> tuple[
     Revision, tuple[Document, ...], tuple[Chunk, ...], tuple[Embedding, ...]
 ]:
