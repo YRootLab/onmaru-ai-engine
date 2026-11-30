@@ -9,6 +9,10 @@ resolution-markers = [
 ]
 
 [manifest]
+members = [
+    "onmaru-ai",
+    "onmaru-eval",
+]
 constraints = [{ name = "urllib3", specifier = ">=2.8.0,<3" }]
 
 [[package]]
@@ -504,10 +508,12 @@ dependencies = [
 dev = [
     { name = "jsonschema" },
     { name = "mypy" },
+    { name = "onmaru-eval" },
     { name = "pytest" },
     { name = "pytest-xdist" },
     { name = "ruff" },
     { name = "types-jsonschema" },
+    { name = "types-pyyaml" },
 ]
 embedding-export = [
     { name = "onnx" },
@@ -537,16 +543,35 @@ requires-dist = [
 dev = [
     { name = "jsonschema", specifier = ">=4.25,<5.0" },
     { name = "mypy", specifier = ">=1.17,<2.0" },
+    { name = "onmaru-eval", editable = "packages/onmaru-eval" },
     { name = "pytest", specifier = ">=8.4,<10.0" },
     { name = "pytest-xdist", specifier = ">=3.8,<4.0" },
     { name = "ruff", specifier = ">=0.12,<1.0" },
     { name = "types-jsonschema", specifier = ">=4.25,<5.0" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20240917" },
 ]
 embedding-export = [
     { name = "onnx", specifier = ">=1.17,<2.0" },
     { name = "optimum-onnx", extras = ["onnxruntime"], specifier = ">=0.1,<1.0" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.6,<3.0", index = "https://download.pytorch.org/whl/cpu" },
     { name = "transformers", specifier = ">=4.46,<5.0" },
+]
+
+[[package]]
+name = "onmaru-eval"
+version = "0.1.0"
+source = { editable = "packages/onmaru-eval" }
+dependencies = [
+    { name = "onmaru-ai" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "onmaru-ai", editable = "." },
+    { name = "pydantic", specifier = ">=2.11,<3.0" },
+    { name = "pyyaml", specifier = ">=6.0,<7.0" },
 ]
 
 [[package]]
@@ -1185,6 +1210,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/dd/46/73b6a5d61a61015c4248030a8cb07e5bdddb4041430fae9e585a68692578/types_jsonschema-4.26.0.20260518.tar.gz", hash = "sha256:e1dd53dc97a64f5eccdd6fa9839666e09bb500a8ebba2db6fdaf1789faea81a6", size = 16638, upload-time = "2026-05-18T06:06:44.106Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/07/d5/134f8a147dcecda10db7f60cfc6af0578a25a5c53c87b3907a64385e0184/types_jsonschema-4.26.0.20260518-py3-none-any.whl", hash = "sha256:30b30a518c7fe335df85c919fcbcc631b69c03d4a4b5b632fa916bea03065307", size = 16072, upload-time = "2026-05-18T06:06:43.264Z" },
+]
+
+[[package]]
+name = "types-pyyaml"
+version = "6.0.12.20261122"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3d/fe/e4d32b089d06f3b5d2f3f1909b1cb450ce2e18ea6e2c1863d2b29ad0090e/types_pyyaml-6.0.12.20261122.tar.gz", hash = "sha256:7fa577c893a1db255cbb02320884ffcb97b7a219fe515bec6c5f15d5d3af41ed", size = 19093, upload-time = "2026-11-22T08:57:28.481Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4c/71/8dc5553ca25c3a4799ce789f8300d2c3933d427585222c431c77450ed60d/types_pyyaml-6.0.12.20261122-py3-none-any.whl", hash = "sha256:689fbbe883b60471166dede9dba6ac0dbdbcf0ea98062d7ec195430f5bbdb009", size = 21356, upload-time = "2026-11-22T08:57:27.509Z" },
 ]
 
 [[package]]

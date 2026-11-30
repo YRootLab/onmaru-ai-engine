@@ -32,9 +32,17 @@ jobs:
       - name: Test and static analysis
         run: |
           uv run pytest
-          uv run ruff check src tests scripts
+          uv run ruff check src tests scripts packages
           uv run mypy
           bash scripts/test/run-ai-evals.test.sh
+      - name: Run onmaru-eval regression suite
+        run: |
+          uv run onmaru-eval run \
+            --suite pr \
+            --output "$RUNNER_TEMP/onmaru-eval-report.json" \
+            --summary "$RUNNER_TEMP/onmaru-eval-report.md" \
+            --baseline evals/onmaru-eval-baseline-report.json
+          cat "$RUNNER_TEMP/onmaru-eval-report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Evaluate held-out baseline
         run: |
           uv run python scripts/run-ai-evals \

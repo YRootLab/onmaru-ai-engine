@@ -1,7 +1,36 @@
 # Handoff
 
+Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
+- Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), branch `feature/118-onmaru-eval-package` from `develop`.
+- Goal: Create `packages/onmaru-eval/` package executing real query understanding and planning paths, measuring flexibility metrics (Answerable Query Rate, False Rejection Rate, Clarification Rate - distinguishing necessary vs unnecessary), threshold gates (`gates/thresholds.yaml`), baseline comparison (`scripts/compare.py` / CLI compare), and CI PR regression verification under 10 minutes.
+- Implemented:
+  - `packages/onmaru-eval/`:
+    - `pyproject.toml`: Separate package with Hatchling build, CLI entrypoint `onmaru-eval = "onmaru_eval.cli:main"`.
+    - `src/onmaru_eval/models.py`: Pydantic models for cases, metrics (with numerator, denominator, failedCaseIds), runners, gates, and report.
+    - `src/onmaru_eval/metrics/flexibility.py`: Computes Answerable Query Rate, False Rejection Rate, and Clarification Rate (necessary vs unnecessary).
+    - `src/onmaru_eval/metrics/retrieval.py`: Re-exports NDCG@k and Recall@k.
+    - `src/onmaru_eval/runners/qu.py`: Query Understanding runner testing interpretation status, slots, and rejections.
+    - `src/onmaru_eval/runners/plan.py`: Query Planner runner testing routes, filters, plan generation with `QueryPlanner`, and Spring BE contract fixtures.
+    - `src/onmaru_eval/suites.py`: Suite definitions and dataset loader for `pr`, `merge`, `nightly`, `release`.
+    - `src/onmaru_eval/gates/evaluator.py`: Gate evaluator checking absolute and baseline drop/increase limits.
+    - `src/onmaru_eval/gates/thresholds.yaml` & `gates/thresholds.yaml`: Threshold definitions for all suites.
+    - `src/onmaru_eval/reporting/`: JSON and Markdown report generators.
+    - `src/onmaru_eval/compare.py` & `scripts/compare.py`: Baseline report comparison tool and CLI command.
+    - `src/onmaru_eval/cli.py`: CLI supporting `onmaru-eval run` and `onmaru-eval compare`.
+    - `tests/`: 17 comprehensive unit tests covering metrics, runners, gates, CLI, and compare.
+  - Root `pyproject.toml`: Added `packages/*` uv workspace member, `onmaru-eval` dev dependency, and updated testpaths/mypy files.
+  - `.github/workflows/ci.yml`: Integrated `onmaru-eval run --suite pr` with baseline regression checking and GitHub Step Summary markdown reporting.
+  - `evals/onmaru-eval-baseline-report.json`: Checked-in baseline report.
+- Verification:
+  - `uv run pytest` → 1185 passed, 53 skipped (including all 17 onmaru-eval tests).
+  - `uv run ruff check src tests scripts packages` → all checks passed.
+  - `uv run mypy` → success in 214 files.
+  - `uv run onmaru-eval run --suite pr` → 100% answerable query rate, 0% false rejections, gate passed in <1s.
+  - `uv run onmaru-eval compare` → baseline comparison passed.
+  - `bash scripts/test/run-ai-evals.test.sh` → passed.
+
 Current work (Issue #119: [Eval] 운영 재생 평가셋과 '답할 수 있음'·니즈 슬롯 라벨):
-- Issue: [#119](https://github.com/YRootLab/onmaru-ai-engine/issues/119), branch `feature/119-eval-datasets` from `develop`.
+- Issue: [#119](https://github.com/YRootLab/onmaru-ai-engine/issues/119), PR [#134](https://github.com/YRootLab/onmaru-ai-engine/pull/134), merged into `develop`.
 - Goal: Create 5 evaluation dataset suites in `evals/datasets/` and label baseline queries with answerability and needs slots (`where`, `what`, `ref`, `not`), clarification requirements, and expected places with relevance tiers. Ensure schema validation and zero cross-split leakage or PII.
 - Implemented:
   - `src/onmaru_ai/evals/datasets.py`: Pydantic schema models (`EvalDataset`, `EvalItem`, `RequiredSlots`, `ExpectedPlace`, `DialogScenario`, `DialogTurn`), JSON schema generator, PII scanner, and `check_dataset_leakage_and_integrity` detector.
@@ -214,7 +243,37 @@ Current ad hoc request (Plan/Execute first-open preparation, 2026-11-20):
 - Profile decision: use INT8 only as a separate profile and revision (`multilingual-e5-small-384-onnx-int8@614241f622f5`); never mix it with existing rows. Rationale: deployed AI Engine image revision `c51530249b5098f9a6aeae7198633f29cfd06c81` embeds queries using `gemini-embedding-001-384@v1`, while the active DB revision is tagged E5 FP32. In a read-only diagnostic, E5 ONNX passage vectors for 120 exact stored chunk texts had cosine similarity to stored vectors median `-0.0012`, p90 `0.0412` (min `-0.1016`, max `0.0898`). This strongly rejects assuming the profile label proves E5 provenance; do not regenerate FP32 based on that label. Exact historical vector provenance remains unknown.
 - Staging blocker: no staging DSN, DB snapshot/backup, or compatible pg_search image is available locally; the only running local PostgreSQL is `pgvector/pgvector:pg17` without pg_search. Added gated DB integration coverage at `tests/storage/test_pg_search_route_integration.py` for Korean lexical, dense, hybrid/router modes, filters, top-K order, empty results, and bad query dimensions. It requires a disposable `ONMARU_TEST_POSTGRES_DSN`, applies 004, and is destructive to the `ai` schema; local run skipped all 7 cases because no compatible DSN/image is provisioned. These tests do not claim quality evidence; real-corpus evaluation still requires a staging restore. Do not run 004 against production. Production read-only check: pg_search 0.27.0 exists, `chunks_search_bm25_idx` does not; active embeddings remain tagged FP32. `ai.reviewed_facts=0` and stale heartbeat are still launch blockers. The catalog read-only role cannot read `ai`; AI inventory was queried as `onmaru_ai_runtime_login`/bootstrap under `default_transaction_read_only=on`. Hybrid currently runs lexical then vector sequentially; architecture, lifecycle, observability, and telemetry docs now reflect this and defer parallelization until 2GB p95/CPU/connection measurements.
 
-## Handoff update — PR decomposition (2026-11-22)
+## Handoff
+
+Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
+- Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), branch `feature/118-onmaru-eval-package` from `develop`.
+- Goal: Create `packages/onmaru-eval/` package executing real query understanding and planning paths, measuring flexibility metrics (Answerable Query Rate, False Rejection Rate, Clarification Rate - distinguishing necessary vs unnecessary), threshold gates (`gates/thresholds.yaml`), baseline comparison (`scripts/compare.py` / CLI compare), and CI PR regression verification under 10 minutes.
+- Implemented:
+  - `packages/onmaru-eval/`:
+    - `pyproject.toml`: Separate package with Hatchling build, CLI entrypoint `onmaru-eval = "onmaru_eval.cli:main"`.
+    - `src/onmaru_eval/models.py`: Pydantic models for cases, metrics (with numerator, denominator, failedCaseIds), runners, gates, and report.
+    - `src/onmaru_eval/metrics/flexibility.py`: Computes Answerable Query Rate, False Rejection Rate, and Clarification Rate (necessary vs unnecessary).
+    - `src/onmaru_eval/metrics/retrieval.py`: Re-exports NDCG@k and Recall@k.
+    - `src/onmaru_eval/runners/qu.py`: Query Understanding runner testing interpretation status, slots, and rejections.
+    - `src/onmaru_eval/runners/plan.py`: Query Planner runner testing routes, filters, plan generation with `QueryPlanner`, and Spring BE contract fixtures.
+    - `src/onmaru_eval/suites.py`: Suite definitions and dataset loader for `pr`, `merge`, `nightly`, `release`.
+    - `src/onmaru_eval/gates/evaluator.py`: Gate evaluator checking absolute and baseline drop/increase limits.
+    - `src/onmaru_eval/gates/thresholds.yaml` & `gates/thresholds.yaml`: Threshold definitions for all suites.
+    - `src/onmaru_eval/reporting/`: JSON and Markdown report generators.
+    - `src/onmaru_eval/compare.py` & `scripts/compare.py`: Baseline report comparison tool and CLI command.
+    - `src/onmaru_eval/cli.py`: CLI supporting `onmaru-eval run` and `onmaru-eval compare`.
+    - `tests/`: 17 comprehensive unit tests covering metrics, runners, gates, CLI, and compare.
+  - Root `pyproject.toml`: Added `packages/*` uv workspace member, `onmaru-eval` dev dependency, and updated testpaths/mypy files.
+  - `.github/workflows/ci.yml`: Integrated `onmaru-eval run --suite pr` with baseline regression checking and GitHub Step Summary markdown reporting.
+  - `evals/onmaru-eval-baseline-report.json`: Checked-in baseline report.
+- Verification:
+  - `uv run pytest` → 1185 passed, 53 skipped (including all 17 onmaru-eval tests).
+  - `uv run ruff check src tests scripts packages` → all checks passed.
+  - `uv run mypy` → success in 214 files.
+  - `uv run onmaru-eval run --suite pr` → 100% answerable query rate, 0% false rejections, gate passed in <1s.
+  - `uv run onmaru-eval compare` → baseline comparison passed.
+  - `bash scripts/test/run-ai-evals.test.sh` → passed.
+ update — PR decomposition (2026-11-22)
 
 - PR #95 remains Draft against `develop`; head `7d7ad6f` (`refactor(search): split BM25 work from corpus PR`). It now covers local E5 corpus/export/staging preparation only; BM25 route/migration and DB integration tests were removed from this branch. Keep it draft pending operational staging evidence.
 - Search runtime is separated into [PR #96](https://github.com/YRootLab/onmaru-ai-engine/pull/96), branch `feature/bm25-search`, based on `develop`; CI verify passed. It implements pg_search lexical retrieval and keeps hybrid BM25→vector sequential pending real 2GB measurements.
@@ -223,7 +282,37 @@ Current ad hoc request (Plan/Execute first-open preparation, 2026-11-20):
 - Operational state is unchanged: the correct current-pointer corpus is 23,573, local ONNX INT8 spool exists but is not staged, and the 23,600 union spool must not be staged. No staging DSN/snapshot or compatible local pg_search image was available. No production write, migration, ANALYZE, or activation occurred. Reviewed facts remain 0 and revocation heartbeat remains stale per supplied operational state.
 - Next: refresh #95 CI, update its title/body to describe corpus-only scope and link #96/#97; obtain an isolated staging database restored from production snapshot, then rehearse migration and fixed Korean search evaluation. Keep production flag off until all BE pre-open gates pass.
 
-## Handoff update — direct production path request (2026-11-22)
+## Handoff
+
+Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
+- Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), branch `feature/118-onmaru-eval-package` from `develop`.
+- Goal: Create `packages/onmaru-eval/` package executing real query understanding and planning paths, measuring flexibility metrics (Answerable Query Rate, False Rejection Rate, Clarification Rate - distinguishing necessary vs unnecessary), threshold gates (`gates/thresholds.yaml`), baseline comparison (`scripts/compare.py` / CLI compare), and CI PR regression verification under 10 minutes.
+- Implemented:
+  - `packages/onmaru-eval/`:
+    - `pyproject.toml`: Separate package with Hatchling build, CLI entrypoint `onmaru-eval = "onmaru_eval.cli:main"`.
+    - `src/onmaru_eval/models.py`: Pydantic models for cases, metrics (with numerator, denominator, failedCaseIds), runners, gates, and report.
+    - `src/onmaru_eval/metrics/flexibility.py`: Computes Answerable Query Rate, False Rejection Rate, and Clarification Rate (necessary vs unnecessary).
+    - `src/onmaru_eval/metrics/retrieval.py`: Re-exports NDCG@k and Recall@k.
+    - `src/onmaru_eval/runners/qu.py`: Query Understanding runner testing interpretation status, slots, and rejections.
+    - `src/onmaru_eval/runners/plan.py`: Query Planner runner testing routes, filters, plan generation with `QueryPlanner`, and Spring BE contract fixtures.
+    - `src/onmaru_eval/suites.py`: Suite definitions and dataset loader for `pr`, `merge`, `nightly`, `release`.
+    - `src/onmaru_eval/gates/evaluator.py`: Gate evaluator checking absolute and baseline drop/increase limits.
+    - `src/onmaru_eval/gates/thresholds.yaml` & `gates/thresholds.yaml`: Threshold definitions for all suites.
+    - `src/onmaru_eval/reporting/`: JSON and Markdown report generators.
+    - `src/onmaru_eval/compare.py` & `scripts/compare.py`: Baseline report comparison tool and CLI command.
+    - `src/onmaru_eval/cli.py`: CLI supporting `onmaru-eval run` and `onmaru-eval compare`.
+    - `tests/`: 17 comprehensive unit tests covering metrics, runners, gates, CLI, and compare.
+  - Root `pyproject.toml`: Added `packages/*` uv workspace member, `onmaru-eval` dev dependency, and updated testpaths/mypy files.
+  - `.github/workflows/ci.yml`: Integrated `onmaru-eval run --suite pr` with baseline regression checking and GitHub Step Summary markdown reporting.
+  - `evals/onmaru-eval-baseline-report.json`: Checked-in baseline report.
+- Verification:
+  - `uv run pytest` → 1185 passed, 53 skipped (including all 17 onmaru-eval tests).
+  - `uv run ruff check src tests scripts packages` → all checks passed.
+  - `uv run mypy` → success in 214 files.
+  - `uv run onmaru-eval run --suite pr` → 100% answerable query rate, 0% false rejections, gate passed in <1s.
+  - `uv run onmaru-eval compare` → baseline comparison passed.
+  - `bash scripts/test/run-ai-evals.test.sh` → passed.
+ update — direct production path request (2026-11-22)
 
 - User directed that corpus work proceed without a staging deployment and target production directly. Added a direct-production runbook path that stages the 23,573-row candidate as an inactive revision, then treats BM25 migration and corpus activation as separate operations.
 - Fresh read-only Lightsail audit: DB `onmaru`, PostgreSQL 17.12; pg_search 0.27.0/vector 0.8.7/PostGIS 3.7.0; DB size 642MB; `ai.documents` 19MB, `ai.chunks` 46MB, `ai.embeddings` 53MB; root volume has 34GB free. Postgres container memory limit is 320MiB, current use 174.1MiB; Spring uses 373.7/448MiB and AI Engine 48.6/512MiB. There were 2 DB sessions (one active, one idle) at audit time.
