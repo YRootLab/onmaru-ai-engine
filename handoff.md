@@ -1,5 +1,30 @@
 # Handoff
 
+Current work (Issue #124: [Query] 여행 니즈 슬롯 프레임 계약, 카테고리 카탈로그, 카탈로그 그라운딩):
+- Issue: [#124](https://github.com/YRootLab/onmaru-ai-engine/issues/124), branch `feature/124-query-slot-frame-and-grounding` from `develop`.
+- Goal: Define query understanding results as a 9-slot travel needs frame (WHERE, WHAT, VIBE, WHO, WHEN, HOW, REF, NOT, PURPOSE) with source, confidence, status, resolve category expression mappings to canonical categories in catalog, deterministic exact/synonym/trigram grounding with AMBIGUOUS detection, and enforce INFERRED values exclusion from hard filters.
+- Implemented:
+  - `src/onmaru_ai/contracts/models.py`:
+    - Defined `SlotSource`, `SlotStatus`, `FrameInterpretationStatus`.
+    - Defined `SlotValue` and `QueryFrame` (`ai-query-frame.v1`).
+    - Added `to_hard_filters()` with rule that `INFERRED` values are strictly excluded from hard filters.
+  - `src/onmaru_ai/query/categories.py`:
+    - Implemented `CATEGORY_EXPRESSION_MAPPINGS` (궁궐/고궁 -> `HISTORIC_SITE`, 찻집 -> `HANOK_CAFE`, 한옥스테이 -> `HANOK_STAY`, etc.).
+    - Defined `DEFAULT_CATEGORY_ENTRIES` for all 12 approved canonical categories.
+  - `src/onmaru_ai/query/grounding.py`:
+    - Implemented `CatalogGrounder` with exact match, synonym match, trigram similarity, and multi-candidate `AMBIGUOUS` detection (with region disambiguation).
+  - `src/onmaru_ai/query/frame.py`:
+    - Implemented `FrameBuilder` constructing 9-slot `QueryFrame` from interpretation, request, and catalog.
+  - `src/onmaru_ai/composition.py`:
+    - Updated `DEFAULT_CATALOG_ENTRIES` to include `DEFAULT_CATEGORY_ENTRIES` for runtime catalog loading.
+  - `tests/query/test_frame_and_grounding.py`:
+    - Added 6 unit tests verifying category resolution, ambiguous place matching, trigram similarity, 9-slot frame schema, inferred values hard filter exclusion, and catalog category loading.
+- Verification:
+  - `uv run pytest` → 1213 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (221 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #123: [Query] 해석기 차단 해제: SEMANTIC_LOSS를 PARTIAL 해석 상태로 전환):
 - Issue: [#123](https://github.com/YRootLab/onmaru-ai-engine/issues/123), branch `feature/123-unblock-semantic-loss` from `develop`.
 - Goal: Unblock valid natural language travel queries by transitioning rigid `SEMANTIC_LOSS` rejection into `PARTIAL` interpretation status with `HYBRID` retrieval mode, while preserving safety and scope boundaries (`SENSITIVE`, `OUT_OF_SCOPE`) and updating inverted route-golds.

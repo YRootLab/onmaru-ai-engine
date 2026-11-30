@@ -62,6 +62,11 @@ Stage = Literal[
     "PREPARING_INPUT", "RETRIEVING", "SELECTING_EVIDENCE", "GENERATING", "CHECKING_OUTPUT"
 ]
 RetrievalStatus = Literal["NOT_RUN", "COMPLETE", "DEGRADED", "NO_EVIDENCE", "FAILED"]
+SlotSource = Literal["USER_EXPLICIT", "USER_ANSWER", "PREVIOUS_TURN", "INFERRED", "DEFAULT"]
+SlotStatus = Literal["FILLED", "EMPTY", "AMBIGUOUS", "UNVERIFIABLE"]
+FrameInterpretationStatus = Literal[
+    "RESOLVED", "PARTIAL", "UNVERIFIABLE", "AMBIGUOUS", "CHITCHAT", "UNSUPPORTED", "INVALID"
+]
 
 
 class ClosedModel(BaseModel):
@@ -151,6 +156,78 @@ class QuestionFrame(ClosedModel):
     operation: Literal["RECOMMEND", "EXPLAIN", "COMPARE", "REFINE"]
     target_place_ids: EntityIds
     subject_concept_codes: Concepts
+
+
+class SlotValue(ClosedModel):
+    name: str
+    values: tuple[str, ...] = ()
+    raw_text: str | None = None
+    source: SlotSource = "USER_EXPLICIT"
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    status: SlotStatus = "FILLED"
+
+
+class QueryFrame(ClosedModel):
+    schema_version: Literal["ai-query-frame.v1"] = "ai-query-frame.v1"
+    status: FrameInterpretationStatus = "RESOLVED"
+    slots: dict[str, SlotValue]
+
+    def get_slot(self, name: str) -> SlotValue | None:
+        return self.slots.get(name)
+
+    def to_hard_filters(self, base_filters: HardFilters | None = None) -> HardFilters:
+        """Derive hard filters from frame.
+
+        INFERRED values are strictly excluded from hard filters.
+        """
+        allowed_sources = {"USER_EXPLICIT", "USER_ANSWER", "PREVIOUS_TURN"}
+        place_ids: list[str] = []
+        region_codes: list[str] = []
+        category_codes: list[str] = []
+        excluded_ids: list[str] = []
+
+        where_slot = self.get_slot("WHERE")
+        if where_slot and where_slot.status == "FILLED" and where_slot.source in allowed_sources:
+            region_codes.extend(where_slot.values)
+
+        what_slot = self.get_slot("WHAT")
+        if what_slot and what_slot.status == "FILLED" and what_slot.source in allowed_sources:
+            place_ids.extend(what_slot.values)
+
+        not_slot = self.get_slot("NOT")
+        if not_slot and not_slot.status == "FILLED" and not_slot.source in allowed_sources:
+            excluded_ids.extend(not_slot.values)
+
+        existing_excluded = list(base_filters.excluded_place_ids) if base_filters else []
+        all_excluded = [*existing_excluded, *excluded_ids]
+        base_dump = base_filters.model_dump(by_alias=True) if base_filters else {
+            "filterHash": "sha256:" + "0" * 64,
+            "publicOnly": True,
+            "placeIds": None,
+            "regionCodes": None,
+            "categoryCodes": None,
+            "pinnedPlaceIds": (),
+            "excludedPlaceIds": (),
+        }
+        return HardFilters.model_validate({
+            **base_dump,
+            "placeIds": (
+                tuple(dict.fromkeys(place_ids))
+                if place_ids
+                else base_dump.get("placeIds")
+            ),
+            "regionCodes": (
+                tuple(dict.fromkeys(region_codes))
+                if region_codes
+                else base_dump.get("regionCodes")
+            ),
+            "categoryCodes": (
+                tuple(dict.fromkeys(category_codes))
+                if category_codes
+                else base_dump.get("categoryCodes")
+            ),
+            "excludedPlaceIds": tuple(dict.fromkeys(all_excluded)),
+        })
 
 
 class RetrievalExpression(ClosedModel):
