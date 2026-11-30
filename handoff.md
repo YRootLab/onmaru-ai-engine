@@ -1,7 +1,7 @@
 # Handoff
 
 Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
-- Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), branch `feature/118-onmaru-eval-package` from `develop`.
+- Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), PR [#135](https://github.com/YRootLab/onmaru-ai-engine/pull/135), merged into `develop`.
 - Goal: Create `packages/onmaru-eval/` package executing real query understanding and planning paths, measuring flexibility metrics (Answerable Query Rate, False Rejection Rate, Clarification Rate - distinguishing necessary vs unnecessary), threshold gates (`gates/thresholds.yaml`), baseline comparison (`scripts/compare.py` / CLI compare), and CI PR regression verification under 10 minutes.
 - Implemented:
   - `packages/onmaru-eval/`:
@@ -49,6 +49,25 @@ Current work (Issue #119: [Eval] 운영 재생 평가셋과 '답할 수 있음'�
   - `uv run pytest tests/evals/test_eval_datasets.py` → 12 passed.
   - `uv run pytest` → 1180 passed, 53 skipped.
   - `uv run ruff check src tests scripts` → clean.
+
+Current work (Issue #120: [Contract] 실행 단계 요약과 실패 사유 코드를 계획·실행 결과에 포함):
+- Issue: [#120](https://github.com/YRootLab/onmaru-ai-engine/issues/120), PR [#136](https://github.com/YRootLab/onmaru-ai-engine/pull/136), merged into `develop`.
+- Goal: Return `stepSummary` (interpretation status, filled slots, decision, decision reason, versions) and `failureCode` (standard 10 enum values) in `PlanProposal` and `ExecutionResult`. Keep full backward compatibility for Spring BE by omitting `None` fields and preserving plan hash determinism.
+- Implemented:
+  - `src/onmaru_ai/contracts/vocabulary.py`: Added `FailureReasonCode` enum with 10 standard codes (`SAFETY_BLOCKED`, `OUT_OF_SCOPE`, `CLARIFY_NEEDED`, `QU_REJECTED`, `QU_FALLBACK`, `NO_CANDIDATES`, `EVIDENCE_DROPPED`, `GENERATION_SKIPPED`, `AI_TIMEOUT`, `PROVIDER_ERROR`).
+  - `src/onmaru_ai/contracts/models.py`: Added `populate_by_name=True` to `ClosedModel`, added `StepSummaryVersions`, `StepSummary`, and optional `step_summary` / `failure_code` to `PlanProposal`. Custom `model_dump` omits null values for backward compatibility.
+  - `src/onmaru_ai/contracts/schemas/PlanProposal.schema.json`: Regenerated JSON schema.
+  - `src/onmaru_ai/contracts/validation.py`: Excluded `step_summary` and `failure_code` from `compute_plan_hash`.
+  - `src/onmaru_ai/api/plan_execute.py`: Added `step_summary` and `failure_code` to `ExecutionResult`.
+  - `src/onmaru_ai/orchestration/engine.py`: Measured latencies, populated `step_summary` and `failure_code` across SQL_ONLY, hybrid, lexical, and dense routes.
+  - `src/onmaru_ai/query/planner.py`: Populated `StepSummary` and `FailureReasonCode` in `plan()` and `_clarify()`.
+  - `src/onmaru_ai/composition.py`: Forwarded `stepSummary` and `failureCode` to `ExecutionResult`.
+  - `tests/contracts/test_step_summary_contract.py`: 6 comprehensive contract tests verifying serialization, round-trip, planner emission, and executor passthrough.
+- Verification:
+  - `uv run pytest tests/contracts/test_step_summary_contract.py` → 6 passed.
+  - `uv run pytest` → 1203 passed, 53 skipped.
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
 
 Current work (Issue #110: add resultReason to ExecutionResult on empty outcomes):
 - Issue: [#110](https://github.com/YRootLab/onmaru-ai-engine/issues/110), PR [#111](https://github.com/YRootLab/onmaru-ai-engine/pull/111), merged into `develop` (`19ed134015f8a846c94e019f350c377d61245ee1`).
