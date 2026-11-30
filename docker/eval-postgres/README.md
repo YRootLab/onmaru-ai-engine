@@ -25,9 +25,23 @@ DSN/환경 설정이나 연결 생성 코드는 없습니다. trusted 격리 하
 증명하는 보안장치가 아닌 보조 검사입니다. typed snapshot 버전은 E2ERunner 생성자에서
 planner 실행 전에 주입하고,
 loader에서 승인계획과 다시 비교합니다. 승인 후 plan/versions를 바꾸지 않습니다.
-지원은 RECOMMEND operation과 LEXICAL_ONLY 추천에 한정됩니다. 다른 operation은
-지원하지 않으며 hybrid/dense 생성 연결 및 전체 corpus 평가는
-이 부분 변경의 범위가 아닙니다. 기본 offline CLI 동작도 유지합니다.
+이 loader는 RECOMMEND operation과 LEXICAL_ONLY에 한정됩니다. 다른 operation은
+지원하지 않습니다. 기본 offline CLI 동작도 유지합니다.
+
+별도 `RoutedSnapshotGenerationLoader`는 같은 trusted snapshot과 production
+`HybridRetrievalCoordinator`를 주입받아 DENSE_ONLY/HYBRID 추천을 지원합니다.
+production `VectorSearcher(EmbeddingService)`의 실제 pgvector SQL과 BM25/RRF를
+실행합니다. `allow_relaxation=False`이며 승인 route/mode와 버전, 결과의 stage/run/
+plan/versions/권한을 다시 확인하고 COMPLETE만 생성에 전달합니다. DEGRADED,
+FAILED, NO_EVIDENCE는 실패합니다. 선택된 공개 원문/fact 조회도 snapshot의 장소·출처
+철회와 chunk span을 검사하고 production evidence validator를 거칩니다.
+
+추가 36개 routed 시나리오는 profile/차원/정규화 검사를 건너뛰지 않는 기존 고정 공개
+384차원 backend로 실행합니다. 실제 E5 모델의 품질이나 production 전체 factory를
+검증한 결과가 아닙니다. 외부 embedding/model/LLM/secret/fallback을 사용하지 않습니다.
+전용 `routed-database-cassette.json`에는 두 정상 경로가 공유하는 동일 wire 입력의
+공개 합성 응답 한 건을 고정하며
+테스트는 PLAYBACK_ONLY로 실행합니다. 점수·답을 검색 결과에 대입하지 않습니다.
 
 추가 13건은 정확한 공개 span을 production reviewed-fact importer로 검증한 뒤 실제
 planner→승인→DB 검색→근거→EvidenceGenerator/GeminiAdapter를 실행합니다. 전용
@@ -49,7 +63,7 @@ BM25 index 누락 및 실제 lexical/dense/hybrid SQL입니다. production 저�
 
 필수 CI의 verify job에 동일 스크립트를 추가했습니다. image/migration preflight는
 확장 부재·버전 불일치를 실패시키고 strict 검색 fixture도 skip하지 않습니다.
-로컬 warm-cache build/초기화/32개 DB 테스트는 수 초이며, CI cold image pull/build
+로컬 warm-cache 환경의 68개 DB 테스트는 십여 초이며, CI cold image pull/build
 비용은 별도 추가됩니다. DB memory limit은 1GiB, 준비 대기는 최대30초입니다.
 기존 verify timeout20분은 유지합니다. 운영 활성화/성능/전체 corpus 평가의 증거가
 아니며 #152 dialog·전체 corpus/hybrid 생성 연결·실제 야간 LLM 녹화는 미완료입니다.

@@ -1001,3 +1001,12 @@ Continuation checkpoint (2026-11-24, production execution):
 - 검증: full1359passed78skipped, strict32passed0skipped, CI범위ruff/mypy256files 통과. 버전/필터/철회/span/무기록/live0 포함. 운영접속/배포 금지.
 - 부분 PR https://github.com/YRootLab/onmaru-ai-engine/pull/161. Coordinator 외부리뷰에서 추가 P1/P2 없음, provenance 전제와 RECOMMEND/LEXICAL_ONLY 한정 문구 보완. 필수 CI 및 head/base 확인 후 승인된 일반병합 예정.
 - 중복 seam 편집 정리 전 diff/test는 /tmp/onmaru152-before-dedup.patch 및 /tmp/onmaru152-test-before-dedup.py로 보존.
+
+## #152 dense/hybrid → generation 후속 조사
+- Issue https://github.com/YRootLab/onmaru-ai-engine/issues/152 OPEN, 담당 없음, 열린 PR 없음. 기준 develop7a79604, branch feature/152-dense-hybrid-generation.
+- Production HybridRetrievalCoordinator/VectorSearcher/EmbeddingService를 재사용하는 별도 routed loader 검토. lexical 전용 loader의 route 제한은 유지하며 공개 evidence/fact 입력 조립만 작은 내부 함수로 공유할 계획.
+- Coordinator 최소계획 승인 후 구현: 별도 routed loader, COMPLETE 전용/relaxation=False, artifact/공개 span/철회 검증. 실제 fixed backend/profile/차원/정규화와 production DB adapter/router 실행; E5 품질/전체factory 증거는 아님.
+- 검증: full1363passed114skipped, strict68passed0skipped(추가36), CI범위ruff/mypy257files 및 whitespace 통과. 기존lexical/CLI 회귀 유지, live0. 한국어 부분PR/필수CI/외부리뷰 준비 중이며 merge보류.
+- #152 OPEN; dialog/live-nightly/전체corpus/secret 미완료. 외부DSN/model/secret/live fallback 및 운영접속/배포 없음.
+- 고정 공개 384차원 벡터는 실제 SQL/라우팅/원문 grounding 연결 증거이며 모델품질/운영 E5 profile 동일성 증거가 아님. 외부 embedding/LLM/새 credential/운영DB 접근 금지.
+- AC/파일/오류 상태 처리 계획을 coordinator에 먼저 보고 후 구현. dialog/live-nightly/전체corpus/secret AC 미완료 및 #152 OPEN 유지, 외부리뷰 전 merge 금지.

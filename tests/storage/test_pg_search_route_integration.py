@@ -61,6 +61,148 @@ class SearchCase:
     store: PostgresCorpusStore
 
 
+@pytest.mark.parametrize("mode,query", [
+    ("DENSE_ONLY", "한적한 장소 추천"), ("HYBRID", "북촌 한옥마을 전통 문화"),
+])
+@pytest.mark.parametrize("fault", [
+    "none", "missing", "version", "empty", "excluded", "revoked-place", "revoked-source",
+    "profile", "dimensions", "normalization", "span", "run", "plan", "versions",
+    "source", "place", "stage", "index",
+])
+def test_routed_snapshot_to_generation(
+    search_case: SearchCase, dsn: str, mode: str, query: str, fault: str,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import Mock
+
+    from onmaru_eval.llm.recorder import LLMRecorder
+    from onmaru_eval.llm.transport import CassetteGeminiTransport
+    from onmaru_eval.models import CaseExpected, EvaluationCase
+    from onmaru_eval.routed_database import RoutedSnapshotGenerationLoader
+    from onmaru_eval.runners.e2e import E2ERunner
+    from psycopg.rows import dict_row
+
+    from onmaru_ai.contracts.models import CandidateSet
+    from onmaru_ai.corpus.reviewed_facts import (
+        ReviewedFactImport,
+        validate_and_import_reviewed_facts,
+    )
+    from onmaru_ai.corpus.revocation import RevocationEvent, RevocationLedger
+    from onmaru_ai.generation import GenerationInput
+
+    revision, documents, chunks, _ = _bundle()
+    doc, chunk = documents[0], chunks[0]
+    with psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as db:
+        db.execute((ROOT / "migrations/ai/003_reviewed_facts.sql").read_text())
+        fact = ReviewedFactImport.model_validate({
+            "revisionId": revision.revision_id, "factId": "db-fact-1",
+            "chunkId": str(chunk.chunk_id), "placeId": doc.source_id,
+            "startOffset": chunk.start_offset, "endOffset": chunk.end_offset,
+            "factText": chunk.chunk_text, "kind": "FACT", "supportType": "HISTORICAL_FACT",
+            "timeScope": "TIMELESS", "relation": None, "reviewStatus": "APPROVED",
+            "approvedBy": "public-synthetic-reviewer", "approvedAt": "2026-11-20T00:00:00Z",
+        })
+        assert validate_and_import_reviewed_facts(db, (fact,), apply=True) == 1
+        if fault == "span":
+            db.execute("UPDATE ai.reviewed_facts SET start_offset=1")
+        if fault == "index":
+            db.execute("DROP INDEX ai.chunks_search_bm25_idx")
+    if fault.startswith("revoked-"):
+        now = datetime.now(UTC)
+        event = (
+            RevocationEvent.place(1, doc.place_id, "PRIVATE", now)
+            if fault == "revoked-place" else
+            RevocationEvent.source_revision(
+                1, "TOUR_API", doc.source_id, doc.source_revision, "PRIVATE", now,
+            )
+        )
+        RevocationLedger(dsn).apply((event,), heartbeat_sequence=1, heartbeat_at=now)
+    filters = {"placeIds": [doc.source_id]}
+    if fault == "empty":
+        filters = {"placeIds": ["absent-public-place"]}
+    if fault == "excluded":
+        filters = {"excludedPlaceIds": [doc.source_id], "placeIds": [doc.source_id]}
+    case = EvaluationCase(
+        id=f"db-{mode}", query=query, expected=CaseExpected(),
+        authorityBounds={"filters": {
+            "filterHash": "sha256:" + "a" * 64, "publicOnly": True,
+            "regionCodes": None, "categoryCodes": None, "pinnedPlaceIds": [],
+            "excludedPlaceIds": [], **filters,
+        }},
+    )
+    backend = FixedBackend(output_dimensions=3 if fault == "dimensions" else 384)
+    if fault == "normalization":
+        monkeypatch.setattr(backend, "encode", lambda texts: tuple([0.0] * 384 for _ in texts))
+    dense = VectorSearcher(EmbeddingService(backend, profile=PROFILE))
+    router = HybridRetrievalCoordinator(
+        lexical_searcher=LexicalSearchAdapter(PostgresLexicalChunkRepository()),
+        dense_searcher=dense,
+    )
+    execute = router.execute
+    statuses: list[str] = []
+
+    def observe(request: HybridSearchRequest, snapshot: CorpusSnapshot) -> CandidateSet:
+        assert request.plan.approved_route == mode
+        assert request.plan.approved_retrieval_mode == mode
+        assert request.allow_relaxation is False
+        result = execute(request, snapshot)
+        statuses.append(result.retrieval_status)
+        if fault == "run":
+            return result.model_copy(update={"run_id": "123e4567-e89b-12d3-a456-426614174000"})
+        if fault == "plan":
+            return result.model_copy(update={"plan_hash": "sha256:" + "b" * 64})
+        if fault == "versions":
+            return result.model_copy(update={"versions": result.versions.model_copy(
+                update={"corpus_revision": "wrong"},
+            )})
+        if fault == "stage":
+            return result.model_copy(update={"stage": "LEXICAL"})
+        if fault in {"source", "place"}:
+            changed = result.candidates[0].model_copy(update={
+                "source_id" if fault == "source" else "place_id": "outside-approved",
+            })
+            return result.model_copy(update={"candidates": (changed,)})
+        return result
+
+    monkeypatch.setattr(router, "execute", observe)
+    live = Mock()
+    cassette = ROOT / "packages/onmaru-eval/fixtures/offline/routed-database-cassette.json"
+    if fault == "missing":
+        cassette = tmp_path / "absent.json"
+    with search_case.store.snapshot() as snapshot:
+        if fault == "profile":
+            from dataclasses import replace
+            snapshot = replace(snapshot, embedding_profile_id="wrong-profile")
+        loader = RoutedSnapshotGenerationLoader(snapshot, router)
+
+        def load(case: EvaluationCase, approved: ApprovedQueryPlan) -> GenerationInput:
+            data = loader(case, approved)
+            assert data.approved_plan == approved
+            assert data.verified_facts[0].text == chunk.chunk_text
+            return data
+
+        versions = snapshot.versions
+        if fault == "version":
+            versions = versions.model_copy(update={"corpus_revision": "wrong"})
+        runner = E2ERunner(
+            generation_input_loader=load, request_versions=versions,
+            transport=CassetteGeminiTransport(LLMRecorder(cassette), live=live),
+        )
+        result = runner.run_case(case)
+        succeeds = fault == "none" or (fault == "index" and mode == "DENSE_ONLY")
+        assert result.passed == succeeds, result.model_dump()
+        if succeeds:
+            assert statuses == ["COMPLETE"]
+            assert runner.run_case(case).observed["proposal"] == result.observed["proposal"]
+        if fault in {"profile", "dimensions", "normalization"}:
+            assert statuses == ["FAILED" if mode == "DENSE_ONLY" else "DEGRADED"]
+        if fault == "index" and mode == "HYBRID":
+            assert statuses == ["DEGRADED"]
+        if fault in {"empty", "revoked-place", "revoked-source"}:
+            assert statuses == ["NO_EVIDENCE"]
+        live.generate.assert_not_called()
+
+
 @pytest.mark.parametrize("fault", [
     "none", "missing-cassette", "allowlist", "excluded", "version", "span",
     "source-revision", "snapshot-changed", "input", "approval", "evidence",
