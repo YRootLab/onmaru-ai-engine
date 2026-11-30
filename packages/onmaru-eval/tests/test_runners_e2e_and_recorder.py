@@ -101,8 +101,9 @@ def test_e2e_runner_execution() -> None:
     )
 
     result = runner.run_case(case)
-    assert result.passed is True
-    assert result.outcome == "ANSWERED"
+    assert result.passed is False
+    assert result.outcome == "ERROR"
+    assert result.observed["grounded"] is False
     assert result.observed["latencyMs"] >= 0.0
     assert result.observed["constraintViolated"] is False
 
@@ -149,7 +150,7 @@ def test_cli_runners_all_flag(tmp_path: Path) -> None:
             "--no-gate",
         ]
     )
-    assert exit_code == 0
+    assert exit_code == 1  # Missing runtime inputs must fail even with --no-gate.
     assert rep_path.exists()
     data = json.loads(rep_path.read_text(encoding="utf-8"))
     assert "retrieval" in data["runners"]

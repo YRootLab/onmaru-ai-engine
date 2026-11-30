@@ -11,7 +11,10 @@ from typing import Any
 import pytest
 from onmaru_eval.llm.recorder import LLMRecorder
 from onmaru_eval.llm.transport import CassetteGeminiTransport
+from onmaru_eval.models import CaseExpected, EvaluationCase
+from onmaru_eval.runners.e2e import E2ERunner
 
+from onmaru_ai.contracts import ApprovedQueryPlan, validate_approval
 from onmaru_ai.generation import EvidenceGenerator, GenerationInput
 from onmaru_ai.observability import InMemoryTelemetrySink
 from onmaru_ai.providers.gemini.adapter import GeminiAdapter
@@ -160,3 +163,140 @@ def test_credential_urls_rejected_before_recording(tmp_path: Path, url: str) -> 
         asyncio.run(transport.generate(GeminiTransportRequest(url, {}, {}, 1)))
     assert live.calls == 0
     assert not path.exists()
+
+
+def generation_input(case: EvaluationCase, plan: ApprovedQueryPlan) -> GenerationInput:
+    data = fixture("input")
+    data["approvedPlan"] = plan.model_dump(mode="json", by_alias=True)
+    data["evidenceSet"]["planHash"] = plan.approved_plan_hash
+    data["evidenceSet"]["versions"] = data["approvedPlan"]["versions"]
+    data["currentVersions"] = data["approvedPlan"]["versions"]
+    return GenerationInput.model_validate(data)
+
+
+def runtime_case() -> EvaluationCase:
+    return EvaluationCase(id="public-generation", query="조용한 한옥 추천",
+                          expected=CaseExpected(), isAnswerable=True)
+
+
+def test_e2e_real_generation_record_and_playback(tmp_path: Path) -> None:
+    path = tmp_path / "e2e.json"
+    live = SyntheticTransport(fixture("valid-output"))
+    record = E2ERunner(generation_input_loader=generation_input,
+        transport=CassetteGeminiTransport(LLMRecorder(path, mode="RECORD_UPDATE"),
+                                          live=live, public_fixture=True))
+    result = record.run_case(runtime_case())
+    assert result.passed
+    assert result.observed["grounded"] is True
+    assert result.observed["proposal"]["places"][0]["placeId"] == "place-1"
+    replay = E2ERunner(generation_input_loader=generation_input,
+        transport=CassetteGeminiTransport(LLMRecorder(path), live=live))
+    replayed = replay.run_case(runtime_case())
+    assert replayed.passed
+    assert replayed.observed["proposal"] == result.observed["proposal"]
+    assert live.calls == 1
+
+
+@pytest.mark.parametrize("failure", ["missing-loader", "missing-cassette", "bad-evidence",
+                                     "provider-failure", "wrong-plan"])
+def test_e2e_runtime_failures_are_not_grounded(tmp_path: Path, failure: str) -> None:
+    live = SyntheticTransport({}, error=TimeoutError("synthetic"))
+    path = tmp_path / "e2e.json"
+
+    def loader(case: EvaluationCase, plan: ApprovedQueryPlan) -> GenerationInput:
+        data = generation_input(case, plan)
+        if failure == "bad-evidence":
+            return data.model_copy(update={"documents": ()})
+        if failure == "wrong-plan":
+            return GenerationInput.model_validate(fixture("input"))
+        return data
+
+    recorder = LLMRecorder(path, mode=(
+        "RECORD_UPDATE" if failure == "provider-failure" else "PLAYBACK_ONLY"))
+    runner = E2ERunner(
+        generation_input_loader=None if failure == "missing-loader" else loader,
+        transport=CassetteGeminiTransport(recorder, live=live, public_fixture=True),
+    )
+    result = runner.run_case(runtime_case())
+    assert not result.passed
+    assert result.outcome == "ERROR"
+    assert result.observed["grounded"] is False
+    assert live.calls == (1 if failure == "provider-failure" else 0)
+
+
+def test_e2e_empty_generated_places_is_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dataclasses import replace
+
+    live = SyntheticTransport(fixture("valid-output"))
+    runner = E2ERunner(generation_input_loader=generation_input,
+        transport=CassetteGeminiTransport(
+            LLMRecorder(tmp_path / "empty.json", mode="RECORD_UPDATE"),
+            live=live, public_fixture=True))
+    original = runner._generator.generate
+
+    async def empty(*args: Any, **kwargs: Any) -> Any:
+        result = await original(*args, **kwargs)
+        return replace(result, proposal=result.proposal.model_copy(update={"places": ()}))
+
+    monkeypatch.setattr(runner._generator, "generate", empty)
+    result = runner.run_case(runtime_case())
+    assert not result.passed
+    assert result.outcome == "ERROR"
+    assert result.observed["grounded"] is False
+    assert result.observed["proposal"] is None
+
+
+def test_e2e_post_generation_exception_clears_success(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    class InvalidProposal:
+        @property
+        def places(self) -> Any:
+            raise ValueError("synthetic post-generation validation failure")
+
+    async def generate(*args: Any, **kwargs: Any) -> Any:
+        return SimpleNamespace(fallback=None, proposal=InvalidProposal())
+
+    live = SyntheticTransport({})
+    runner = E2ERunner(generation_input_loader=generation_input,
+        transport=CassetteGeminiTransport(LLMRecorder(tmp_path / "none.json"), live=live))
+    monkeypatch.setattr(runner._generator, "generate", generate)
+    result = runner.run_case(runtime_case())
+    assert not result.passed
+    assert result.observed["grounded"] is False
+    assert result.observed["proposal"] is None
+    assert live.calls == 0
+
+
+def test_e2e_conflicting_approved_constraints_block_dispatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from onmaru_eval.runners import e2e
+
+    original = validate_approval
+
+    def corrupt_after_validation(*args: Any, **kwargs: Any) -> None:
+        original(*args, **kwargs)
+        # Fault injection at the approval boundary tests the runner's independent
+        # pre-generation constraint gate, rather than depending on planner policy.
+        approved = args[2]
+        object.__setattr__(approved.approved_filters, "place_ids", ("place-1",))
+        object.__setattr__(approved.approved_filters, "excluded_place_ids", ("place-1",))
+
+    monkeypatch.setattr(e2e, "validate_approval", corrupt_after_validation)
+    live = SyntheticTransport({})
+
+    def loader(*args: Any) -> GenerationInput:
+        pytest.fail("Constraint violation must be blocked before loader invocation")
+
+    runner = E2ERunner(generation_input_loader=loader,
+        transport=CassetteGeminiTransport(LLMRecorder(tmp_path / "none.json"), live=live))
+    result = runner.run_case(runtime_case())
+    assert not result.passed
+    assert result.observed["grounded"] is False
+    assert result.observed["constraintViolated"] is True
+    assert live.calls == 0
