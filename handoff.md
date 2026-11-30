@@ -1,5 +1,26 @@
 # Handoff
 
+Current work (Issue #128: [Grounding] 근거 등급 A(카탈로그 사실) 도입과 등급별 주장 허용 정책):
+- Issue: [#128](https://github.com/YRootLab/onmaru-ai-engine/issues/128), branch `feature/128-grounding-tier-a` from `develop`.
+- Goal: Introduce Grounding Tier A (catalog facts) for places without reviewed editorial facts, preventing candidate drop-off while strictly restricting claim kinds per tier (Tier A: canonical values/facts only, rejecting subjective/vibe/historical claims).
+- Implemented:
+  - `src/onmaru_ai/contracts/models.py`: Added `tier: Literal["A", "B", "C"] = "C"` to `Evidence` and `Claim`.
+  - `src/onmaru_ai/contracts/schemas/EvidenceSet.schema.json` & `ValidatedProposal.schema.json`: Synchronized schemas with contract models.
+  - `src/onmaru_ai/retrieval/evidence.py`:
+    - Added Tier A fallback generation in `EvidenceSelector.select_evidence` and `select_for_places` for missing places.
+    - Verified revoked places (`revoked_places`) and revoked sources (`revoked_sources`) are respected.
+  - `src/onmaru_ai/generation/models.py`: Added `tier: Literal["A", "B", "C"] = "C"` to `VerifiedFact`.
+  - `src/onmaru_ai/generation/service.py`: Updated `POLICY` with `allowed_claims` per tier:
+    - Tier A: only `CANONICAL_VALUE` and `FACT`.
+    - Tier B: `CANONICAL_VALUE`, `FACT`, `EXPERIENCE`, `FEATURE`.
+    - Tier C: all claim kinds allowed.
+  - `src/onmaru_ai/generation/validation.py`: Enforced tier-based claim validation rejecting unallowed claims if evidence tier does not support it.
+  - `tests/grounding/test_grounding_tier_a.py`: Added tests for Tier A fallback, claim allowance policy, and subjective claim rejection.
+- Verification:
+  - `uv run pytest` → 1227 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (231 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #126: [Query] LLM 구조화 질의 파서와 섀도 모드 전환):
 - Issue: [#126](https://github.com/YRootLab/onmaru-ai-engine/issues/126), branch `feature/126-llm-structured-query-parser` from `develop`.
 - Goal: Implement structured LLM query parser (`ParsedTravelSlots`), strict substring verification for hard slot boundaries, catalog grounding integration (`CatalogGrounder`), fallback on error/timeout, and shadow mode logging for safe rollout.

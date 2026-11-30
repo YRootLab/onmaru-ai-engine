@@ -81,15 +81,44 @@ def validate_output(
     facts = {fact.fact_id: fact for fact in data.verified_facts}
     held = 0
     used: set[str] = set()
+    place_tiers: dict[str, set[str]] = {}
+    for item in data.evidence_set.evidence:
+        place_tiers.setdefault(item.place_id, set()).add(getattr(item, "tier", "C"))
+
+    def _is_claim_allowed(claim: ProposedClaim, fact: VerifiedFact, place_id: str | None) -> bool:
+        """Enforces claim tier policy (Issue #128):
+        - Tier A: Location and category facts only (CANONICAL_VALUE, FACT).
+        - Tier B: Features and vibes allowed. Deep historical relations forbidden.
+        - Tier C: All claims allowed.
+        """
+        if place_id is None:
+            return True
+        tiers = place_tiers.get(place_id, {"C"})
+        if "C" in tiers:
+            return True
+        if "B" in tiers:
+            return fact.support_type not in ("HISTORICAL_FACT", "VERIFIED_RELATION")
+        if "A" in tiers:
+            return claim.kind == "FACT" and fact.support_type == "CANONICAL_VALUE"
+        return False
 
     def checked(claim: ProposedClaim, place_id: str | None) -> Claim | None:
         nonlocal held
         fact = facts.get(claim.fact_id)
-        if not _matches(claim, fact, place_id) or claim.fact_id in used:
+        if (
+            not _matches(claim, fact, place_id)
+            or claim.fact_id in used
+            or fact is None
+            or not _is_claim_allowed(claim, fact, place_id)
+        ):
             held += 1
             return None
         used.add(claim.fact_id)
-        return Claim.model_validate(claim.model_dump(by_alias=True, exclude={"fact_id"}))
+        claim_tier = getattr(fact, "tier", "C")
+        return Claim.model_validate({
+            **claim.model_dump(by_alias=True, exclude={"fact_id"}),
+            "tier": claim_tier,
+        })
 
     places = []
     for place in output.places:

@@ -31,6 +31,16 @@
           "title": "Evidenceids",
           "type": "array",
           "uniqueItems": true
+        },
+        "tier": {
+          "default": "C",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Tier",
+          "type": "string"
         }
       },
       "required": [
