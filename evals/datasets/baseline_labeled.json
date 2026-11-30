@@ -1,0 +1,3423 @@
+{
+  "schemaVersion": "eval-dataset.v1",
+  "datasetName": "baseline_labeled",
+  "version": "1.0.0",
+  "description": "100 dev baseline queries annotated with answerability, slots, and places.",
+  "items": [
+    {
+      "id": "journey-gold-001",
+      "query": "가족과 함께 가기 좋은 한옥과 고즈넉한 전통 골목 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1105980",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1245865",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-001 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-002",
+      "query": "주말 당일치기로 둘러보기 좋은 한옥과 고즈넉한 전통 골목 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126747",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-130903",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-002 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-003",
+      "query": "부모님 모시고 차분하게 다녀올 만한 한옥과 고즈넉한 전통 골목 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-130903",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-130938",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1395270",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-003 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-004",
+      "query": "사진 찍기 좋고 분위기 아늑한 한옥과 고즈넉한 전통 골목 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "K_CONTENT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1395270",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1395466",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1605990",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-004 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-005",
+      "query": "비 오는 날에도 운치 있는 한옥과 고즈넉한 전통 골목 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "RAINY_DAY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1605990",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1606001",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1606009",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-005 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-006",
+      "query": "혼자 사색하며 조용히 걷기 좋은 한옥과 고즈넉한 전통 골목 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "SOLO"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1606009",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1606014",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1882248",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-006 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-007",
+      "query": "역사적 의미가 깊고 볼거리 많은 한옥과 고즈넉한 전통 골목 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1882248",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1883087",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1947036",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-007 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-008",
+      "query": "연인과 데이트하기에 낭만적인 한옥과 고즈넉한 전통 골목 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1947036",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2029564",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-231938",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-008 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-009",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 한옥과 고즈넉한 전통 골목",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-231938",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2373420",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2390314",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-009 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-010",
+      "query": "계절의 정취를 만끽할 수 있는 한옥과 고즈넉한 전통 골목 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-2390314",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2465890",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2481866",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-010 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-011",
+      "query": "가족과 함께 가기 좋은 전통 찻집과 조용한 다도 체험 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1105980",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1245865",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-011 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-012",
+      "query": "주말 당일치기로 둘러보기 좋은 전통 찻집과 조용한 다도 체험 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126747",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-130903",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-012 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-013",
+      "query": "부모님 모시고 차분하게 다녀올 만한 전통 찻집과 조용한 다도 체험 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-130903",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-130938",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1395270",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-013 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-014",
+      "query": "사진 찍기 좋고 분위기 아늑한 전통 찻집과 조용한 다도 체험 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "K_CONTENT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1395270",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1395466",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1605990",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-014 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-015",
+      "query": "비 오는 날에도 운치 있는 전통 찻집과 조용한 다도 체험 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "RAINY_DAY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1605990",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1606001",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1606009",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-015 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-016",
+      "query": "혼자 사색하며 조용히 걷기 좋은 전통 찻집과 조용한 다도 체험 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "SOLO"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1606009",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1606014",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1882248",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-016 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-017",
+      "query": "역사적 의미가 깊고 볼거리 많은 전통 찻집과 조용한 다도 체험 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1882248",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1883087",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1947036",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-017 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-018",
+      "query": "연인과 데이트하기에 낭만적인 전통 찻집과 조용한 다도 체험 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1947036",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2029564",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-231938",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-018 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-019",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 전통 찻집과 조용한 다도 체험",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-231938",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2373420",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2390314",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-019 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-020",
+      "query": "계절의 정취를 만끽할 수 있는 전통 찻집과 조용한 다도 체험 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-2390314",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2465890",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2481866",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-020 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-021",
+      "query": "가족과 함께 가기 좋은 전통 한옥 고택에서의 힐링 산책 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1005548",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1114959",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127274",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-021 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-022",
+      "query": "주말 당일치기로 둘러보기 좋은 전통 한옥 고택에서의 힐링 산책 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127274",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127289",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128177",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-022 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-023",
+      "query": "부모님 모시고 차분하게 다녀올 만한 전통 한옥 고택에서의 힐링 산책 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128177",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129688",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1393351",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-023 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-024",
+      "query": "사진 찍기 좋고 분위기 아늑한 전통 한옥 고택에서의 힐링 산책 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "K_CONTENT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1393351",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1433369",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1436162",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-024 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-025",
+      "query": "비 오는 날에도 운치 있는 전통 한옥 고택에서의 힐링 산책 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "RAINY_DAY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1436162",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1437090",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1626773",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-025 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-026",
+      "query": "혼자 사색하며 조용히 걷기 좋은 전통 한옥 고택에서의 힐링 산책 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "SOLO"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1626773",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1626784",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1626791",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-026 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-027",
+      "query": "역사적 의미가 깊고 볼거리 많은 전통 한옥 고택에서의 힐링 산책 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1626791",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1626843",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1627280",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-027 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-028",
+      "query": "연인과 데이트하기에 낭만적인 전통 한옥 고택에서의 힐링 산책 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1627280",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1677831",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1682936",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-028 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-029",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 전통 한옥 고택에서의 힐링 산책",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1682936",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1684863",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1685586",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-029 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-030",
+      "query": "계절의 정취를 만끽할 수 있는 전통 한옥 고택에서의 힐링 산책 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1685586",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1685627",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1939620",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-030 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-031",
+      "query": "가족과 함께 가기 좋은 유서 깊은 서원과 유교 문화 유적 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127014",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127223",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127588",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-031 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-032",
+      "query": "주말 당일치기로 둘러보기 좋은 유서 깊은 서원과 유교 문화 유적 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127588",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128559",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128560",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-032 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-033",
+      "query": "부모님 모시고 차분하게 다녀올 만한 유서 깊은 서원과 유교 문화 유적 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "FAMILY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128560",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128694",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128825",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-033 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-034",
+      "query": "사진 찍기 좋고 분위기 아늑한 유서 깊은 서원과 유교 문화 유적 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "K_CONTENT",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128825",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129030",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129035",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-034 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-035",
+      "query": "비 오는 날에도 운치 있는 유서 깊은 서원과 유교 문화 유적 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "RAINY_DAY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129035",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129043",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129046",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-035 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-036",
+      "query": "혼자 사색하며 조용히 걷기 좋은 유서 깊은 서원과 유교 문화 유적 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "SOLO",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129046",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129051",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129052",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-036 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-037",
+      "query": "역사적 의미가 깊고 볼거리 많은 유서 깊은 서원과 유교 문화 유적 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129052",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129057",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129433",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-037 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-038",
+      "query": "연인과 데이트하기에 낭만적인 유서 깊은 서원과 유교 문화 유적 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129433",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129517",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129518",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-038 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-039",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 유서 깊은 서원과 유교 문화 유적",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129518",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1621481",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1865597",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-039 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-040",
+      "query": "계절의 정취를 만끽할 수 있는 유서 깊은 서원과 유교 문화 유적 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "ARCHITECTURE",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1865597",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1870849",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1871262",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-040 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-041",
+      "query": "가족과 함께 가기 좋은 조선 시대 종가와 양반 고택 탐방 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127014",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127223",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127588",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-041 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-042",
+      "query": "주말 당일치기로 둘러보기 좋은 조선 시대 종가와 양반 고택 탐방 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127588",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128559",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128560",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-042 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-043",
+      "query": "부모님 모시고 차분하게 다녀올 만한 조선 시대 종가와 양반 고택 탐방 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "FAMILY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128560",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128694",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128825",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-043 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-044",
+      "query": "사진 찍기 좋고 분위기 아늑한 조선 시대 종가와 양반 고택 탐방 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "K_CONTENT",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128825",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129030",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129035",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-044 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-045",
+      "query": "비 오는 날에도 운치 있는 조선 시대 종가와 양반 고택 탐방 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "RAINY_DAY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129035",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129043",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129046",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-045 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-046",
+      "query": "혼자 사색하며 조용히 걷기 좋은 조선 시대 종가와 양반 고택 탐방 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "SOLO",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129046",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129051",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129052",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-046 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-047",
+      "query": "역사적 의미가 깊고 볼거리 많은 조선 시대 종가와 양반 고택 탐방 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129052",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129057",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129433",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-047 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-048",
+      "query": "연인과 데이트하기에 낭만적인 조선 시대 종가와 양반 고택 탐방 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129433",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129517",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129518",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-048 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-049",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 조선 시대 종가와 양반 고택 탐방",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129518",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1621481",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1865597",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-049 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-050",
+      "query": "계절의 정취를 만끽할 수 있는 조선 시대 종가와 양반 고택 탐방 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "JOSEON_PERIOD",
+          "HANOK",
+          "HISTORY",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1865597",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1870849",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1871262",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-050 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-051",
+      "query": "가족과 함께 가기 좋은 전통 시장 먹거리 골목 투어 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1846830",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-051 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-052",
+      "query": "주말 당일치기로 둘러보기 좋은 전통 시장 먹거리 골목 투어 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-052 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-053",
+      "query": "부모님 모시고 차분하게 다녀올 만한 전통 시장 먹거리 골목 투어 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "FAMILY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3510987",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-053 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-054",
+      "query": "사진 찍기 좋고 분위기 아늑한 전통 시장 먹거리 골목 투어 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "K_CONTENT",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511071",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-054 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-055",
+      "query": "비 오는 날에도 운치 있는 전통 시장 먹거리 골목 투어 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "RAINY_DAY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1846830",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-055 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-056",
+      "query": "혼자 사색하며 조용히 걷기 좋은 전통 시장 먹거리 골목 투어 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "SOLO",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-056 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-057",
+      "query": "역사적 의미가 깊고 볼거리 많은 전통 시장 먹거리 골목 투어 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3510987",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-057 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-058",
+      "query": "연인과 데이트하기에 낭만적인 전통 시장 먹거리 골목 투어 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511071",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-058 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-059",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 전통 시장 먹거리 골목 투어",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1846830",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-059 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-060",
+      "query": "계절의 정취를 만끽할 수 있는 전통 시장 먹거리 골목 투어 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-060 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-061",
+      "query": "가족과 함께 가기 좋은 호젓한 산사와 숲길 트레킹 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1081744",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-125800",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126795",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-061 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-062",
+      "query": "주말 당일치기로 둘러보기 좋은 호젓한 산사와 숲길 트레킹 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126795",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128644",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128645",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-062 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-063",
+      "query": "부모님 모시고 차분하게 다녀올 만한 호젓한 산사와 숲길 트레킹 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128645",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128759",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128788",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-063 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-064",
+      "query": "사진 찍기 좋고 분위기 아늑한 호젓한 산사와 숲길 트레킹 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "K_CONTENT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128788",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129182",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129584",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-064 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-065",
+      "query": "비 오는 날에도 운치 있는 호젓한 산사와 숲길 트레킹 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "RAINY_DAY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129584",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1884057",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1923400",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-065 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-066",
+      "query": "혼자 사색하며 조용히 걷기 좋은 호젓한 산사와 숲길 트레킹 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "SOLO"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1923400",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1972030",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2046122",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-066 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-067",
+      "query": "역사적 의미가 깊고 볼거리 많은 호젓한 산사와 숲길 트레킹 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-2046122",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2513410",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2514834",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-067 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-068",
+      "query": "연인과 데이트하기에 낭만적인 호젓한 산사와 숲길 트레킹 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-2514834",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2531222",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2595489",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-068 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-069",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 호젓한 산사와 숲길 트레킹",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-2595489",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2605277",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2607515",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-069 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-070",
+      "query": "계절의 정취를 만끽할 수 있는 호젓한 산사와 숲길 트레킹 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-2607515",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2610062",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-2610850",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-070 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-071",
+      "query": "가족과 함께 가기 좋은 조선 전통 정원과 누각 감상 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126375",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126417",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126419",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-071 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-072",
+      "query": "주말 당일치기로 둘러보기 좋은 조선 전통 정원과 누각 감상 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126419",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126973",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127060",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-072 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-073",
+      "query": "부모님 모시고 차분하게 다녀올 만한 조선 전통 정원과 누각 감상 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127060",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127329",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128145",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-073 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-074",
+      "query": "사진 찍기 좋고 분위기 아늑한 조선 전통 정원과 누각 감상 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "K_CONTENT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-128145",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-128994",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129210",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-074 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-075",
+      "query": "비 오는 날에도 운치 있는 조선 전통 정원과 누각 감상 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "RAINY_DAY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129210",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129448",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129539",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-075 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-076",
+      "query": "혼자 사색하며 조용히 걷기 좋은 조선 전통 정원과 누각 감상 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "SOLO"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-129539",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1390215",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1390248",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-076 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-077",
+      "query": "역사적 의미가 깊고 볼거리 많은 조선 전통 정원과 누각 감상 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "HISTORICAL_SIGNIFICANCE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1390248",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1621410",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1624505",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-077 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-078",
+      "query": "연인과 데이트하기에 낭만적인 조선 전통 정원과 누각 감상 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1624505",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1624514",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1624517",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-078 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-079",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 조선 전통 정원과 누각 감상",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1624517",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1870767",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1872145",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-079 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-080",
+      "query": "계절의 정취를 만끽할 수 있는 조선 전통 정원과 누각 감상 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "ARCHITECTURE",
+          "QUIET",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1872145",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1872349",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1883086",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-080 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-081",
+      "query": "가족과 함께 가기 좋은 역사 깊은 객사와 옛 읍성 산책 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126387",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-126391",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-127430",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-081 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-082",
+      "query": "주말 당일치기로 둘러보기 좋은 역사 깊은 객사와 옛 읍성 산책 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-127430",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-129514",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1437668",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-082 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-083",
+      "query": "부모님 모시고 차분하게 다녀올 만한 역사 깊은 객사와 옛 읍성 산책 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "FAMILY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1437668",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1583137",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1583188",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-083 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-084",
+      "query": "사진 찍기 좋고 분위기 아늑한 역사 깊은 객사와 옛 읍성 산책 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "K_CONTENT",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1583188",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1584115",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1590555",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-084 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-085",
+      "query": "비 오는 날에도 운치 있는 역사 깊은 객사와 옛 읍성 산책 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "RAINY_DAY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1590555",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1590793",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1594374",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-085 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-086",
+      "query": "혼자 사색하며 조용히 걷기 좋은 역사 깊은 객사와 옛 읍성 산책 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "SOLO",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1594374",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1594500",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1594746",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-086 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-087",
+      "query": "역사적 의미가 깊고 볼거리 많은 역사 깊은 객사와 옛 읍성 산책 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1594746",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1596067",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1600674",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-087 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-088",
+      "query": "연인과 데이트하기에 낭만적인 역사 깊은 객사와 옛 읍성 산책 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1600674",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1600719",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1623646",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-088 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-089",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 역사 깊은 객사와 옛 읍성 산책",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "CULTURAL_PRACTICE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1623646",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1624846",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1871362",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-089 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-090",
+      "query": "계절의 정취를 만끽할 수 있는 역사 깊은 객사와 옛 읍성 산책 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE",
+          "WALKABLE",
+          "SEASONAL",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1871362",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1882371",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1882853",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-090 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-091",
+      "query": "가족과 함께 가기 좋은 바다와 절벽이 어우러진 해안 산책로 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1846830",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-091 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-092",
+      "query": "주말 당일치기로 둘러보기 좋은 바다와 절벽이 어우러진 해안 산책로 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-092 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-093",
+      "query": "부모님 모시고 차분하게 다녀올 만한 바다와 절벽이 어우러진 해안 산책로 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "FAMILY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3510987",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-093 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-094",
+      "query": "사진 찍기 좋고 분위기 아늑한 바다와 절벽이 어우러진 해안 산책로 일정 부탁해",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "K_CONTENT",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511071",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-094 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-095",
+      "query": "비 오는 날에도 운치 있는 바다와 절벽이 어우러진 해안 산책로 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "RAINY_DAY",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1846830",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-095 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-096",
+      "query": "혼자 사색하며 조용히 걷기 좋은 바다와 절벽이 어우러진 해안 산책로 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "SOLO",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-096 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-097",
+      "query": "역사적 의미가 깊고 볼거리 많은 바다와 절벽이 어우러진 해안 산책로 추천",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "HISTORICAL_SIGNIFICANCE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3510987",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-097 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-098",
+      "query": "연인과 데이트하기에 낭만적인 바다와 절벽이 어우러진 해안 산책로 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "COUPLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3511018",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3511071",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-098 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-099",
+      "query": "외국인 친구에게 소개해주고 싶은 한국의 바다와 절벽이 어우러진 해안 산책로",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "CULTURAL_PRACTICE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1018702",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1846830",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-099 annotated with answerable and slot labels.",
+      "metadata": {}
+    },
+    {
+      "id": "journey-gold-100",
+      "query": "계절의 정취를 만끽할 수 있는 바다와 절벽이 어우러진 해안 산책로 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "SEASONAL"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3454074",
+          "tier": "TIER_2"
+        }
+      ],
+      "category": "baseline_journey",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Dev baseline case journey-gold-100 annotated with answerable and slot labels.",
+      "metadata": {}
+    }
+  ],
+  "scenarios": []
+}

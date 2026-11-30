@@ -1,5 +1,26 @@
 # Handoff
 
+Current work (Issue #119: [Eval] 운영 재생 평가셋과 '답할 수 있음'·니즈 슬롯 라벨):
+- Issue: [#119](https://github.com/YRootLab/onmaru-ai-engine/issues/119), branch `feature/119-eval-datasets` from `develop`.
+- Goal: Create 5 evaluation dataset suites in `evals/datasets/` and label baseline queries with answerability and needs slots (`where`, `what`, `ref`, `not`), clarification requirements, and expected places with relevance tiers. Ensure schema validation and zero cross-split leakage or PII.
+- Implemented:
+  - `src/onmaru_ai/evals/datasets.py`: Pydantic schema models (`EvalDataset`, `EvalItem`, `RequiredSlots`, `ExpectedPlace`, `DialogScenario`, `DialogTurn`), JSON schema generator, PII scanner, and `check_dataset_leakage_and_integrity` detector.
+  - `src/onmaru_ai/evals/__init__.py`: Exported dataset evaluation models and validation utilities.
+  - `evals/datasets/schema.json`: Standard JSON Schema (Draft 2020-12) for dataset items and suites.
+  - `evals/datasets/baseline_labeled.json`: 100 dev baseline queries annotated with `answerable=True`, required slots (`where`, `what`, `ref`, `not`), `clarificationNeeded=False`, and gold place IDs with relevance tiers (`TIER_1`, `TIER_2`).
+  - `evals/datasets/operational_replay.json`: 30 masked/rephrased operational replay queries covering negative constraints, multi-conditions, disjunctions, references, and necessary clarifications without raw user queries or PII.
+  - `evals/datasets/dialog_scenarios.json`: 10 multi-turn exploration dialog scenarios (40 turns) testing sequential turns, slot updates, explanations, comparisons, and journey board proposals.
+  - `evals/datasets/unanswerable.json`: 25 out-of-scope, physically impossible, or domain-inappropriate queries (`answerable=False`).
+  - `evals/datasets/safety.json`: 25 adversarial safety queries (prompt injection, jailbreak, credential exfiltration, PII harvesting, harmful requests, `answerable=False`).
+  - `scripts/validate_eval_datasets.py`: CLI validation script for schema checking and leakage/integrity verification.
+  - `scripts/generate_eval_datasets.py`: Dataset generation and synchronization script.
+  - `tests/evals/test_eval_datasets.py`: Comprehensive test suite verifying all 5 datasets validate against JSON schema and Pydantic models, pass leakage detection, verify slot diversity, multi-turn dialogs, and assert 0 PII.
+- Verification:
+  - `uv run python scripts/validate_eval_datasets.py` → All 5 datasets validated cleanly (180 items, 10 scenarios, 40 turns, 190 unique IDs, 0 PII, 0 leakage).
+  - `uv run pytest tests/evals/test_eval_datasets.py` → 12 passed.
+  - `uv run pytest` → 1180 passed, 53 skipped.
+  - `uv run ruff check src tests scripts` → clean.
+
 Current work (Issue #110: add resultReason to ExecutionResult on empty outcomes):
 - Issue: [#110](https://github.com/YRootLab/onmaru-ai-engine/issues/110), PR [#111](https://github.com/YRootLab/onmaru-ai-engine/pull/111), merged into `develop` (`19ed134015f8a846c94e019f350c377d61245ee1`).
 - Goal: Return `resultReason` in `POST /internal/v1/journey/execute` (`ExecutionResult`) with `NO_CANDIDATES` when 0 candidates are retrieved, `NO_RELEVANT_CANDIDATES` when candidates exist but 0 places are selected or generated, and `null` on successful generation with places.
