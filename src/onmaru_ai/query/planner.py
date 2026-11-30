@@ -19,6 +19,7 @@ from .clarify import ClarificationManager
 from .dictionary import DICTIONARY_VERSION, EXACT_CONCEPTS, CatalogEntry
 from .interpretation import Interpretation, InterpretationError, interpret
 from .llm_parser import LLMQueryParser
+from .policy import policy_reason
 from .references import ReferenceResolver
 
 
@@ -62,6 +63,10 @@ class QueryPlanner:
     def plan(self, request: SafeQueryRequest) -> PlanProposal:
         if request.versions.question_dictionary_version != DICTIONARY_VERSION:
             raise ContractViolation("VERSION_MISMATCH")
+
+        denied = policy_reason(request.safe_query)
+        if denied is not None:
+            return self._clarify(request, InterpretationError(denied))
 
         # Apply multi-turn context and reference resolution if conversation_context is present
         ref_match = None
