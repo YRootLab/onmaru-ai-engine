@@ -54,9 +54,37 @@ FAILED, NO_EVIDENCE는 실패합니다. 선택된 공개 원문/fact 조회도 s
 만들어 다시 재생하고 다음 참조 턴의 실제 EXPLAIN 계획을 확인합니다. `observe_plan`은
 production planner/reference 및 plan validator를 실행하지만 별도 `TurnPlanObservation`
 (PLAN_ONLY/grounded=False)을 반환하며 생성/답변 결과로 집계하지 않습니다.
-기존 run_case/CLI는 유지합니다. DialogRunner 자동 상태 조립, 초기 추천→다른 곳 추천
-자동 실행과 주제전환 저장 정책/루프 상한은 후속 부분이며 대화 AC 전체의 완료가 아닙니다.
+기존 run_case/CLI는 유지합니다.
 기대 답이나 assistant fixture가 다음 실행의 확정 맥락이 되도록 넣지 않습니다.
+
+`RuntimeDialogRunner`는 별도 opt-in library API입니다. 공개 `dialog-scenario.json`의
+user query/명시 stage만 실행하고 expected는 실행 후 판정에만 씁니다. Expected mismatch는
+후속 실행이나 상태를 바꾸지 않으며 assistant/contextState 입력은 closed schema로 거부합니다.
+초기 맥락은 비우고 실제 passed/grounded/GENERATED/COMPLETE ValidatedProposal만
+lastResults/shownIds로 승격합니다. needState/recentTurns도 실제 planner/결과에서 만들며
+원문 대화를 recentTurns에 넣지 않습니다. Snapshot 종료 실패 시에도 상태 승격을 rollback합니다.
+
+복수 지역 authority를 단일 확정 where로 승격하지 않습니다. 단일 지역으로 좁혀진
+실제 filter만 needState.where에 저장합니다.
+
+추가 14개 strict 대화 사례는 두 공개 fact를 실제 importer로 검증하고 턴마다 새 격리
+snapshot/versions/runtime을 주입합니다. 초기 추천→다른 곳 추천은 실제 DB+고정 cassette
+생성이며 이전 실제 결과가 다음 제외 맥락이 됩니다. EXPLAIN/COMPARE는 PLAN_ONLY로
+분리하고 report의 generation/plan-only/grounded-generation 수를 따로 기록합니다.
+추천 이외 operation을 GENERATE로 요청하면 loader/provider 전에 실패합니다.
+
+Production ReferenceResolver가 topic shift를 감지하면 active needState/lastResults/
+shownIds를 비우고 성공한 이전 audit recentTurns만 보존합니다. 원래 authority/allowlist/
+excluded는 매 턴 그대로 유지합니다. 새 topic 실패 후에도 낡은 장소를 확정하지 않습니다.
+턴 간 typed versions가 바뀌면 active context를 폐기하고 CONTEXT_VERSION_CHANGED로
+실패합니다. 새 corpus/철회 watermark에서 과거 확정 상태로 자동 실행하지 않습니다.
+
+Eval turn/clarify bound 초과는 failed/exit_code=1이며 production clarification round를
+조작하지 않습니다. 기존 planner의 한글 '두 번째' 불일치와 round=1 한계는 유지합니다.
+기존 CLI/legacy DialogRunner 연결은 바꾸지 않았으며 새 library report의 exit_code를
+제공합니다. CLI scenario 설정 연결과 BE894/896 저장·staging의 완료 증거는 아닙니다.
+전용 dialog-cassette.json의 10개 wire 응답은 공개 합성 artifact이며 실행 중 녹화하지
+않습니다. Fixed 384차원 벡터는 실제 E5 검색 품질의 증거가 아닙니다.
 
 추가 13건은 정확한 공개 span을 production reviewed-fact importer로 검증한 뒤 실제
 planner→승인→DB 검색→근거→EvidenceGenerator/GeminiAdapter를 실행합니다. 전용
@@ -78,7 +106,7 @@ BM25 index 누락 및 실제 lexical/dense/hybrid SQL입니다. production 저�
 
 필수 CI의 verify job에 동일 스크립트를 추가했습니다. image/migration preflight는
 확장 부재·버전 불일치를 실패시키고 strict 검색 fixture도 skip하지 않습니다.
-로컬 warm-cache 환경의 68개 DB 테스트는 십여 초이며, CI cold image pull/build
+로컬 warm-cache 환경의 82개 DB 테스트는 십여 초이며, CI cold image pull/build
 비용은 별도 추가됩니다. DB memory limit은 1GiB, 준비 대기는 최대30초입니다.
 기존 verify timeout20분은 유지합니다. 운영 활성화/성능/전체 corpus 평가의 증거가
-아니며 #152 dialog·전체 corpus/hybrid 생성 연결·실제 야간 LLM 녹화는 미완료입니다.
+아니며 #152 전체 corpus/BE staging/실제 야간 LLM 녹화·secret AC는 미완료입니다.
