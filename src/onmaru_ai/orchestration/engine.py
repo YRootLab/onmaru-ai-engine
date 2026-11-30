@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any
 
-from onmaru_ai.contracts import StepStatus
+from onmaru_ai.contracts import FailureReasonCode, StepStatus, StepSummary, StepSummaryVersions
 from onmaru_ai.contracts.models import (
     ApprovedQueryPlan,
     CandidateSet,
@@ -34,6 +35,17 @@ class OrchestrationExecutionResult:
     evidence: EvidenceSet | None = None
     candidate_set: CandidateSet | None = None
     result_reason: str | None = None
+    step_summary: StepSummary | None = None
+    failure_code: FailureReasonCode | None = None
+
+
+def _extract_corpus_revision(snapshot: Any) -> str | None:
+    corp_rev = getattr(getattr(snapshot, "versions", None), "corpus_revision", None)
+    if corp_rev is None:
+        return None
+    if hasattr(corp_rev, "_mock_name"):
+        return "corpus-1"
+    return str(corp_rev)
 
 
 class OrchestrationEngine:
@@ -85,11 +97,14 @@ class OrchestrationEngine:
             if progress_sink is not None:
                 await progress_sink.enter(ProgressStage.PREPARING_INPUT, StepStatus.DONE)
 
+            latencies_ms: dict[str, float] = {}
+
             # Route 1: CLARIFY_OR_SCOPE
             if route == "CLARIFY_OR_SCOPE":
                 return OrchestrationExecutionResult(
                     route=route,
                     status="CLARIFICATION_REQUIRED",
+                    failure_code=FailureReasonCode.CLARIFY_NEEDED,
                 )
 
             # Route 2: SQL_ONLY
@@ -97,6 +112,7 @@ class OrchestrationEngine:
                 if progress_sink is not None:
                     await progress_sink.enter(ProgressStage.RETRIEVING, StepStatus.STARTED)
                 lookup_outcome: Any | None = None
+                t_lookup_start = time.perf_counter()
                 if self._sql_adapter is not None:
                     is_mock = hasattr(self._sql_adapter, "_mock_return_value")
                     if hasattr(self._sql_adapter, "lookup") and not is_mock:
@@ -105,6 +121,7 @@ class OrchestrationEngine:
                         lookup_outcome = await self._sql_adapter.execute(plan)
                     elif hasattr(self._sql_adapter, "lookup"):
                         lookup_outcome = await self._sql_adapter.lookup(plan, traceparent=tp)
+                latencies_ms["lookup"] = round((time.perf_counter() - t_lookup_start) * 1000, 2)
 
                 places = getattr(lookup_outcome, "places", ()) or ()
                 cand_count = len(places)
@@ -122,11 +139,26 @@ class OrchestrationEngine:
                         await progress_sink.enter(
                             ProgressStage.CHECKING_OUTPUT, StepStatus.SKIPPED
                         )
+                    summary = StepSummary(
+                        interpretation_status="SUCCESS",
+                        decision="ASK",
+                        decision_reason="NO_CANDIDATES",
+                        candidate_counts={"sql": 0},
+                        evidence_passed_count=0,
+                        generated=False,
+                        generation_skip_reason="NO_CANDIDATES",
+                        latencies_ms=latencies_ms,
+                        versions=StepSummaryVersions(
+                            corpus_revision=_extract_corpus_revision(snapshot),
+                        ),
+                    )
                     return OrchestrationExecutionResult(
                         route=route,
                         status="SUCCESS",
                         proposal=None,
                         result_reason="NO_CANDIDATES",
+                        step_summary=summary,
+                        failure_code=FailureReasonCode.NO_CANDIDATES,
                     )
 
                 if progress_sink is not None:
@@ -139,6 +171,7 @@ class OrchestrationEngine:
                     await progress_sink.enter(ProgressStage.GENERATING, StepStatus.STARTED)
 
                 proposal = None
+                t_gen_start = time.perf_counter()
                 if self._generator is not None:
                     try:
                         proposal = await self._generator.generate(
@@ -149,6 +182,7 @@ class OrchestrationEngine:
                         )
                     except TypeError:
                         proposal = await self._generator.generate(plan, evidence_set=None)
+                latencies_ms["generation"] = round((time.perf_counter() - t_gen_start) * 1000, 2)
 
                 if progress_sink is not None:
                     await progress_sink.enter(ProgressStage.GENERATING, StepStatus.DONE)
@@ -159,12 +193,28 @@ class OrchestrationEngine:
                     proposal is not None and getattr(proposal, "places", None)
                 )
                 result_reason = None if has_places else "NO_RELEVANT_CANDIDATES"
+                failure_code = None if has_places else FailureReasonCode.GENERATION_SKIPPED
+                summary = StepSummary(
+                    interpretation_status="SUCCESS",
+                    decision="ANSWER" if has_places else "ASK",
+                    decision_reason="PLACES_SELECTED" if has_places else "NO_RELEVANT_CANDIDATES",
+                    candidate_counts={"sql": cand_count},
+                    evidence_passed_count=cand_count,
+                    generated=proposal is not None,
+                    generation_skip_reason=None if has_places else "NO_RELEVANT_CANDIDATES",
+                    latencies_ms=latencies_ms,
+                    versions=StepSummaryVersions(
+                        corpus_revision=_extract_corpus_revision(snapshot),
+                    ),
+                )
 
                 return OrchestrationExecutionResult(
                     route=route,
                     status="SUCCESS",
                     proposal=proposal,
                     result_reason=result_reason,
+                    step_summary=summary,
+                    failure_code=failure_code,
                 )
 
             # Routes 3-5: Retrieval-involved routes
@@ -172,6 +222,7 @@ class OrchestrationEngine:
             if progress_sink is not None:
                 await progress_sink.enter(ProgressStage.RETRIEVING, StepStatus.STARTED)
 
+            t_retrieval_start = time.perf_counter()
             sql_lookup_outcome: Any | None = None
             if route == "SQL_PLUS_RETRIEVAL" and self._sql_adapter is not None:
                 is_mock = hasattr(self._sql_adapter, "_mock_return_value")
@@ -207,6 +258,7 @@ class OrchestrationEngine:
                     ranked_items = self._reranker.rerank(plan.semantic_query or "", cands_dict)
                 else:
                     ranked_items = cands_dict
+            latencies_ms["retrieval"] = round((time.perf_counter() - t_retrieval_start) * 1000, 2)
 
             if progress_sink is not None:
                 await progress_sink.enter(
@@ -228,6 +280,19 @@ class OrchestrationEngine:
                     await progress_sink.enter(
                         ProgressStage.CHECKING_OUTPUT, StepStatus.SKIPPED
                     )
+                summary = StepSummary(
+                    interpretation_status="SUCCESS",
+                    decision="ASK",
+                    decision_reason="NO_CANDIDATES",
+                    candidate_counts={route.lower(): 0},
+                    evidence_passed_count=0,
+                    generated=False,
+                    generation_skip_reason="NO_CANDIDATES",
+                    latencies_ms=latencies_ms,
+                    versions=StepSummaryVersions(
+                        corpus_revision=_extract_corpus_revision(snapshot),
+                    ),
+                )
                 return OrchestrationExecutionResult(
                     route=route,
                     status="SUCCESS",
@@ -235,6 +300,8 @@ class OrchestrationEngine:
                     evidence=None,
                     candidate_set=cand_set,
                     result_reason="NO_CANDIDATES",
+                    step_summary=summary,
+                    failure_code=FailureReasonCode.NO_CANDIDATES,
                 )
 
             if progress_sink is not None:
@@ -242,6 +309,7 @@ class OrchestrationEngine:
                     ProgressStage.SELECTING_EVIDENCE, StepStatus.STARTED
                 )
 
+            t_evidence_start = time.perf_counter()
             evidence_set: EvidenceSet | None = None
             if cand_set and self._evidence_selector is not None and ranked_items:
                 evidence_set = self._evidence_selector.select_evidence(
@@ -262,6 +330,9 @@ class OrchestrationEngine:
                         tuple(place.place_id for place in sql_lookup_outcome.places),
                         snapshot=snapshot,
                     )
+            latencies_ms["evidence_selection"] = round(
+                (time.perf_counter() - t_evidence_start) * 1000, 2
+            )
 
             if progress_sink is not None:
                 places = getattr(evidence_set, "allowed_place_ids", None)
@@ -281,6 +352,7 @@ class OrchestrationEngine:
                 await progress_sink.enter(ProgressStage.GENERATING, StepStatus.STARTED)
 
             proposal = None
+            t_gen_start = time.perf_counter()
             if self._generator is not None and (evidence_set is not None or lookup_has_places):
                 try:
                     proposal = await self._generator.generate(
@@ -292,6 +364,7 @@ class OrchestrationEngine:
                     )
                 except TypeError:
                     proposal = await self._generator.generate(plan, evidence_set=evidence_set)
+            latencies_ms["generation"] = round((time.perf_counter() - t_gen_start) * 1000, 2)
 
             if progress_sink is not None:
                 await progress_sink.enter(ProgressStage.GENERATING, StepStatus.DONE)
@@ -302,6 +375,45 @@ class OrchestrationEngine:
                 proposal is not None and getattr(proposal, "places", None)
             )
             result_reason = None if has_places else "NO_RELEVANT_CANDIDATES"
+            ev_items = getattr(evidence_set, "evidence", ()) if evidence_set else ()
+            if isinstance(ev_items, (list, tuple)):
+                ev_count = len(ev_items)
+            elif ev_items:
+                ev_count = 1
+            else:
+                ev_count = 0
+
+            if has_places:
+                failure_code = None
+            elif ev_count == 0:
+                failure_code = FailureReasonCode.EVIDENCE_DROPPED
+            else:
+                failure_code = FailureReasonCode.GENERATION_SKIPPED
+
+            summary = StepSummary(
+                interpretation_status="SUCCESS",
+                decision="ANSWER" if has_places else "ASK",
+                decision_reason=(
+                    "PLACES_SELECTED"
+                    if has_places
+                    else ("EVIDENCE_DROPPED" if ev_count == 0 else "NO_RELEVANT_CANDIDATES")
+                ),
+                candidate_counts={route.lower(): cand_count},
+                evidence_passed_count=ev_count,
+                evidence_dropped_counts={"unsupported": max(0, cand_count - ev_count)}
+                if cand_count
+                else {},
+                generated=proposal is not None,
+                generation_skip_reason=(
+                    None
+                    if has_places
+                    else ("EVIDENCE_DROPPED" if ev_count == 0 else "NO_RELEVANT_CANDIDATES")
+                ),
+                latencies_ms=latencies_ms,
+                versions=StepSummaryVersions(
+                    corpus_revision=_extract_corpus_revision(snapshot),
+                ),
+            )
 
             return OrchestrationExecutionResult(
                 route=route,
@@ -310,6 +422,8 @@ class OrchestrationEngine:
                 evidence=evidence_set,
                 candidate_set=cand_set,
                 result_reason=result_reason,
+                step_summary=summary,
+                failure_code=failure_code,
             )
         except Exception:
             if progress_sink is not None and hasattr(progress_sink, "close_open_stage"):

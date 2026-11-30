@@ -44,7 +44,11 @@ class ContractViolation(ValueError):
 
 def compute_plan_hash(plan: PlanProposal) -> str:
     """Canonical UTF-8 JSON hash. See README for the cross-language wire algorithm."""
-    body = plan.model_dump(mode="json", by_alias=True, exclude={"plan_hash", "semantic_query"})
+    body = plan.model_dump(
+        mode="json",
+        by_alias=True,
+        exclude={"plan_hash", "semantic_query", "step_summary", "failure_code"},
+    )
     body["semanticQueryHash"] = (
         "sha256:" + hashlib.sha256(plan.semantic_query.encode("utf-8")).hexdigest()
         if plan.semantic_query is not None

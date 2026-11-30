@@ -119,3 +119,19 @@ STAGE_TO_STEP_KEY: dict[str, StepKey] = {
     "CHECKING_OUTPUT": StepKey.CHECK,
 }
 
+
+class FailureReasonCode(StrEnum):
+    """Standardized failure reason codes for plan/execute diagnostic summaries."""
+
+    SAFETY_BLOCKED = "SAFETY_BLOCKED"
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
+    CLARIFY_NEEDED = "CLARIFY_NEEDED"
+    QU_REJECTED = "QU_REJECTED"
+    QU_FALLBACK = "QU_FALLBACK"
+    NO_CANDIDATES = "NO_CANDIDATES"
+    EVIDENCE_DROPPED = "EVIDENCE_DROPPED"
+    GENERATION_SKIPPED = "GENERATION_SKIPPED"
+    AI_TIMEOUT = "AI_TIMEOUT"
+    PROVIDER_ERROR = "PROVIDER_ERROR"
+
+

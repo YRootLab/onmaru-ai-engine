@@ -8,7 +8,7 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -19,8 +19,10 @@ from onmaru_ai.contracts import (
     ApprovedQueryPlan,
     ContractViolation,
     EvidenceSet,
+    FailureReasonCode,
     PlanProposal,
     SafeQueryRequest,
+    StepSummary,
     ValidatedProposal,
     Versions,
     validate_artifact,
@@ -42,6 +44,15 @@ class ExecutionResult(RunArtifact):
     proposal: ValidatedProposal | None
     evidence: EvidenceSet | None
     result_reason: str | None = Field(default=None)
+    step_summary: StepSummary | None = Field(default=None)
+    failure_code: FailureReasonCode | None = Field(default=None)
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        d = super().model_dump(*args, **kwargs)
+        for key in ("stepSummary", "step_summary", "failureCode", "failure_code"):
+            if d.get(key) is None:
+                d.pop(key, None)
+        return d
 
 
 class BoundaryError(Exception):
