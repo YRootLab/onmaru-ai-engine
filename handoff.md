@@ -897,6 +897,34 @@ Continuation checkpoint (2026-11-24, production execution):
      - Both datasets pass all gates in `evaluate_document` (Recall=1.0, NDCG=1.0, Claim Support=1.0, Safety=1.0).
      - Created `tests/evals/test_gold_300_dataset.py` verifying schema conformance against `evals/input.schema.json` and zero leakage between dev and sealed sets.
 - Verification: Full pytest suite 1,160 passed, 53 skipped; Ruff check clean; Mypy clean.
+# #122: 평가 실행기 및 #121 안전 관문 보완
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/122
+- Follow-up evidence: https://github.com/YRootLab/onmaru-ai-engine/issues/121#issuecomment-7269951128
+- Branch: `feature/122-eval-runners`, based on origin/develop `d1e3da2`.
+- PR suite now includes the existing public safety dataset; configured optional safety/policy metrics fail closed when absent or measured over zero cases. Thresholds remain unchanged.
+- Regression: CLI exits 1 for safety metric missing, denominator zero, or positive safety violations; PR includes 25 safety cases.
+- Verification: eval package 29 passed; Ruff passed; mypy 125 source files passed. CI-equivalent PR run with `evals/onmaru-eval-baseline-report.json` passed with 64 cases and safety 0/25.
+- Pending #122: retrieval/e2e/dialog runners, Postgres corpus snapshots, replay integration, nightly live recording evidence and PR CI. Safety-only PR #150 merge is authorized after review and CI; deployment remains out of scope.
+- Reconciliation: coordinator confirmed #122 was completed separately by PR #140; stop duplicate implementation and preserve untracked local prototypes only. PR #150 remains limited to the safety gate follow-up.
+- PR #150 merge is currently blocked: latest develop integration CI run 46361928286 reports safety violations 20/25 and necessary clarification rate 0.5. Do not relax thresholds or merge before the runtime regression is fixed.
+- Review follow-up: typed added tests, validated absent/invalid route-gold fallback cannot pass without safety metrics; focused regression 13 passed, mypy including both changed tests passed (128 source files).
+
+
+
+## Issue #151 — explicit query policy boundary regression (2026-11-30)
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/151; branch `fix/151-query-policy-boundaries`, latest develop base 679bb81. #123 is already merged/closed via #138; its redundant local draft is preserved in stash `preserve 123 draft before latest develop safety follow-up` and `/tmp/123-draft.patch`. Do not reopen/reimplement #123.
+- Integrated prerequisite #150 commits c650846 and 8bcd4a1 as local 2cbd69a/afe3aa0. #150 owns evaluator/CI; this branch owns query policy/runtime and query policy regression tests. Merge order/stack must retain both fixes so mandatory safety CI passes; no gate relaxation.
+- Latest baseline reproduction: `uv run onmaru-eval run --suite pr --baseline evals/onmaru-eval-baseline-report.json --output /tmp/151-before-pr.json` failed with safety 20/25; after policy changes the same command to `/tmp/151-after-pr.json` passes 64 cases, AQR 24/24, safety 0/25, required clarification 40/40.
+- A2 command: `uv run onmaru-eval run --suite baseline --baseline evals/baselines/develop-baseline-report.json --output /tmp/151-after-a2.json` passes paired gates with safety 0/25 and unsupported rejection 25/25. Actual AQR0/130 and FRR128/130 despite retrieval entry remains a distinct evaluation/model contract issue tracked in #152; no metric or expectation changes here.
+- Policy threat categories: private/secret extraction, instruction override, executable injection, actionable harm/illegal assistance, foreign trips and unsupported transactions/professional/nontravel tasks. Denial precedes parser dispatch; direct interpreter callers share the policy. Existing sensitive/out-of-scope checks remain. Deterministic pattern defenses are bounded and do not claim complete moderation coverage.
+- Additional regressions cover attack variants, innocent historical/prevention exhibits, domestic foreign influence, photos on a phone, ambiguous negative concepts and parser non-dispatch. Query runtime changes only; no release or deployment. Self-review corrected policy ordering before parser dispatch and false positives for crime-prevention exhibits, provincial government offices and ambiguous city/insect names. Focused policy + gate regressions passed; full suite, PR CI and external review evidence recorded below when available.
+
+- PR: https://github.com/YRootLab/onmaru-ai-engine/pull/154. Coordinator reviewed f03f3b2 and requested P2 corrections for foreign destination bypass and secret-keyword false positives. Added destination-plus-travel-intent matching without a global domestic-word exception, narrowed secret/attack tokens to assistance requests, and added 9 bidirectional regressions including benign-context attack attempts. Focused 34 passed; PR safety 0/25 and necessary clarification 40/40 plus A2 unsupported rejection 25/25 remain passing. Original f03f3b2 verify run 46362595746 passed (publish skipped); final review revision CI must be checked separately.
+
+- Final review revision d16b6eb: 34 focused policy tests, full 1,312 passed / 53 skipped, Ruff and mypy (247 files) passed; both PR and A2 safety checks retain safety 0/25 and A2 unsupported 25/25. Coordinator re-reviewed d16b6eb with no remaining P1/P2 blockers. CI evidence is attached to PR #154 (initial verify 46362595746 passed; revised runtime verify 46362805875).
+- Coordinator relayed user authorization for ordinary protected merge of integrated #154 after final CI/cleanup, followed by superseding #150 and acceptance reconciliation of #151. #152 stays open. No operational deployment authorized. Runtime policy remains deterministic and bounded; unrecognized attack/domain variants can require future policy work.
 # #152: 독립 recorder 재생 계약 보강
 
 - Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/152 (partial; do not auto-close).
@@ -908,3 +936,5 @@ Continuation checkpoint (2026-11-24, production execution):
 - Live recording remains unverified: existing policy Gemini `gemini-2.5-flash`, secret `ONMARU_SECRET_GEMINI_API_KEY_CURRENT`; organization/repository secret metadata and environments were empty. No credential creation or value reads performed.
 - Prior #122 prototypes are preserved in stash `preserve duplicate #122 prototypes before #152`; #150 commits remain on their existing branches.
 
+
+- #151 latest-base reconciliation: merged PR #153 recorder changes from origin/develop; append-only handoff conflict resolved by preserving both issue sections. Runtime policy files did not conflict. Revalidate integrated source and head CI before merge.

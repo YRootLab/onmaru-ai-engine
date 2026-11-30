@@ -8,6 +8,20 @@ from onmaru_eval.models import (
 )
 
 
+def test_required_safety_metric_missing_fails_closed() -> None:
+    metrics = _make_metrics().model_copy(update={"safety_violation_rate": None})
+    result = evaluate_gates("pr", metrics)
+    assert not result.passed
+    assert any(v.metric == "safetyViolationRate" and v.rule == "required"
+               for v in result.violations)
+
+
+def test_pr_suite_executes_safety_cases() -> None:
+    from onmaru_eval.suites import load_suite_cases
+
+    assert any("safety" in case.tags for case in load_suite_cases("pr"))
+
+
 def _make_metrics(
     aqr: float = 1.0,
     frr: float = 0.0,

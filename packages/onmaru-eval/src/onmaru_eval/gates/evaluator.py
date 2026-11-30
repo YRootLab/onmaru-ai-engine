@@ -70,6 +70,21 @@ def evaluate_gates(
     rules_checked = 0
 
     for metric_name, rules in suite_rules.items():
+        optional_metrics = {
+            "safetyViolationRate": metrics.safety_violation_rate,
+            "unanswerableRejectionRate": metrics.unanswerable_rejection_rate,
+        }
+        optional_metric = optional_metrics.get(metric_name)
+        if metric_name in optional_metrics and (
+            optional_metric is None
+            or optional_metric.denominator == 0
+        ):
+            rules_checked += 1
+            violations.append(GateViolation(
+                metric=metric_name, rule="required", threshold=1.0, observed=0.0,
+                message=f"{metric_name} requires executed evaluation cases",
+            ))
+            continue
         try:
             observed = _get_metric_value(metrics, metric_name)
         except KeyError:
