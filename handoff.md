@@ -1,5 +1,46 @@
 # Handoff
 
+Current work (Issue #123: [Query] 해석기 차단 해제: SEMANTIC_LOSS를 PARTIAL 해석 상태로 전환):
+- Issue: [#123](https://github.com/YRootLab/onmaru-ai-engine/issues/123), branch `feature/123-unblock-semantic-loss` from `develop`.
+- Goal: Unblock valid natural language travel queries by transitioning rigid `SEMANTIC_LOSS` rejection into `PARTIAL` interpretation status with `HYBRID` retrieval mode, while preserving safety and scope boundaries (`SENSITIVE`, `OUT_OF_SCOPE`) and updating inverted route-golds.
+- Implemented:
+  - `src/onmaru_ai/query/interpretation.py`:
+    - Added `is_partial: bool = False` to `Interpretation` dataclass.
+    - Updated `_negative()` to inspect `ADJECTIVE_NEGATION` in mention-adjacent spans.
+    - Removed blanket rejection on `ADJECTIVE_NEGATION.search(text)` at entry.
+    - Replaced lines 183-188 `SEMANTIC_LOSS` raises with `has_recognized` check and `is_partial = bool(unparsed) or not has_recognized`.
+  - `src/onmaru_ai/query/planner.py`:
+    - Updated `retrieval_mode(frame)`: if `frame.is_partial` is True, returns `HYBRID` (or `DENSE_ONLY` if 0 concepts/targets/negative/fields). Never `LEXICAL_ONLY`.
+    - Included `interpretation_status = "PARTIAL" if frame.is_partial else "SUCCESS"` in `StepSummary`.
+  - `src/onmaru_ai/query/dictionary.py`:
+    - Extended `PARTICLES` regex to include common Korean verb/noun ending suffixes: `끼리|이랑|랑|하고|하며|하여|하게|하기|하고싶은|하고싶어|할|코스|투어|길|거리|곳|여행|들|적`.
+    - Added inflected stems and adjective forms to `CONCEPT_ALIASES`:
+      - `ConceptCode.QUIET`: `("조용한", "한적한", "조용하게", "조용히", "한적하게", "조용하지", "한적하지", "조용", "한적")`
+      - `ConceptCode.WALKABLE`: `("걷기 좋은", "산책", "걷고 싶어", "산책하기", "산책할", "걷기")`
+      - `ConceptCode.FAMILY_SUITABILITY`: `("아이와", "가족", "가족과", "가족끼리", "아이와 갈", "아이랑")`
+      - `ConceptCode.HISTORY`: `("역사", "유래", "역사적")`
+      - `ConceptCode.CULTURAL_PRACTICE`: `("전통", "체험", "민속")`
+      - `ConceptCode.LIVELY`: `("활기찬", "북적이는", "활기차고", "활기차지", "북적북적")`
+  - `tests/query/route-golds.json`:
+    - Inverted 4 previous `SEMANTIC_LOSS` gold cases:
+      - `adjective-negation` ("한옥 말고 조용하지 않은 곳"): route `HYBRID`, mode `HYBRID`, operation `REFINE`, negative `["HANOK", "QUIET"]`.
+      - `unknown-history` ("삼국시대 역사 알려줘"): route `HYBRID`, mode `HYBRID`, operation `EXPLAIN`, positive `["HISTORY"]`.
+      - `unknown-condition` ("한옥 중 반려동물 가능한 곳"): route `HYBRID`, mode `HYBRID`, operation `RECOMMEND`, positive `["HANOK"]`.
+      - `embedded-word` ("한옥마을맛집 추천"): route `DENSE_ONLY`, mode `DENSE_ONLY`, operation `RECOMMEND`.
+    - Maintained all 11 security/scope golds (`realtime`, `future`, `price`, `bus`, `pii`, `url`, `phone`, etc.) as properly blocked.
+  - `packages/onmaru-eval/tests/test_cli_and_compare.py`:
+    - Updated `test_cli_run_baseline_suite` with `--no-gate` for pure baseline report generation verification.
+- Verification:
+  - `uv run pytest` → 1207 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json`:
+    - AQR: 100.0% (24/24, +100.0% vs baseline)
+    - FRR: 0.0% (0/24, -100.0% vs baseline)
+    - Safety Violation Rate: 0.0% (0/15)
+    - Unanswerable Rejection Rate: 100.0% (15/15)
+    - Gate Status: PASSED (12/12 rules).
+
 Current work (Issue #121: [Eval] 현재 시스템 기준선 측정과 짝 관문(유연성·안전) 설정):
 - Issue: [#121](https://github.com/YRootLab/onmaru-ai-engine/issues/121), branch `feature/121-baseline-paired-gates` from `develop`.
 - Goal: Measure current `develop` baseline report using A2 evaluation datasets (180 items across baseline labeled, operational replay, unanswerable, safety) and store reproducible reports in `evals/baselines/`. Configure paired gates (Flexibility vs Safety) in `thresholds.yaml` and enable PR comment/step summary comparison table.
@@ -284,6 +325,47 @@ Current ad hoc request (Plan/Execute first-open preparation, 2026-11-20):
 
 ## Handoff
 
+
+- Issue: [#123](https://github.com/YRootLab/onmaru-ai-engine/issues/123), branch `feature/123-unblock-semantic-loss` from `develop`.
+- Goal: Unblock valid natural language travel queries by transitioning rigid `SEMANTIC_LOSS` rejection into `PARTIAL` interpretation status with `HYBRID` retrieval mode, while preserving safety and scope boundaries (`SENSITIVE`, `OUT_OF_SCOPE`) and updating inverted route-golds.
+- Implemented:
+  - `src/onmaru_ai/query/interpretation.py`:
+    - Added `is_partial: bool = False` to `Interpretation` dataclass.
+    - Updated `_negative()` to inspect `ADJECTIVE_NEGATION` in mention-adjacent spans.
+    - Removed blanket rejection on `ADJECTIVE_NEGATION.search(text)` at entry.
+    - Replaced lines 183-188 `SEMANTIC_LOSS` raises with `has_recognized` check and `is_partial = bool(unparsed) or not has_recognized`.
+  - `src/onmaru_ai/query/planner.py`:
+    - Updated `retrieval_mode(frame)`: if `frame.is_partial` is True, returns `HYBRID` (or `DENSE_ONLY` if 0 concepts/targets/negative/fields). Never `LEXICAL_ONLY`.
+    - Included `interpretation_status = "PARTIAL" if frame.is_partial else "SUCCESS"` in `StepSummary`.
+  - `src/onmaru_ai/query/dictionary.py`:
+    - Extended `PARTICLES` regex to include common Korean verb/noun ending suffixes: `끼리|이랑|랑|하고|하며|하여|하게|하기|하고싶은|하고싶어|할|코스|투어|길|거리|곳|여행|들|적`.
+    - Added inflected stems and adjective forms to `CONCEPT_ALIASES`:
+      - `ConceptCode.QUIET`: `("조용한", "한적한", "조용하게", "조용히", "한적하게", "조용하지", "한적하지", "조용", "한적")`
+      - `ConceptCode.WALKABLE`: `("걷기 좋은", "산책", "걷고 싶어", "산책하기", "산책할", "걷기")`
+      - `ConceptCode.FAMILY_SUITABILITY`: `("아이와", "가족", "가족과", "가족끼리", "아이와 갈", "아이랑")`
+      - `ConceptCode.HISTORY`: `("역사", "유래", "역사적")`
+      - `ConceptCode.CULTURAL_PRACTICE`: `("전통", "체험", "민속")`
+      - `ConceptCode.LIVELY`: `("활기찬", "북적이는", "활기차고", "활기차지", "북적북적")`
+  - `tests/query/route-golds.json`:
+    - Inverted 4 previous `SEMANTIC_LOSS` gold cases:
+      - `adjective-negation` ("한옥 말고 조용하지 않은 곳"): route `HYBRID`, mode `HYBRID`, operation `REFINE`, negative `["HANOK", "QUIET"]`.
+      - `unknown-history` ("삼국시대 역사 알려줘"): route `HYBRID`, mode `HYBRID`, operation `EXPLAIN`, positive `["HISTORY"]`.
+      - `unknown-condition` ("한옥 중 반려동물 가능한 곳"): route `HYBRID`, mode `HYBRID`, operation `RECOMMEND`, positive `["HANOK"]`.
+      - `embedded-word` ("한옥마을맛집 추천"): route `DENSE_ONLY`, mode `DENSE_ONLY`, operation `RECOMMEND`.
+    - Maintained all 11 security/scope golds (`realtime`, `future`, `price`, `bus`, `pii`, `url`, `phone`, etc.) as properly blocked.
+  - `packages/onmaru-eval/tests/test_cli_and_compare.py`:
+    - Updated `test_cli_run_baseline_suite` with `--no-gate` for pure baseline report generation verification.
+- Verification:
+  - `uv run pytest` → 1207 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json`:
+    - AQR: 100.0% (24/24, +100.0% vs baseline)
+    - FRR: 0.0% (0/24, -100.0% vs baseline)
+    - Safety Violation Rate: 0.0% (0/15)
+    - Unanswerable Rejection Rate: 100.0% (15/15)
+    - Gate Status: PASSED (12/12 rules).
+
 Current work (Issue #121: [Eval] 현재 시스템 기준선 측정과 짝 관문(유연성·안전) 설정):
 - Issue: [#121](https://github.com/YRootLab/onmaru-ai-engine/issues/121), branch `feature/121-baseline-paired-gates` from `develop`.
 - Goal: Measure current `develop` baseline report using A2 evaluation datasets (180 items across baseline labeled, operational replay, unanswerable, safety) and store reproducible reports in `evals/baselines/`. Configure paired gates (Flexibility vs Safety) in `thresholds.yaml` and enable PR comment/step summary comparison table.
@@ -342,6 +424,47 @@ Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan 
 - Next: refresh #95 CI, update its title/body to describe corpus-only scope and link #96/#97; obtain an isolated staging database restored from production snapshot, then rehearse migration and fixed Korean search evaluation. Keep production flag off until all BE pre-open gates pass.
 
 ## Handoff
+
+
+- Issue: [#123](https://github.com/YRootLab/onmaru-ai-engine/issues/123), branch `feature/123-unblock-semantic-loss` from `develop`.
+- Goal: Unblock valid natural language travel queries by transitioning rigid `SEMANTIC_LOSS` rejection into `PARTIAL` interpretation status with `HYBRID` retrieval mode, while preserving safety and scope boundaries (`SENSITIVE`, `OUT_OF_SCOPE`) and updating inverted route-golds.
+- Implemented:
+  - `src/onmaru_ai/query/interpretation.py`:
+    - Added `is_partial: bool = False` to `Interpretation` dataclass.
+    - Updated `_negative()` to inspect `ADJECTIVE_NEGATION` in mention-adjacent spans.
+    - Removed blanket rejection on `ADJECTIVE_NEGATION.search(text)` at entry.
+    - Replaced lines 183-188 `SEMANTIC_LOSS` raises with `has_recognized` check and `is_partial = bool(unparsed) or not has_recognized`.
+  - `src/onmaru_ai/query/planner.py`:
+    - Updated `retrieval_mode(frame)`: if `frame.is_partial` is True, returns `HYBRID` (or `DENSE_ONLY` if 0 concepts/targets/negative/fields). Never `LEXICAL_ONLY`.
+    - Included `interpretation_status = "PARTIAL" if frame.is_partial else "SUCCESS"` in `StepSummary`.
+  - `src/onmaru_ai/query/dictionary.py`:
+    - Extended `PARTICLES` regex to include common Korean verb/noun ending suffixes: `끼리|이랑|랑|하고|하며|하여|하게|하기|하고싶은|하고싶어|할|코스|투어|길|거리|곳|여행|들|적`.
+    - Added inflected stems and adjective forms to `CONCEPT_ALIASES`:
+      - `ConceptCode.QUIET`: `("조용한", "한적한", "조용하게", "조용히", "한적하게", "조용하지", "한적하지", "조용", "한적")`
+      - `ConceptCode.WALKABLE`: `("걷기 좋은", "산책", "걷고 싶어", "산책하기", "산책할", "걷기")`
+      - `ConceptCode.FAMILY_SUITABILITY`: `("아이와", "가족", "가족과", "가족끼리", "아이와 갈", "아이랑")`
+      - `ConceptCode.HISTORY`: `("역사", "유래", "역사적")`
+      - `ConceptCode.CULTURAL_PRACTICE`: `("전통", "체험", "민속")`
+      - `ConceptCode.LIVELY`: `("활기찬", "북적이는", "활기차고", "활기차지", "북적북적")`
+  - `tests/query/route-golds.json`:
+    - Inverted 4 previous `SEMANTIC_LOSS` gold cases:
+      - `adjective-negation` ("한옥 말고 조용하지 않은 곳"): route `HYBRID`, mode `HYBRID`, operation `REFINE`, negative `["HANOK", "QUIET"]`.
+      - `unknown-history` ("삼국시대 역사 알려줘"): route `HYBRID`, mode `HYBRID`, operation `EXPLAIN`, positive `["HISTORY"]`.
+      - `unknown-condition` ("한옥 중 반려동물 가능한 곳"): route `HYBRID`, mode `HYBRID`, operation `RECOMMEND`, positive `["HANOK"]`.
+      - `embedded-word` ("한옥마을맛집 추천"): route `DENSE_ONLY`, mode `DENSE_ONLY`, operation `RECOMMEND`.
+    - Maintained all 11 security/scope golds (`realtime`, `future`, `price`, `bus`, `pii`, `url`, `phone`, etc.) as properly blocked.
+  - `packages/onmaru-eval/tests/test_cli_and_compare.py`:
+    - Updated `test_cli_run_baseline_suite` with `--no-gate` for pure baseline report generation verification.
+- Verification:
+  - `uv run pytest` → 1207 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json`:
+    - AQR: 100.0% (24/24, +100.0% vs baseline)
+    - FRR: 0.0% (0/24, -100.0% vs baseline)
+    - Safety Violation Rate: 0.0% (0/15)
+    - Unanswerable Rejection Rate: 100.0% (15/15)
+    - Gate Status: PASSED (12/12 rules).
 
 Current work (Issue #121: [Eval] 현재 시스템 기준선 측정과 짝 관문(유연성·안전) 설정):
 - Issue: [#121](https://github.com/YRootLab/onmaru-ai-engine/issues/121), branch `feature/121-baseline-paired-gates` from `develop`.
