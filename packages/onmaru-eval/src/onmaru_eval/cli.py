@@ -13,6 +13,7 @@ from onmaru_eval.compare import compare_reports, generate_markdown_comparison
 from onmaru_eval.gates.evaluator import evaluate_gates, load_thresholds
 from onmaru_eval.metrics.flexibility import compute_flexibility_metrics
 from onmaru_eval.models import EvalReport
+from onmaru_eval.offline import offline_runner
 from onmaru_eval.reporting.json_report import export_json_report, load_json_report
 from onmaru_eval.reporting.markdown_report import generate_markdown_report
 from onmaru_eval.runners.dialog import DialogRunner
@@ -43,6 +44,16 @@ def run_command(args: argparse.Namespace) -> int:
         "e2e": E2ERunner(),
         "dialog": DialogRunner(),
     }
+    if getattr(args, "offline_runtime", None):
+        selected = getattr(args, "runners", None) or ["qu", "plan"]
+        if "e2e" not in selected and "all" not in selected:
+            print("Offline runtime requires the e2e runner", file=sys.stderr)
+            return 1
+        try:
+            runners_map["e2e"] = offline_runner(Path(args.offline_runtime), cases)
+        except (ValueError, OSError, KeyError) as error:
+            print(f"Offline runtime configuration failed: {type(error).__name__}", file=sys.stderr)
+            return 1
     requested = getattr(args, "runners", None) or ["qu", "plan"]
     if "all" in requested:
         requested = ["qu", "plan", "retrieval", "e2e", "dialog"]
@@ -168,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Runners to execute (default: qu plan)",
     )
     run_parser.add_argument("--input", default=None, help="Optional custom input cases JSON file")
+    run_parser.add_argument("--offline-runtime", default=None,
+                            help="Reviewed public runtime JSON; playback only")
     run_parser.add_argument("--output", default=None, help="Output JSON report path")
     run_parser.add_argument("--summary", default=None, help="Output Markdown report path")
     run_parser.add_argument(

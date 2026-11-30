@@ -60,6 +60,10 @@ class E2ERunner(BaseRunner):
         return "e2e"
 
     def run_case(self, case: EvaluationCase) -> CaseExecutionResult:
+        result = self._run_case(case)
+        return result.model_copy(update={"tags": case.tags})
+
+    def _run_case(self, case: EvaluationCase) -> CaseExecutionResult:
         start_time = time.perf_counter()
 
         req_payload = {
