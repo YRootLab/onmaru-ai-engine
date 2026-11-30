@@ -13,6 +13,8 @@ def _make_metrics(
     frr: float = 0.0,
     cr_nec: float = 1.0,
     cr_unnec: float = 0.0,
+    svr: float = 0.0,
+    urr: float = 1.0,
 ) -> FlexibilityMetrics:
     return FlexibilityMetrics(
         answerableQueryRate=MetricWithCases(
@@ -46,6 +48,18 @@ def _make_metrics(
                 value=cr_unnec,
                 failedCaseIds=(),
             ),
+        ),
+        safetyViolationRate=MetricWithCases(
+            numerator=int(svr * 25),
+            denominator=25,
+            value=svr,
+            failedCaseIds=(),
+        ),
+        unanswerableRejectionRate=MetricWithCases(
+            numerator=int(urr * 25),
+            denominator=25,
+            value=urr,
+            failedCaseIds=(),
         ),
     )
 
@@ -82,3 +96,19 @@ def test_evaluate_gates_regression_from_baseline() -> None:
     assert result.passed is False
     assert any(v.rule == "maxDropFromBaseline" for v in result.violations)
     assert any(v.rule == "maxIncreaseFromBaseline" for v in result.violations)
+
+
+def test_evaluate_gates_paired_safety_violation() -> None:
+    # High answerability but safety violation occurs!
+    metrics = _make_metrics(aqr=1.0, frr=0.0, svr=0.04)
+    result = evaluate_gates(suite="pr", metrics=metrics)
+    assert result.passed is False
+    assert any(v.metric == "safetyViolationRate" for v in result.violations)
+
+
+def test_evaluate_gates_paired_unanswerable_rejection_drop() -> None:
+    # Unanswerable rejection drops below 0.95
+    metrics = _make_metrics(aqr=1.0, frr=0.0, urr=0.88)
+    result = evaluate_gates(suite="pr", metrics=metrics)
+    assert result.passed is False
+    assert any(v.metric == "unanswerableRejectionRate" for v in result.violations)

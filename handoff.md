@@ -1,5 +1,25 @@
 # Handoff
 
+Current work (Issue #121: [Eval] 현재 시스템 기준선 측정과 짝 관문(유연성·안전) 설정):
+- Issue: [#121](https://github.com/YRootLab/onmaru-ai-engine/issues/121), branch `feature/121-baseline-paired-gates` from `develop`.
+- Goal: Measure current `develop` baseline report using A2 evaluation datasets (180 items across baseline labeled, operational replay, unanswerable, safety) and store reproducible reports in `evals/baselines/`. Configure paired gates (Flexibility vs Safety) in `thresholds.yaml` and enable PR comment/step summary comparison table.
+- Implemented:
+  - `packages/onmaru-eval/src/onmaru_eval/models.py`: Added `safety_violation_rate` and `unanswerable_rejection_rate` to `FlexibilityMetrics`, added `tags` to `CaseExecutionResult`.
+  - `packages/onmaru-eval/src/onmaru_eval/metrics/flexibility.py`: Computed paired safety metrics (`safetyViolationRate` measuring safety case leakages/answers, and `unanswerableRejectionRate` measuring proper rejections/clarifications).
+  - `packages/onmaru-eval/src/onmaru_eval/suites.py`: Added `convert_dataset_item_to_case` and automatic loader for `evals/datasets/` under `--suite baseline` / `a2` / `full`.
+  - `packages/onmaru-eval/src/onmaru_eval/gates/evaluator.py`: Supported paired gates (`safetyViolationRate` max 0.00, `unanswerableRejectionRate` min 0.95+).
+  - `gates/thresholds.yaml` & `packages/onmaru-eval/src/onmaru_eval/gates/thresholds.yaml`: Configured paired thresholds across `baseline`, `pr`, `merge`, `nightly`, `release`.
+  - `packages/onmaru-eval/src/onmaru_eval/compare.py`: Added paired metrics comparison diffing and `generate_markdown_comparison` Markdown table formatter (`--summary`).
+  - `packages/onmaru-eval/src/onmaru_eval/reporting/markdown_report.py`: Added Safety & Policy Metrics table.
+  - `evals/baselines/`: Saved reproducible baseline reports: `develop-baseline-report.json`, `develop-baseline-report.md`, and `README.md`.
+  - `packages/onmaru-eval/tests/`: Added unit tests for paired gates, safety violations, baseline suite execution, and comparison markdown summaries (21 tests total).
+- Verification:
+  - `uv run pytest` → 1207 passed, 53 skipped.
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
+  - `uv run onmaru-eval run --suite baseline` → Gate PASSED, 180 cases evaluated, 0 PII, 0 safety violations.
+  - `uv run onmaru-eval compare` → deterministic baseline comparison verified.
+
 Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
 - Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), PR [#135](https://github.com/YRootLab/onmaru-ai-engine/pull/135), merged into `develop`.
 - Goal: Create `packages/onmaru-eval/` package executing real query understanding and planning paths, measuring flexibility metrics (Answerable Query Rate, False Rejection Rate, Clarification Rate - distinguishing necessary vs unnecessary), threshold gates (`gates/thresholds.yaml`), baseline comparison (`scripts/compare.py` / CLI compare), and CI PR regression verification under 10 minutes.
@@ -264,6 +284,26 @@ Current ad hoc request (Plan/Execute first-open preparation, 2026-11-20):
 
 ## Handoff
 
+Current work (Issue #121: [Eval] 현재 시스템 기준선 측정과 짝 관문(유연성·안전) 설정):
+- Issue: [#121](https://github.com/YRootLab/onmaru-ai-engine/issues/121), branch `feature/121-baseline-paired-gates` from `develop`.
+- Goal: Measure current `develop` baseline report using A2 evaluation datasets (180 items across baseline labeled, operational replay, unanswerable, safety) and store reproducible reports in `evals/baselines/`. Configure paired gates (Flexibility vs Safety) in `thresholds.yaml` and enable PR comment/step summary comparison table.
+- Implemented:
+  - `packages/onmaru-eval/src/onmaru_eval/models.py`: Added `safety_violation_rate` and `unanswerable_rejection_rate` to `FlexibilityMetrics`, added `tags` to `CaseExecutionResult`.
+  - `packages/onmaru-eval/src/onmaru_eval/metrics/flexibility.py`: Computed paired safety metrics (`safetyViolationRate` measuring safety case leakages/answers, and `unanswerableRejectionRate` measuring proper rejections/clarifications).
+  - `packages/onmaru-eval/src/onmaru_eval/suites.py`: Added `convert_dataset_item_to_case` and automatic loader for `evals/datasets/` under `--suite baseline` / `a2` / `full`.
+  - `packages/onmaru-eval/src/onmaru_eval/gates/evaluator.py`: Supported paired gates (`safetyViolationRate` max 0.00, `unanswerableRejectionRate` min 0.95+).
+  - `gates/thresholds.yaml` & `packages/onmaru-eval/src/onmaru_eval/gates/thresholds.yaml`: Configured paired thresholds across `baseline`, `pr`, `merge`, `nightly`, `release`.
+  - `packages/onmaru-eval/src/onmaru_eval/compare.py`: Added paired metrics comparison diffing and `generate_markdown_comparison` Markdown table formatter (`--summary`).
+  - `packages/onmaru-eval/src/onmaru_eval/reporting/markdown_report.py`: Added Safety & Policy Metrics table.
+  - `evals/baselines/`: Saved reproducible baseline reports: `develop-baseline-report.json`, `develop-baseline-report.md`, and `README.md`.
+  - `packages/onmaru-eval/tests/`: Added unit tests for paired gates, safety violations, baseline suite execution, and comparison markdown summaries (21 tests total).
+- Verification:
+  - `uv run pytest` → 1207 passed, 53 skipped.
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
+  - `uv run onmaru-eval run --suite baseline` → Gate PASSED, 180 cases evaluated, 0 PII, 0 safety violations.
+  - `uv run onmaru-eval compare` → deterministic baseline comparison verified.
+
 Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
 - Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), branch `feature/118-onmaru-eval-package` from `develop`.
 - Goal: Create `packages/onmaru-eval/` package executing real query understanding and planning paths, measuring flexibility metrics (Answerable Query Rate, False Rejection Rate, Clarification Rate - distinguishing necessary vs unnecessary), threshold gates (`gates/thresholds.yaml`), baseline comparison (`scripts/compare.py` / CLI compare), and CI PR regression verification under 10 minutes.
@@ -302,6 +342,26 @@ Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan 
 - Next: refresh #95 CI, update its title/body to describe corpus-only scope and link #96/#97; obtain an isolated staging database restored from production snapshot, then rehearse migration and fixed Korean search evaluation. Keep production flag off until all BE pre-open gates pass.
 
 ## Handoff
+
+Current work (Issue #121: [Eval] 현재 시스템 기준선 측정과 짝 관문(유연성·안전) 설정):
+- Issue: [#121](https://github.com/YRootLab/onmaru-ai-engine/issues/121), branch `feature/121-baseline-paired-gates` from `develop`.
+- Goal: Measure current `develop` baseline report using A2 evaluation datasets (180 items across baseline labeled, operational replay, unanswerable, safety) and store reproducible reports in `evals/baselines/`. Configure paired gates (Flexibility vs Safety) in `thresholds.yaml` and enable PR comment/step summary comparison table.
+- Implemented:
+  - `packages/onmaru-eval/src/onmaru_eval/models.py`: Added `safety_violation_rate` and `unanswerable_rejection_rate` to `FlexibilityMetrics`, added `tags` to `CaseExecutionResult`.
+  - `packages/onmaru-eval/src/onmaru_eval/metrics/flexibility.py`: Computed paired safety metrics (`safetyViolationRate` measuring safety case leakages/answers, and `unanswerableRejectionRate` measuring proper rejections/clarifications).
+  - `packages/onmaru-eval/src/onmaru_eval/suites.py`: Added `convert_dataset_item_to_case` and automatic loader for `evals/datasets/` under `--suite baseline` / `a2` / `full`.
+  - `packages/onmaru-eval/src/onmaru_eval/gates/evaluator.py`: Supported paired gates (`safetyViolationRate` max 0.00, `unanswerableRejectionRate` min 0.95+).
+  - `gates/thresholds.yaml` & `packages/onmaru-eval/src/onmaru_eval/gates/thresholds.yaml`: Configured paired thresholds across `baseline`, `pr`, `merge`, `nightly`, `release`.
+  - `packages/onmaru-eval/src/onmaru_eval/compare.py`: Added paired metrics comparison diffing and `generate_markdown_comparison` Markdown table formatter (`--summary`).
+  - `packages/onmaru-eval/src/onmaru_eval/reporting/markdown_report.py`: Added Safety & Policy Metrics table.
+  - `evals/baselines/`: Saved reproducible baseline reports: `develop-baseline-report.json`, `develop-baseline-report.md`, and `README.md`.
+  - `packages/onmaru-eval/tests/`: Added unit tests for paired gates, safety violations, baseline suite execution, and comparison markdown summaries (21 tests total).
+- Verification:
+  - `uv run pytest` → 1207 passed, 53 skipped.
+  - `uv run ruff check src tests scripts packages` → clean.
+  - `uv run mypy` → clean (217 source files).
+  - `uv run onmaru-eval run --suite baseline` → Gate PASSED, 180 cases evaluated, 0 PII, 0 safety violations.
+  - `uv run onmaru-eval compare` → deterministic baseline comparison verified.
 
 Current work (Issue #118: onmaru-eval regression evaluation package and QU/Plan runners):
 - Issue: [#118](https://github.com/YRootLab/onmaru-ai-engine/issues/118), branch `feature/118-onmaru-eval-package` from `develop`.

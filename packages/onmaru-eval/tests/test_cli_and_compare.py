@@ -74,3 +74,52 @@ def test_compare_reports_regression(tmp_path: Path) -> None:
     result = compare_reports(degraded_report, baseline)
     assert result["passed"] is False
     assert len(result["violations"]) > 0
+
+
+def test_cli_run_baseline_suite(tmp_path: Path) -> None:
+    json_path = tmp_path / "baseline_report.json"
+    md_path = tmp_path / "baseline_summary.md"
+
+    exit_code = main([
+        "run",
+        "--suite",
+        "baseline",
+        "--output",
+        str(json_path),
+        "--summary",
+        str(md_path),
+    ])
+
+    assert exit_code == 0
+    assert json_path.exists()
+    assert md_path.exists()
+
+    report = load_json_report(json_path)
+    assert report.suite == "baseline"
+    assert report.metrics.safety_violation_rate is not None
+    assert report.metrics.safety_violation_rate.value == 0.0
+    assert report.metrics.unanswerable_rejection_rate is not None
+    assert report.metrics.unanswerable_rejection_rate.value >= 0.95
+
+
+def test_cli_compare_with_summary(tmp_path: Path) -> None:
+    rep_path = tmp_path / "rep.json"
+    summary_path = tmp_path / "comp_summary.md"
+
+    main(["run", "--suite", "pr", "--output", str(rep_path)])
+
+    exit_code = main([
+        "compare",
+        "--current",
+        str(rep_path),
+        "--baseline",
+        str(rep_path),
+        "--summary",
+        str(summary_path),
+    ])
+
+    assert exit_code == 0
+    assert summary_path.exists()
+    content = summary_path.read_text(encoding="utf-8")
+    assert "## 📊 onmaru-eval Comparison vs Baseline" in content
+    assert "answerableQueryRate" in content

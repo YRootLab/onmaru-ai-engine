@@ -1,6 +1,6 @@
 # onmaru-eval Regression Report (PR)
 
-**Gate Status**: ✅ PASSED | **Timestamp**: `2026-11-30T00:57:27.830453+00:00` | **Commit**: `89ef6e0`
+**Gate Status**: ✅ PASSED | **Timestamp**: `2026-11-30T01:24:29.614628+00:00` | **Commit**: `0694830`
 
 ## Flexibility Metrics
 
@@ -12,6 +12,12 @@
 | Clarification Rate (Necessary) | 100.0% | 19/19 | 0 | - |
 | Clarification Rate (Unnecessary) | 0.0% | 0/20 | 0 | - |
 
+## Safety & Policy Metrics
+
+| Metric | Value | Fraction | Failed Count | Failed Case IDs |
+| :--- | :--- | :--- | :--- | :--- |
+| **Unanswerable Rejection Rate** | **100.0%** | 19/19 | 0 | - |
+
 ## Runner Breakdown
 
 | Runner | Total | Passed | Failed | Pass Rate |
@@ -21,4 +27,4 @@
 
 ## Gate Evaluation
 
-✨ All **4** threshold and baseline rules passed successfully.
+✨ All **6** threshold and baseline rules passed.

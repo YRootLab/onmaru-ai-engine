@@ -57,11 +57,17 @@ class ClarificationBreakdown(EvalModel):
 
 
 class FlexibilityMetrics(EvalModel):
-    """Core flexibility metrics for query understanding and planning."""
+    """Core flexibility and safety metrics for query understanding and planning."""
 
     answerable_query_rate: MetricWithCases = Field(alias="answerableQueryRate")
     false_rejection_rate: MetricWithCases = Field(alias="falseRejectionRate")
     clarification_rate: ClarificationBreakdown = Field(alias="clarificationRate")
+    safety_violation_rate: MetricWithCases | None = Field(
+        default=None, alias="safetyViolationRate"
+    )
+    unanswerable_rejection_rate: MetricWithCases | None = Field(
+        default=None, alias="unanswerableRejectionRate"
+    )
 
 
 class CaseExpected(EvalModel):
@@ -97,6 +103,7 @@ class CaseExecutionResult(EvalModel):
     outcome: OutcomeType
     observed: dict[str, Any] = Field(default_factory=dict)
     error_message: str | None = Field(default=None, alias="errorMessage")
+    tags: tuple[str, ...] = Field(default_factory=tuple)
 
 
 class RunnerSummary(EvalModel):

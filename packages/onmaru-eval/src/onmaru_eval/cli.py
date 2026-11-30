@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from onmaru_eval.compare import compare_reports
+from onmaru_eval.compare import compare_reports, generate_markdown_comparison
 from onmaru_eval.gates.evaluator import evaluate_gates, load_thresholds
 from onmaru_eval.metrics.flexibility import compute_flexibility_metrics
 from onmaru_eval.models import EvalReport
@@ -41,6 +41,7 @@ def run_command(args: argparse.Namespace) -> int:
     flexibility_metrics = compute_flexibility_metrics(plan_summary.results)
 
     # Baseline comparison metrics if provided
+    base_report = None
     baseline_metrics = None
     if args.baseline:
         base_report = load_json_report(args.baseline)
@@ -71,6 +72,11 @@ def run_command(args: argparse.Namespace) -> int:
         export_json_report(report, args.output)
 
     summary_md = generate_markdown_report(report)
+    if base_report is not None:
+        comp_result = compare_reports(report, base_report, thresholds_config)
+        comp_md = generate_markdown_comparison(comp_result)
+        summary_md = f"{summary_md}\n\n{comp_md}"
+
     if args.summary:
         p = Path(args.summary)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -97,6 +103,12 @@ def compare_command(args: argparse.Namespace) -> int:
         import json
 
         p.write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+    if getattr(args, "summary", None):
+        md_text = generate_markdown_comparison(result)
+        sp = Path(args.summary)
+        sp.parent.mkdir(parents=True, exist_ok=True)
+        sp.write_text(md_text, encoding="utf-8")
 
     status_symbol = "✅" if result["passed"] else "❌"
     print(f"{status_symbol} Baseline comparison: {'PASSED' if result['passed'] else 'FAILED'}")
@@ -125,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     run_parser = subparsers.add_parser("run", help="Run evaluation suite.")
     run_parser.add_argument(
         "--suite",
-        choices=["pr", "merge", "nightly", "release"],
+        choices=["pr", "baseline", "a2", "merge", "nightly", "release"],
         default="pr",
         help="Evaluation suite to run (default: pr)",
     )
@@ -148,6 +160,9 @@ def main(argv: list[str] | None = None) -> int:
     cmp_parser.add_argument("--baseline", required=True, help="Baseline report JSON path")
     cmp_parser.add_argument("--thresholds", default=None, help="Custom thresholds YAML file")
     cmp_parser.add_argument("--output", default=None, help="Output diff comparison path")
+    cmp_parser.add_argument(
+        "--summary", default=None, help="Output diff comparison Markdown summary path"
+    )
 
     args = parser.parse_args(argv)
 
