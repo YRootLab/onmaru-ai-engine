@@ -473,6 +473,7 @@ class Evidence(SourceRevision):
     place_id: Identifier
     start_offset: NonnegativeInt
     end_offset: PositiveInt
+    tier: Literal["A", "B", "C"] = "C"
 
     @model_validator(mode="after")
     def ordered_offsets(self) -> Self:
@@ -507,6 +508,7 @@ class Claim(ClosedModel):
         tuple[Identifier, ...],
         Field(min_length=1, max_length=3, json_schema_extra={"uniqueItems": True}),
     ]
+    tier: Literal["A", "B", "C"] = "C"
 
 
 class PlaceClaims(ClosedModel):

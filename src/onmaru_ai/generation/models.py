@@ -53,6 +53,7 @@ class VerifiedFact(ClosedModel):
     ]
     time_scope: Annotated[str, Field(min_length=1, max_length=100)]
     relation: VerifiedRelation | None
+    tier: Literal["A", "B", "C"] = "C"
 
 
 class GenerationInput(ClosedModel):

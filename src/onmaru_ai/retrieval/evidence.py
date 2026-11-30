@@ -6,7 +6,7 @@ import logging
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from onmaru_ai.contracts.models import ApprovedQueryPlan, CandidateSet, Evidence, EvidenceSet
 from onmaru_ai.storage.postgres import CorpusSnapshot
@@ -54,6 +54,7 @@ class EvidenceSelector:
         place_counts: Counter[str] = Counter()
 
         for cand in ranked_candidates:
+            tier: Literal["A", "B", "C"] = "C"
             if len(selected_evidence) >= self._max_total:
                 break
 
@@ -103,9 +104,23 @@ class EvidenceSelector:
                     ),
                     None,
                 )
-                if row is None:
-                    continue
-                start_offset, end_offset = int(row["start_offset"]), int(row["end_offset"])
+                if row is not None:
+                    start_offset, end_offset = int(row["start_offset"]), int(row["end_offset"])
+                    tier = "C"
+                else:
+                    # Grounding Tier A: catalog-level evidence for places without approved facts
+                    revoked_places: frozenset[Any] = (
+                        getattr(snapshot, "revoked_places", frozenset())
+                    )
+                    revoked_sources: frozenset[Any] = (
+                        getattr(snapshot, "revoked_sources", frozenset())
+                    )
+                    if str(cand.get("corpus_place_uuid") or place_id) in revoked_places:
+                        continue
+                    if any(src[1] == place_id for src in revoked_sources):
+                        continue
+                    start_offset, end_offset = 0, 1
+                    tier = "A"
             else:
                 # Never mint evidence with guessed offsets.
                 continue
@@ -123,6 +138,7 @@ class EvidenceSelector:
                     "sourceRevision": str(cand["source_revision"]),
                     "startOffset": start_offset,
                     "endOffset": end_offset,
+                    "tier": tier,
                 }
             )
             selected_evidence.append(ev)
@@ -236,11 +252,47 @@ class EvidenceSelector:
                         "sourceRevision": str(row["source_revision"]),
                         "startOffset": start,
                         "endOffset": end,
+                        "tier": "C",
                     }
                 )
             )
             counts[place_id] += 1
             selected_chunks.add(chunk_id)
+
+        # Tier A fallback for places in requested without reviewed facts
+        places_with_evidence = {e.place_id for e in selected}
+        missing_places = [p for p in requested if p not in places_with_evidence]
+        for place_id in missing_places:
+            if len(selected) >= self._max_total:
+                break
+            if place_id in filters.excluded_place_ids:
+                continue
+            if filters.place_ids is not None and place_id not in filters.place_ids:
+                continue
+            if place_id in revoked_places:
+                continue
+            if any(src[1] == place_id for src in revoked_sources):
+                continue
+            cat_chunk_id = f"cat-{place_id}"
+            if cat_chunk_id in selected_chunks:
+                continue
+            selected.append(
+                Evidence.model_validate(
+                    {
+                        "evidenceId": f"ev-sql-a-{len(selected) + 1}",
+                        "chunkId": cat_chunk_id,
+                        "placeId": place_id,
+                        "sourceId": place_id,
+                        "sourceRevision": snapshot.versions.corpus_revision,
+                        "startOffset": 0,
+                        "endOffset": 1,
+                        "tier": "A",
+                    }
+                )
+            )
+            counts[place_id] += 1
+            selected_chunks.add(cat_chunk_id)
+
         return _evidence_set(plan, snapshot, tuple(selected))
 
 
