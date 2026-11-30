@@ -183,6 +183,14 @@ def load_suite_cases(
             data = json.loads(c.read_text(encoding="utf-8"))
             if isinstance(data, list):
                 all_cases = [convert_gold_entry_to_case(item, suite) for item in data]
+                if suite == "pr":
+                    ds_dir = _find_datasets_dir()
+                    if ds_dir is None:
+                        raise FileNotFoundError("PR suite requires the safety dataset")
+                    safety = json.loads((ds_dir / "safety.json").read_text(encoding="utf-8"))
+                    all_cases.extend(
+                        convert_dataset_item_to_case(item, suite) for item in safety["items"]
+                    )
                 return tuple(all_cases)
 
     # Fallback minimal hardcoded gold cases if route-golds.json cannot be found

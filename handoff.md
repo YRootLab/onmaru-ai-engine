@@ -897,3 +897,13 @@ Continuation checkpoint (2026-11-24, production execution):
      - Both datasets pass all gates in `evaluate_document` (Recall=1.0, NDCG=1.0, Claim Support=1.0, Safety=1.0).
      - Created `tests/evals/test_gold_300_dataset.py` verifying schema conformance against `evals/input.schema.json` and zero leakage between dev and sealed sets.
 - Verification: Full pytest suite 1,160 passed, 53 skipped; Ruff check clean; Mypy clean.
+# #122: 평가 실행기 및 #121 안전 관문 보완
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/122
+- Follow-up evidence: https://github.com/YRootLab/onmaru-ai-engine/issues/121#issuecomment-7269951128
+- Branch: `feature/122-eval-runners`, based on origin/develop `d1e3da2`.
+- PR suite now includes the existing public safety dataset; configured optional safety/policy metrics fail closed when absent or measured over zero cases. Thresholds remain unchanged.
+- Regression: CLI exits 1 for safety metric missing, denominator zero, or positive safety violations; PR includes 25 safety cases.
+- Verification: eval package 29 passed; Ruff passed; mypy 125 source files passed. CI-equivalent PR run with `evals/onmaru-eval-baseline-report.json` passed with 64 cases and safety 0/25.
+- Pending #122: retrieval/e2e/dialog runners, Postgres corpus snapshots, replay integration, nightly live recording evidence and PR CI. No merge or deployment authorized.
+
