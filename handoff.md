@@ -992,3 +992,11 @@ Continuation checkpoint (2026-11-24, production execution):
 - 이미지 build context가 루트로 바뀌어 nightly build 명령도 일치시킴. 기존 야간 평가/live의 다른 미완료 항목은 변경하지 않음.
 - 남은 #152: production DB retrieval의 eval runner/생성 입력 연결, 다회대화, 실제 live 야간 녹화·지표 변화. 이 부분 PR로 이슈를 닫지 않음.
 
+
+## #152 DB → runner 연결 (부분 PR 준비)
+- Issue https://github.com/YRootLab/onmaru-ai-engine/issues/152, feature/152-db-runtime-runner, base80eebd4.
+- 승인: typed request_versions 생성자 주입 후 실제 snapshot과 재검사; DSN 설정 없이 strict harness가 연 snapshot만 소비. 공개 DB 검색/검토 fact/원문 span을 실제 GenerationInput과 별도 cassette로 연결.
+- AC: DB 검색→생성 재생/실패 nonzero만 부분 충족 목표. dialog/live-nightly/secret 미완료 및 Issue OPEN 유지.
+- 변경: eval loader/runner, strict 시험과 공개 cassette, strict script 및 문서. BE/query policy 제외.
+- 검증: full1359passed78skipped, strict32passed0skipped, CI범위ruff/mypy256files 통과. 버전/필터/철회/span/무기록/live0 포함. 운영접속/배포 금지; 외부리뷰/필수CI/merge전보고 남음.
+- 중복 seam 편집 정리 전 diff/test는 /tmp/onmaru152-before-dedup.patch 및 /tmp/onmaru152-test-before-dedup.py로 보존.

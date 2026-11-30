@@ -11,6 +11,7 @@ from typing import Any
 from onmaru_ai.contracts import (
     ApprovedQueryPlan,
     SafeQueryRequest,
+    Versions,
     validate_approval,
     validate_plan,
 )
@@ -43,11 +44,13 @@ class E2ERunner(BaseRunner):
         generation_input_loader: Callable[[EvaluationCase, ApprovedQueryPlan], GenerationInput]
         | None = None,
         transport: CassetteGeminiTransport | None = None,
+        request_versions: Versions | None = None,
     ) -> None:
         self._catalog = catalog
         self._planner = QueryPlanner(catalog=catalog)
         self._recorder = recorder or LLMRecorder(mode="PLAYBACK_ONLY")
         self._generation_input_loader = generation_input_loader
+        self._request_versions = request_versions
         self._generator = EvidenceGenerator(GeminiAdapter(
             GeminiConfig("eval", "gemini-2.5-flash", 2048, GeminiPricing(0, 0)),
             transport or CassetteGeminiTransport(self._recorder),
@@ -109,6 +112,9 @@ class E2ERunner(BaseRunner):
                 "maxPlaces": 5,
             },
         }
+
+        if self._request_versions is not None:
+            req_payload["versions"] = self._request_versions.model_dump(by_alias=True)
 
         try:
             req = SafeQueryRequest.model_validate(req_payload)
