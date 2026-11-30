@@ -9,6 +9,7 @@ headers are retained to preserve rate-limit semantics.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from urllib.parse import urlsplit
 
 from onmaru_ai.providers.gemini.models import GeminiTransportRequest, GeminiTransportResponse
 from onmaru_ai.providers.gemini.transport import GeminiTransport
@@ -25,6 +26,12 @@ class CassetteGeminiTransport:
         self.public_fixture = public_fixture
 
     async def generate(self, request: GeminiTransportRequest) -> GeminiTransportResponse:
+        url = urlsplit(request.url)
+        if (
+            url.scheme != "https" or not url.hostname or url.username is not None
+            or url.password is not None or url.query or url.fragment
+        ):
+            raise ValueError("Cassette transport requires a credential-free HTTPS URL")
         # URL includes the actual configured model; body includes policy, prompt,
         # generation parameters and actual response schema, not caller labels.
         key_input = {"url": request.url, "body": request.body}

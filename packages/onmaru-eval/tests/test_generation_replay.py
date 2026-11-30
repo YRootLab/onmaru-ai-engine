@@ -143,3 +143,20 @@ def test_production_timeout_fallback_is_not_retried_or_recorded(tmp_path: Path) 
     assert result.fallback == "PROVIDER_TIMEOUT"
     assert live.calls == 1
     assert not path.exists()
+
+
+@pytest.mark.parametrize("url", [
+    "https://user:credential@example.test/model",
+    "https://example.test/model?key=credential",
+    "https://example.test/model#credential",
+])
+def test_credential_urls_rejected_before_recording(tmp_path: Path, url: str) -> None:
+    path = tmp_path / "cassette.json"
+    live = SyntheticTransport({})
+    transport = CassetteGeminiTransport(
+        LLMRecorder(path, mode="RECORD_UPDATE"), live=live, public_fixture=True,
+    )
+    with pytest.raises(ValueError, match="credential-free"):
+        asyncio.run(transport.generate(GeminiTransportRequest(url, {}, {}, 1)))
+    assert live.calls == 0
+    assert not path.exists()
