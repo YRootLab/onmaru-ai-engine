@@ -897,3 +897,14 @@ Continuation checkpoint (2026-11-24, production execution):
      - Both datasets pass all gates in `evaluate_document` (Recall=1.0, NDCG=1.0, Claim Support=1.0, Safety=1.0).
      - Created `tests/evals/test_gold_300_dataset.py` verifying schema conformance against `evals/input.schema.json` and zero leakage between dev and sealed sets.
 - Verification: Full pytest suite 1,160 passed, 53 skipped; Ruff check clean; Mypy clean.
+# #152: 독립 recorder 재생 계약 보강
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/152 (partial; do not auto-close).
+- Branch: `fix/152-recorder-replay-contract`, latest develop `679bb81`.
+- Rechecked issue assignees/comments and open PRs: no overlapping #152 work found; #150 remains separate.
+- Existing production recorder now raises on offline misses, forbids recording in playback mode, and isolates nested response/metadata ownership. Structured key fields remove demonstrated delimiter collisions. Existing delimiter-key recordings must be regenerated; no ambiguous legacy fallback is used. No checked-in cassettes were found.
+- Call-site audit: only tests invoke recorder methods; E2ERunner only constructs a recorder. Actual runtime search/evidence/generation and recorder integration remain pending under #152.
+- Verification: new regressions failed before implementation; focused tests 9 passed; full pytest 1274 passed, 53 skipped; Ruff, full mypy (245 files), and shell eval tests passed.
+- Live recording remains unverified: existing policy Gemini `gemini-2.5-flash`, secret `ONMARU_SECRET_GEMINI_API_KEY_CURRENT`; organization/repository secret metadata and environments were empty. No credential creation or value reads performed.
+- Prior #122 prototypes are preserved in stash `preserve duplicate #122 prototypes before #152`; #150 commits remain on their existing branches.
+

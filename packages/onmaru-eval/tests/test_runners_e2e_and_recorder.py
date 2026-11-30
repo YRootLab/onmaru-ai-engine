@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from onmaru_eval.cli import main
 from onmaru_eval.llm.recorder import (
     LLMRecorder,
@@ -47,9 +48,9 @@ def test_llm_recorder_playback_and_record(tmp_path: Path) -> None:
     retrieved = player.get_response("v1", "model-1", "schema.v1", payload)
     assert retrieved == response
 
-    # Unknown key returns None in playback mode
-    unknown = player.get_response("v1", "model-1", "schema.v1", {"query": "다른 질문"})
-    assert unknown is None
+    # Offline replay cannot silently continue without its recorded response.
+    with pytest.raises(KeyError):
+        player.get_response("v1", "model-1", "schema.v1", {"query": "다른 질문"})
 
 
 def test_retrieval_runner_recall_and_ndcg() -> None:
