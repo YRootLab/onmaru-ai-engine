@@ -1,5 +1,24 @@
 # Handoff
 
+Current work (Issue #127: [Query] 되묻기 루프: 충분성 판단, 탐색 검색, 질문 선택, 템플릿과 계약):
+- Issue: [#127](https://github.com/YRootLab/onmaru-ai-engine/issues/127), branch `feature/127-query-clarification-loop` from `develop`.
+- Goal: Implement sufficiency evaluation, exploratory candidate probe (`CandidateProbe`), question selection via normalized entropy and slot importance, non-LLM template synthesis, expanded clarification contract (`{slot, preface, question, options, allowFreeText, allowSkip, round, maxRounds}`), and answer merging.
+- Implemented:
+  - `src/onmaru_ai/contracts/models.py`:
+    - Added `ClarificationOption(id, label)` and expanded `Clarification` with `slot`, `preface`, `question`, `options`, `allow_free_text`, `allow_skip`, `round`, `max_rounds`.
+  - `src/onmaru_ai/contracts/validation.py`: Preserved cross-language wire canonical hashing for `clarification` core fields.
+  - `src/onmaru_ai/retrieval/probe.py`:
+    - Implemented `compute_normalized_entropy` and `CandidateProbe` analyzing candidate pools across region and category distributions.
+  - `src/onmaru_ai/query/clarify.py`:
+    - Implemented `ClarificationManager` with sufficiency evaluation (`evaluate_sufficiency`), question synthesis (`create_clarification`), and answer merging (`merge_answer`).
+    - Enforced criteria: vague queries ask search distance (`where`) first; single-region candidate clusters skip region questioning; generated options are backed by real candidates; max rounds (3) answers directly without infinite loops; option clicks merge without LLM parsing; skip keywords ("이대로 찾아줘") cleanly bypass.
+  - `src/onmaru_ai/query/planner.py`: Integrated `CandidateProbe` and `ClarificationManager` into `QueryPlanner`.
+  - `tests/query/test_clarify.py`: Added 11 automated unit tests verifying all acceptance criteria.
+- Verification:
+  - `uv run pytest` → 1238 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (234 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
+
 Current work (Issue #128: [Grounding] 근거 등급 A(카탈로그 사실) 도입과 등급별 주장 허용 정책):
 - Issue: [#128](https://github.com/YRootLab/onmaru-ai-engine/issues/128), branch `feature/128-grounding-tier-a` from `develop`.
 - Goal: Introduce Grounding Tier A (catalog facts) for places without reviewed editorial facts, preventing candidate drop-off while strictly restricting claim kinds per tier (Tier A: canonical values/facts only, rejecting subjective/vibe/historical claims).

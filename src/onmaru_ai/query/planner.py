@@ -11,9 +11,11 @@ from onmaru_ai.contracts import (
     compute_plan_hash,
     validate_plan,
 )
-from onmaru_ai.contracts.models import RetrievalMode, Route
+from onmaru_ai.contracts.models import Clarification, RetrievalMode, Route
 from onmaru_ai.contracts.vocabulary import CLARIFICATION_QUESTIONS, PlanReasonCode
 
+from ..retrieval.probe import CandidateProbe
+from .clarify import ClarificationManager
 from .dictionary import DICTIONARY_VERSION, EXACT_CONCEPTS, CatalogEntry
 from .interpretation import Interpretation, InterpretationError, interpret
 from .llm_parser import LLMQueryParser
@@ -41,9 +43,15 @@ class QueryPlanner:
         *,
         catalog: tuple[CatalogEntry, ...] = (),
         llm_parser: LLMQueryParser | None = None,
+        probe: CandidateProbe | None = None,
+        clarification_manager: ClarificationManager | None = None,
+        enable_clarification_loop: bool = False,
     ) -> None:
         self._catalog = catalog
         self._llm_parser = llm_parser or LLMQueryParser(catalog=catalog)
+        self._probe = probe or CandidateProbe(catalog=catalog)
+        self._clarification_mgr = clarification_manager or ClarificationManager()
+        self._enable_clarification_loop = enable_clarification_loop
 
     def plan(self, request: SafeQueryRequest) -> PlanProposal:
         if request.versions.question_dictionary_version != DICTIONARY_VERSION:
@@ -56,6 +64,48 @@ class QueryPlanner:
             frame = interpret(request, self._catalog)
         except InterpretationError as error:
             return self._clarify(request, error)
+
+        # Clarification loop for broad / underspecified queries
+        is_vague_query = (
+            llm_result.raw_slots.clarification_needed
+            or (
+                self._enable_clarification_loop
+                and not frame.targets
+                and not frame.filters.region_codes
+                and not frame.filters.category_codes
+                and not frame.positive
+            )
+        )
+        if is_vague_query and not frame.targets:
+            probe_result = self._probe.probe(
+                request,
+                where_terms=llm_result.raw_slots.where,
+                what_terms=llm_result.raw_slots.what,
+            )
+            is_specific = bool(
+                frame.targets
+                or (frame.filters.region_codes and frame.filters.category_codes)
+            )
+            sufficiency = self._clarification_mgr.evaluate_sufficiency(
+                llm_result.raw_slots,
+                probe_result,
+                round_number=1,
+                is_specific_query=is_specific,
+            )
+            if not sufficiency.is_sufficient and sufficiency.chosen_slot:
+                clarification = self._clarification_mgr.create_clarification(
+                    sufficiency.chosen_slot,
+                    llm_result.raw_slots,
+                    probe_result,
+                    query_text=request.safe_query,
+                    round_number=1,
+                )
+                return self._clarify(
+                    request,
+                    InterpretationError("AMBIGUOUS_TARGET"),
+                    clarification_model=clarification,
+                )
+
         mode = retrieval_mode(frame) if frame.has_body else "NONE"
         route: Route
         reason: PlanReasonCode
@@ -102,7 +152,13 @@ class QueryPlanner:
             "failureCode": None,
         })
 
-    def _clarify(self, request: SafeQueryRequest, error: InterpretationError) -> PlanProposal:
+    def _clarify(
+        self,
+        request: SafeQueryRequest,
+        error: InterpretationError,
+        *,
+        clarification_model: Clarification | None = None,
+    ) -> PlanProposal:
         reason_str = str(error.reason)
         failure_code = (
             FailureReasonCode.OUT_OF_SCOPE
@@ -119,6 +175,14 @@ class QueryPlanner:
                 prompt_version=self._llm_parser.config.prompt_version,
             ),
         )
+        clarification_payload = (
+            clarification_model.model_dump(mode="json", by_alias=True)
+            if clarification_model is not None
+            else {
+                "reason": error.reason,
+                "questionCode": CLARIFICATION_QUESTIONS[error.reason],
+            }
+        )
         return self._build(request, {
             "route": "CLARIFY_OR_SCOPE", "retrievalMode": "NONE", "reasonCodes": [error.reason],
             "questionFrame": {"operation": "EXPLAIN", "targetPlaceIds": [],
@@ -127,8 +191,7 @@ class QueryPlanner:
                                     "publicEntityIds": []},
             "requestedCanonicalFields": [], "proposedFilters": request.authority_bounds.filters,
             "semanticQuery": None,
-            "clarification": {"reason": error.reason,
-                              "questionCode": CLARIFICATION_QUESTIONS[error.reason]},
+            "clarification": clarification_payload,
             "stepSummary": summary,
             "failureCode": failure_code,
         })

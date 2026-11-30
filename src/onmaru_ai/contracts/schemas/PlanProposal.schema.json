@@ -81,6 +81,70 @@
         },
         "questionCode": {
           "$ref": "#/$defs/ClarificationQuestionCode"
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slot"
+        },
+        "preface": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preface"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question"
+        },
+        "options": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ClarificationOption"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "allowFreeText": {
+          "default": true,
+          "title": "Allowfreetext",
+          "type": "boolean"
+        },
+        "allowSkip": {
+          "default": true,
+          "title": "Allowskip",
+          "type": "boolean"
+        },
+        "round": {
+          "default": 1,
+          "title": "Round",
+          "type": "integer"
+        },
+        "maxRounds": {
+          "default": 3,
+          "title": "Maxrounds",
+          "type": "integer"
         }
       },
       "required": [
@@ -88,6 +152,25 @@
         "questionCode"
       ],
       "title": "Clarification",
+      "type": "object"
+    },
+    "ClarificationOption": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "ClarificationOption",
       "type": "object"
     },
     "ClarificationQuestionCode": {

@@ -242,6 +242,11 @@ class RetrievalExpression(ClosedModel):
         return self
 
 
+class ClarificationOption(ClosedModel):
+    id: str
+    label: str
+
+
 class Clarification(ClosedModel):
     model_config = ConfigDict(
         json_schema_extra={
@@ -258,6 +263,14 @@ class Clarification(ClosedModel):
         "AMBIGUOUS_TARGET", "CONFLICTING_CONDITIONS", "UNSUPPORTED_SCOPE", "SEMANTIC_LOSS"
     ]
     question_code: ClarificationQuestionCode
+    slot: str | None = None
+    preface: str | None = None
+    question: str | None = None
+    options: tuple[ClarificationOption, ...] = ()
+    allow_free_text: bool = True
+    allow_skip: bool = True
+    round: int = 1
+    max_rounds: int = 3
 
     @model_validator(mode="after")
     def matching_question_code(self) -> Self:
