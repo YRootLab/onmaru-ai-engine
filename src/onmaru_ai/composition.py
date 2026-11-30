@@ -33,6 +33,7 @@ from onmaru_ai.orchestration import OrchestrationEngine
 from onmaru_ai.progress import CallbackProgressSink
 from onmaru_ai.providers.gemini.models import GeminiFailureCode, GeminiProviderError
 from onmaru_ai.query import CatalogEntry, QueryPlanner
+from onmaru_ai.query.categories import DEFAULT_CATEGORY_ENTRIES
 from onmaru_ai.security.plan_validator import QueryGrant
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,7 @@ DEFAULT_CATALOG_ENTRIES: tuple[CatalogEntry, ...] = (
     CatalogEntry(code="kr-47", kind="REGION", display_label="경북", synonyms=("경상북도",)),
     CatalogEntry(code="kr-48", kind="REGION", display_label="경남", synonyms=("경상남도",)),
     CatalogEntry(code="kr-50", kind="REGION", display_label="제주", synonyms=("제주도",)),
+    *DEFAULT_CATEGORY_ENTRIES,
 )
 
 _SPRING_GRANT_REFERENCE = re.compile(r"qg_[A-Za-z0-9_-]{43}")

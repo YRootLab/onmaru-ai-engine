@@ -1,6 +1,23 @@
 """W7 deterministic query interpretation and plan proposals (no execution)."""
+from .categories import DEFAULT_CATEGORY_ENTRIES, resolve_category_code
 from .dictionary import DICTIONARY_VERSION, RULES_VERSION, CatalogEntry
+from .frame import FrameBuilder, build_query_frame, derive_hard_filters
+from .grounding import CatalogGrounder, GroundedMatch, GroundingResult
 from .normalization import normalize_query
 from .planner import QueryPlanner
 
-__all__ = ["CatalogEntry", "DICTIONARY_VERSION", "RULES_VERSION", "QueryPlanner", "normalize_query"]
+__all__ = [
+    "CatalogEntry",
+    "CatalogGrounder",
+    "DEFAULT_CATEGORY_ENTRIES",
+    "DICTIONARY_VERSION",
+    "FrameBuilder",
+    "GroundedMatch",
+    "GroundingResult",
+    "QueryPlanner",
+    "RULES_VERSION",
+    "build_query_frame",
+    "derive_hard_filters",
+    "normalize_query",
+    "resolve_category_code",
+]
