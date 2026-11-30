@@ -190,7 +190,11 @@ class E2ERunner(BaseRunner):
 
         generation_error: str | None = None
         proposal = None
+        proposal_payload = None
         try:
+            if constraint_violated:
+                generation_error = "CONSTRAINT_VIOLATION"
+                raise ValueError("Approved constraints conflict")
             if self._generation_input_loader is None:
                 generation_error = "RUNTIME_NOT_CONFIGURED"
                 raise ValueError("Generation input loader is not configured")
@@ -201,12 +205,17 @@ class E2ERunner(BaseRunner):
             if generated.fallback is not None:
                 generation_error = generated.fallback.value
                 raise ValueError(generated.fallback.value)
-            proposal = generated.proposal
-            if not proposal.places:
+            candidate_proposal = generated.proposal
+            if not candidate_proposal.places:
                 raise ValueError("Generation produced no grounded places")
+            proposal_payload = candidate_proposal.model_dump(mode="json", by_alias=True)
+            proposal = candidate_proposal
         except Exception as error:
+            proposal = None
+            proposal_payload = None
             generation_error = generation_error or type(error).__name__
-        passed = case.is_answerable and not constraint_violated and proposal is not None
+        grounded = proposal is not None and generation_error is None and not constraint_violated
+        passed = case.is_answerable and grounded
         outcome = "ANSWERED" if passed else "ERROR"
 
         observed: dict[str, Any] = {
@@ -214,9 +223,9 @@ class E2ERunner(BaseRunner):
             "retrievalMode": plan.retrieval_mode,
             "latencyMs": round((time.perf_counter() - start_time) * 1000, 2),
             "constraintViolated": constraint_violated,
-            "grounded": proposal is not None,
+            "grounded": grounded,
             "generationError": generation_error,
-            "proposal": proposal.model_dump(mode="json", by_alias=True) if proposal else None,
+            "proposal": proposal_payload,
         }
 
         return CaseExecutionResult(

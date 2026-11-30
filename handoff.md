@@ -954,6 +954,9 @@ Continuation checkpoint (2026-11-24, production execution):
 - #155 latest-base final verification including timeout and URL regressions: full pytest 1329 passed, 53 skipped; Ruff, mypy 250 source files and shell eval tests passed. Existing reviewer found no blocking P1/P2; mandatory latest-head CI must pass before normal merge.
 # #152: E2ERunner production generation runtime
 
+- #157 P1 review follow-up: empty generated proposal/post-generation validation exceptions and conflicting approved constraints reproduced as three failing regressions before fix. Success proposal is now assigned only after nonempty-place checks and serialization; all exceptions clear success state, and constraint violations block before loader/provider dispatch.
+- Updated verification: integration23/full1338 passed, 53 skipped; full mypy250/Ruff/shell eval checks passed. Latest origin/develop remains6c1c62c; external final review and latest-head CI required before merge.
+
 - Branch `feature/152-e2e-generation-runtime`, base develop `6c1c62c`; no open overlapping PR/assignee at start.
 - Plan: `docs/superpowers/plans/2026-11-30-e2e-generation-runtime.md`.
 - E2ERunner uses a trusted input loader bound to its actual approved plan and production GeminiAdapter/EvidenceGenerator over cassette transport. Grounding is derived from the validated generated proposal, not preset success.
