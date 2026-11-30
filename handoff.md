@@ -965,3 +965,12 @@ Continuation checkpoint (2026-11-24, production execution):
 - A2 aggregate mismatch reproduced and separated into https://github.com/YRootLab/onmaru-ai-engine/issues/156: AQR0/130 FRR128/130 versus109 retrieval routes;107 slot mismatches are ERROR and mixed into FRR. No metric definition/threshold change here.
 - Remaining #152: DB snapshot production-schema alignment/retrieval, multi-turn integration, CLI loader configuration, and live nightly recording/metric evidence. Secret absence unchanged; no live provider call or deployment.
 
+# #156: 기존 관문 보존과 단계별 관측 분리
+
+- 이슈: https://github.com/YRootLab/onmaru-ai-engine/issues/156; 브랜치 `fix/156-evaluation-outcome-semantics`, 기준 develop `0c23ed8`. 착수 시 중복 PR/담당 없음 확인.
+- coordinator 승인에 따라 기존 AQR/FRR 관문은 보존하고 버전이 명시된 비관문 관측을 추가. 정의와 분모: `packages/onmaru-eval/METRICS.md`.
+- qu/plan 기대값 비교 실패는 EXPECTATION_MISMATCH로 구분하되 legacy FRR에는 기존 ERROR와 동일하게 포함. 임계값/baseline/expected/corpus 변경 없음.
+- 동일 A2 실측 전 `/tmp/156-before.json`, 후 `/tmp/156-after.json`: AQR0/130 FRR128/130 유지. 명시적 거절21/130, 실행 오류0/180, 기대값 정확도0/107, 검색계획 진입109/130, grounding 미측정. 질문 원문 공개 복사 없음.
+- 교차사례 및 동일 코퍼스 회귀 추가. #152 DB/dialog/CLI/live 작업은 범위 밖이며 OPEN 유지.
+- 리뷰 보완: A2 실패 수치 고정을 제거하고 같은 결과의 EXPECTATION_MISMATCH를 ERROR로 바꾼 호환 view와 legacy AQR/FRR 전체 값을 동적으로 비교. 검색계획 진입률 failedCaseIds에는 미진입 사례만 포함하도록 수정하고 합성 사례에서 검증.
+

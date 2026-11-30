@@ -24,6 +24,11 @@ def generate_markdown_report(report: EvalReport) -> str:
     # Flexibility Metrics Table
     lines.append("## Flexibility Metrics")
     lines.append("")
+    lines.append(
+        "Legacy gates: AQR requires expectation-pass plus ANSWERED; FRR mixes explicit "
+        "rejection, expectation mismatch and execution errors. Neither is a generation rate."
+    )
+    lines.append("")
     lines.append("| Metric | Value | Fraction | Failed Count | Failed Case IDs |")
     lines.append("| :--- | :--- | :--- | :--- | :--- |")
 
@@ -131,4 +136,23 @@ def generate_markdown_report(report: EvalReport) -> str:
             lines.append(f"| `{r_name}` | `{c_id}` | {err} |")
         lines.append("")
 
+    stages = report.metrics.stage_observations
+    if stages is not None:
+        lines.extend(["## Stage Observations (v1; not gates)", "",
+                      "| Measurement | Value | Numerator / measured sample |",
+                      "| :--- | :--- | :--- |"])
+        for name, metric in (
+            ("Explicit rejection / answerable cases", stages.explicit_rejection_rate),
+            ("Execution error / all cases", stages.execution_error_rate),
+            ("Expectation accuracy / checked cases", stages.expectation_accuracy),
+            ("Search plan entry / answerable cases with route", stages.search_plan_entry_rate),
+            ("Grounded answer / answerable cases with grounding observation",
+             stages.grounded_answer_rate),
+        ):
+            value = format_percent(metric.value) if metric is not None else "not measured"
+            fraction = f"{metric.numerator}/{metric.denominator}" if metric is not None else "—"
+            lines.append(f"| {name} | {value} | {fraction} |")
+        lines.extend([
+            "", "Search plan entry is a planning decision, not actual retrieval or an answer.",
+        ])
     return "\n".join(lines)

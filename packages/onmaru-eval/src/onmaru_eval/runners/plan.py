@@ -156,12 +156,13 @@ class QueryPlannerRunner:
                     f"got {observed_excludes}"
                 )
 
+        observed["expectationsChecked"] = True
         if errors:
             return CaseExecutionResult(
                 caseId=case.id,
                 passed=False,
                 isAnswerable=case.is_answerable,
-                outcome="ERROR",
+                outcome="EXPECTATION_MISMATCH",
                 observed=observed,
                 errorMessage="; ".join(errors),
             )
