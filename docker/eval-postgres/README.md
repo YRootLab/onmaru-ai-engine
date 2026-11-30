@@ -43,6 +43,12 @@ FAILED, NO_EVIDENCE는 실패합니다. 선택된 공개 원문/fact 조회도 s
 공개 합성 응답 한 건을 고정하며
 테스트는 PLAYBACK_ONLY로 실행합니다. 점수·답을 검색 결과에 대입하지 않습니다.
 
+공통 근거 조회의 `d.source_id=f.place_id`는 현재 production 검색 adapter가
+`source_id AS place_id`로 노출하는 공개 장소 식별자 별칭 계약에 맞춘 검사입니다.
+이 공개 식별자는 `documents.place_id`의 canonical UUID와 동일하지 않습니다.
+장소 철회는 document의 canonical UUID로, 출처 철회는 source type/id/revision으로
+각각 검사합니다.
+
 추가 13건은 정확한 공개 span을 production reviewed-fact importer로 검증한 뒤 실제
 planner→승인→DB 검색→근거→EvidenceGenerator/GeminiAdapter를 실행합니다. 전용
 `packages/onmaru-eval/fixtures/offline/database-cassette.json`은 고정 공개 합성 응답을
