@@ -544,5 +544,8 @@ Continuation checkpoint (2026-11-24, production execution):
 - PR suite now includes the existing public safety dataset; configured optional safety/policy metrics fail closed when absent or measured over zero cases. Thresholds remain unchanged.
 - Regression: CLI exits 1 for safety metric missing, denominator zero, or positive safety violations; PR includes 25 safety cases.
 - Verification: eval package 29 passed; Ruff passed; mypy 125 source files passed. CI-equivalent PR run with `evals/onmaru-eval-baseline-report.json` passed with 64 cases and safety 0/25.
-- Pending #122: retrieval/e2e/dialog runners, Postgres corpus snapshots, replay integration, nightly live recording evidence and PR CI. No merge or deployment authorized.
+- Pending #122: retrieval/e2e/dialog runners, Postgres corpus snapshots, replay integration, nightly live recording evidence and PR CI. Safety-only PR #150 merge is authorized after review and CI; deployment remains out of scope.
+- Reconciliation: coordinator confirmed #122 was completed separately by PR #140; stop duplicate implementation and preserve untracked local prototypes only. PR #150 remains limited to the safety gate follow-up.
+- PR #150 merge is currently blocked: latest develop integration CI run 46361928286 reports safety violations 20/25 and necessary clarification rate 0.5. Do not relax thresholds or merge before the runtime regression is fixed.
+- Review follow-up: typed added tests, validated absent/invalid route-gold fallback cannot pass without safety metrics; focused regression 13 passed, mypy including both changed tests passed (128 source files).
 
