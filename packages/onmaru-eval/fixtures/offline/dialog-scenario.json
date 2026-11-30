@@ -1,0 +1,19 @@
+{
+  "id": "public-observed-dialog",
+  "authorityBounds": {
+    "filters": {
+      "filterHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "publicOnly": true,
+      "placeIds": null,
+      "regionCodes": null,
+      "categoryCodes": ["HANOK"],
+      "pinnedPlaceIds": [],
+      "excludedPlaceIds": []
+    }
+  },
+  "turns": [
+    {"query": "한적한 장소 추천", "stage": "GENERATE"},
+    {"query": "다른 곳 추천", "stage": "GENERATE"},
+    {"query": "첫 번째 곳 설명", "stage": "PLAN_ONLY", "expected": {"operation": "EXPLAIN"}}
+  ]
+}

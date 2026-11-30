@@ -1018,3 +1018,10 @@ Continuation checkpoint (2026-11-24, production execution):
 - 승인된 분리 옵션 적용: 먼저 E2ERunner typed context 전달/run_turn/PLAN_ONLY 관측 경계와 실제 DB proposal→참조 맥락 회귀. DialogRunner 상태 builder/자동 다른곳추천/주제전환·루프상한 통합은 다음 부분.
 - Expected/assistant fixture를 runtime context로 대입하지 않으며 plan-only는 ANSWERED/grounded가 아님. Dialog AC 전체/live-nightly/전체corpus/secret/BE staging 미완료 유지, 운영접속/배포 금지.
 - 검증: full1373passed114skipped, strict68passed0skipped, CI범위ruff/mypy258files 및 whitespace 통과. 신규10회귀에 HTTP금지·실참조/모호·권한제한/기대답변조 포함. 한국어 '두 번째' 전체planner clarification 차이는 improvements needs-triage에 기록, 정책 수정 없음.
+
+## #152 실제 validated 대화 state/runtime
+- Issue https://github.com/YRootLab/onmaru-ai-engine/issues/152 OPEN, base29c515c, branch feature/152-validated-dialog-state. AI 열린PR 없음/담당없음, BE893 OPEN/담당없음, BE 열린PR903 재확인.
+- 승인된 후속계획1~7 적용. 별도 opt-in runtime에서 실제 proposal/planner 관측만 context로 승격하고 expected mismatch는 판정에만 사용. Topic shift는 active 맥락 폐기/audit 유지, snapshot 버전 변경은 active 폐기 후 failclosed.
+- 기존 CLI/legacy DialogRunner/BE/query policy 미수정. 라이브/운영DB/새credential 금지, #152/live/전체corpus/secret/BE staging 미완료 유지.
+- 검증: 일반1383passed128skipped, strict82passed0skipped(새 대화14), CI범위ruff/mypy260files 통과. Actual 추천→다른곳/비교·설명plan-only/주제전환/철회·버전·권한·span·무기록/network0 및 bound/expected비간섭/종료실패rollback 포함. 새 CLI 설정 연결은 미완료이며 library report exit_code 제공.
+- 복수 지역 authority를 단일 where로 승격하면 후속 지역을 잘못 제한하는 실제 DB red 확인 후, 단일 지역 filter만 needState.where로 승격하도록 eval statebuilder에 한정해 수정/회귀 검증. Production query policy 미수정.

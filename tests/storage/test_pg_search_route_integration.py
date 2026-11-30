@@ -61,6 +61,190 @@ class SearchCase:
     store: PostgresCorpusStore
 
 
+@pytest.mark.parametrize("fault", [
+    "normal", "topic", "missing", "span", "revoke", "version", "authority", "unsupported",
+    "topic-missing", "expectation", "excluded", "topic-authority",
+    "compare",
+    "broad-regions",
+])
+def test_validated_dialog_runtime(
+    search_case: SearchCase, dsn: str, fault: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from collections.abc import Iterator
+    from contextlib import contextmanager
+    from dataclasses import replace
+    from unittest.mock import Mock
+
+    import httpx
+    from onmaru_eval.database import SnapshotGenerationLoader
+    from onmaru_eval.dialog_runtime import DialogScenario, RuntimeDialogRunner
+    from onmaru_eval.llm.recorder import LLMRecorder
+    from onmaru_eval.llm.transport import CassetteGeminiTransport
+    from onmaru_eval.models import EvaluationCase
+    from onmaru_eval.routed_database import RoutedSnapshotGenerationLoader
+    from onmaru_eval.runners.e2e import E2ERunner
+    from psycopg.rows import dict_row
+
+    from onmaru_ai.corpus.reviewed_facts import (
+        ReviewedFactImport,
+        validate_and_import_reviewed_facts,
+    )
+    from onmaru_ai.corpus.revocation import RevocationEvent, RevocationLedger
+    from onmaru_ai.generation import GenerationInput
+    from onmaru_ai.query.dictionary import CatalogEntry
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        pytest.fail("Dialog replay must not dispatch HTTP")
+
+    monkeypatch.setattr(httpx.Client, "send", forbidden)
+    monkeypatch.setattr(httpx.AsyncClient, "send", forbidden)
+    revision, documents, chunks, embeddings = _bundle()
+    with psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as db:
+        db.execute((ROOT / "migrations/ai/003_reviewed_facts.sql").read_text())
+        for i, (doc, chunk) in enumerate(zip(documents[:2], chunks[:2], strict=True), 1):
+            fact = ReviewedFactImport.model_validate({
+                "revisionId": revision.revision_id, "factId": f"db-fact-{i}",
+                "chunkId": str(chunk.chunk_id), "placeId": doc.source_id,
+                "startOffset": chunk.start_offset, "endOffset": chunk.end_offset,
+                "factText": chunk.chunk_text, "kind": "FACT", "supportType": "HISTORICAL_FACT",
+                "timeScope": "TIMELESS", "relation": None, "reviewStatus": "APPROVED",
+                "approvedBy": "public-synthetic-reviewer", "approvedAt": "2026-11-20T00:00:00Z",
+            })
+            assert validate_and_import_reviewed_facts(db, (fact,), apply=True) == 1
+    catalog = tuple(CatalogEntry(
+        code=d.source_id, kind="PLACE", display_label=d.title,
+        region_code=d.region_code, category_code=d.category_code,
+    ) for d in documents) + (
+        CatalogEntry(code="KR-11", kind="REGION", display_label="서울"),
+        CatalogEntry(code="KR-45", kind="REGION", display_label="전주"),
+    )
+    root = ROOT / "packages/onmaru-eval/fixtures/offline"
+    payload = json.loads((root / "dialog-scenario.json").read_text())
+    if fault in {"topic", "topic-missing", "topic-authority"}:
+        payload["turns"][0]["query"] = "서울 북촌 한옥마을 추천"
+        payload["turns"][1]["query"] = "전주 한옥마을 추천"
+    if fault == "unsupported":
+        payload["turns"] = [payload["turns"][0], {
+            "query": "전주 한옥마을 설명", "stage": "GENERATE",
+        }]
+    if fault == "authority":
+        payload["authorityBounds"]["filters"]["placeIds"] = [documents[0].source_id]
+    if fault in {"excluded", "topic-authority"}:
+        payload["authorityBounds"]["filters"]["excludedPlaceIds"] = [documents[1].source_id]
+    if fault == "expectation":
+        payload["turns"][0]["expected"] = {"targets": ["fixture-only-answer"]}
+    if fault == "compare":
+        payload["authorityBounds"]["filters"]["placeIds"] = [d.source_id for d in documents[:2]]
+        payload["turns"] = [payload["turns"][0], {
+            "query": "첫 번째랑 두 번째 비교", "stage": "PLAN_ONLY",
+            "expected": {"operation": "COMPARE"},
+        }]
+    if fault == "broad-regions":
+        payload["authorityBounds"]["filters"]["regionCodes"] = ["KR-11", "KR-45"]
+        payload["turns"][1]["query"] = "전주 한옥마을 추천"
+    count = 0
+    load_turns: list[int] = []
+    live = Mock()
+
+    @contextmanager
+    def factory() -> Iterator[E2ERunner]:
+        nonlocal count
+        count += 1
+        with search_case.store.snapshot() as snapshot:
+            lexical = SnapshotGenerationLoader(snapshot)
+            routed = RoutedSnapshotGenerationLoader(snapshot, HybridRetrievalCoordinator(
+                lexical_searcher=LexicalSearchAdapter(PostgresLexicalChunkRepository()),
+                dense_searcher=_vector_searcher(),
+            ))
+
+            def load(case: EvaluationCase, plan: ApprovedQueryPlan) -> GenerationInput:
+                load_turns.append(count)
+                return (lexical if plan.approved_retrieval_mode == "LEXICAL_ONLY" else routed)(
+                    case, plan,
+                )
+
+            cassette = root / "dialog-cassette.json"
+            if fault in {"missing", "topic-missing"} and count == 2:
+                cassette = tmp_path / "missing.json"
+            yield E2ERunner(
+                catalog=catalog, request_versions=snapshot.versions, generation_input_loader=load,
+                transport=CassetteGeminiTransport(LLMRecorder(cassette), live=live),
+            )
+        if count == 1:
+            if fault == "span":
+                with psycopg.connect(dsn, autocommit=True) as db:
+                    db.execute("UPDATE ai.reviewed_facts SET start_offset=1")
+            if fault == "revoke":
+                now = datetime.now(UTC)
+                RevocationLedger(dsn).apply((RevocationEvent.source_revision(
+                    1, "TOUR_API", documents[1].source_id, documents[1].source_revision,
+                    "PRIVATE", now,
+                ),), heartbeat_sequence=1, heartbeat_at=now)
+            if fault == "version":
+                next_revision = replace(revision, revision_id="next-dialog-revision")
+                assert search_case.store.stage(next_revision, documents, chunks, embeddings)
+                search_case.store.activate(
+                    next_revision.revision_id, manifest_hash=next_revision.manifest_hash,
+                    expected_active=revision.revision_id, expected_revocation_sequence=0,
+                )
+
+    report = RuntimeDialogRunner(factory, catalog=catalog).run(
+        DialogScenario.model_validate(payload),
+    )
+    succeeds = fault in {"normal", "topic", "compare", "broad-regions"}
+    assert report.passed == succeeds, report.model_dump()
+    assert not report.turns[0].context_before.last_results
+    assert report.turns[0].context_after.last_results[0].place_id == documents[0].source_id
+    if fault in {"normal", "topic"}:
+        assert report.generation_turns == report.grounded_generation_turns == 2
+        assert report.plan_only_turns == 1
+        assert report.context.last_results[0].place_id == documents[1].source_id
+        targets = report.turns[2].observed["questionFrame"]["targetPlaceIds"]
+        assert targets == [documents[1].source_id]
+    if fault == "normal":
+        excluded = report.turns[1].observed["proposedFilters"]["excludedPlaceIds"]
+        assert documents[0].source_id in excluded
+    if fault == "topic":
+        assert report.turns[1].observed["contextReset"] == "TOPIC_SHIFT"
+        assert not report.turns[1].context_before.last_results
+        assert report.context.shown_place_ids == (documents[1].source_id,)
+    if fault in {"version", "revoke"}:
+        assert report.error == "CONTEXT_VERSION_CHANGED"
+        assert not report.context.last_results and report.grounded_generation_turns == 1
+        from onmaru_ai.query.interpretation import InterpretationError
+        from onmaru_ai.query.references import ReferenceResolver
+        with pytest.raises(InterpretationError):
+            ReferenceResolver(catalog=catalog).resolve("첫 번째 곳 설명", report.context)
+    if fault == "unsupported":
+        assert report.turns[-1].observed["generationError"] == "UNSUPPORTED_OPERATION"
+        unsupported_targets = report.turns[-1].observed["questionFrame"]["targetPlaceIds"]
+        assert unsupported_targets == [documents[1].source_id]
+        assert load_turns == [1]
+    if fault in {"topic-missing", "topic-authority"}:
+        assert report.turns[1].observed["contextReset"] == "TOPIC_SHIFT"
+        assert not report.context.last_results and not report.context.shown_place_ids
+    if fault == "expectation":
+        assert report.error == "EXPECTATION_MISMATCH"
+        assert report.grounded_generation_turns == 2 and report.plan_only_turns == 1
+        assert report.context.last_results[0].place_id == documents[1].source_id
+    if fault in {"missing", "span", "authority", "unsupported", "excluded"}:
+        assert report.context.last_results[0].place_id == documents[0].source_id
+    if fault in {"excluded", "topic-authority"}:
+        exclusions = report.turns[1].observed["proposedFilters"]["excludedPlaceIds"]
+        assert documents[1].source_id in exclusions
+    if fault == "compare":
+        ids = [p.place_id for p in report.turns[0].context_after.last_results]
+        assert len(ids) == 2
+        assert report.turns[1].observed["questionFrame"]["targetPlaceIds"] == ids
+        assert report.generation_turns == report.grounded_generation_turns == 1
+        assert report.plan_only_turns == 1
+    if fault == "broad-regions":
+        assert "where" not in report.turns[0].context_after.need_state
+        assert report.context.last_results[0].place_id == documents[1].source_id
+    assert report.exit_code == (0 if succeeds else 1)
+    live.generate.assert_not_called()
+
+
 @pytest.mark.parametrize("mode,query", [
     ("DENSE_ONLY", "한적한 장소 추천"), ("HYBRID", "북촌 한옥마을 전통 문화"),
 ])

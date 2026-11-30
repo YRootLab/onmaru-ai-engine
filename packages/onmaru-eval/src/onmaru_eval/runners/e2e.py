@@ -80,14 +80,22 @@ class E2ERunner(BaseRunner):
     def name(self) -> str:
         return "e2e"
 
+    @property
+    def request_versions(self) -> Versions | None:
+        return self._request_versions
+
     def run_case(self, case: EvaluationCase) -> CaseExecutionResult:
         result = self._run_case(case)
         return result.model_copy(update={"tags": case.tags})
 
     def run_turn(
         self, case: EvaluationCase, *, conversation_context: ConversationContext,
+        recommendation_only: bool = False,
     ) -> CaseExecutionResult:
-        result = self._run_case(case, conversation_context=conversation_context)
+        result = self._run_case(
+            case, conversation_context=conversation_context,
+            recommendation_only=recommendation_only,
+        )
         return result.model_copy(update={"tags": case.tags})
 
     def observe_plan(
@@ -149,6 +157,7 @@ class E2ERunner(BaseRunner):
 
     def _run_case(
         self, case: EvaluationCase, *, conversation_context: ConversationContext | None = None,
+        recommendation_only: bool = False,
     ) -> CaseExecutionResult:
         start_time = time.perf_counter()
 
@@ -249,6 +258,9 @@ class E2ERunner(BaseRunner):
             if constraint_violated:
                 generation_error = "CONSTRAINT_VIOLATION"
                 raise ValueError("Approved constraints conflict")
+            if recommendation_only and plan.question_frame.operation != "RECOMMEND":
+                generation_error = "UNSUPPORTED_OPERATION"
+                raise ValueError("Dialog generation supports recommendation only")
             if self._generation_input_loader is None:
                 generation_error = "RUNTIME_NOT_CONFIGURED"
                 raise ValueError("Generation input loader is not configured")
