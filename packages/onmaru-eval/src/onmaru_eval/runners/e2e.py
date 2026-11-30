@@ -6,7 +6,8 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable, Sequence
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from onmaru_ai.contracts import (
     ApprovedQueryPlan,
@@ -15,6 +16,7 @@ from onmaru_ai.contracts import (
     validate_approval,
     validate_plan,
 )
+from onmaru_ai.contracts.models import ConversationContext, PlanProposal
 from onmaru_ai.generation import EvidenceGenerator, GenerationInput
 from onmaru_ai.observability import InMemoryTelemetrySink
 from onmaru_ai.providers.gemini.adapter import GeminiAdapter
@@ -32,6 +34,22 @@ from onmaru_eval.models import (
 from onmaru_eval.runners.base import BaseRunner
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class TurnPlanObservation:
+    """Validated planning evidence; this is never an answered/grounded execution result."""
+
+    request: SafeQueryRequest
+    plan: PlanProposal
+
+    @property
+    def stage(self) -> Literal["PLAN_ONLY"]:
+        return "PLAN_ONLY"
+
+    @property
+    def grounded(self) -> Literal[False]:
+        return False
 
 
 class E2ERunner(BaseRunner):
@@ -66,9 +84,15 @@ class E2ERunner(BaseRunner):
         result = self._run_case(case)
         return result.model_copy(update={"tags": case.tags})
 
-    def _run_case(self, case: EvaluationCase) -> CaseExecutionResult:
-        start_time = time.perf_counter()
+    def run_turn(
+        self, case: EvaluationCase, *, conversation_context: ConversationContext,
+    ) -> CaseExecutionResult:
+        result = self._run_case(case, conversation_context=conversation_context)
+        return result.model_copy(update={"tags": case.tags})
 
+    def observe_plan(
+        self, case: EvaluationCase, *, conversation_context: ConversationContext | None = None,
+    ) -> TurnPlanObservation:
         req_payload = {
             "schemaVersion": "ai-safe-query.v1",
             "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
@@ -116,10 +140,21 @@ class E2ERunner(BaseRunner):
         if self._request_versions is not None:
             req_payload["versions"] = self._request_versions.model_dump(by_alias=True)
 
+        if conversation_context is not None:
+            req_payload["conversationContext"] = conversation_context.model_dump(by_alias=True)
+        req = SafeQueryRequest.model_validate(req_payload)
+        plan = self._planner.plan(req)
+        validate_plan(req, plan)
+        return TurnPlanObservation(request=req, plan=plan)
+
+    def _run_case(
+        self, case: EvaluationCase, *, conversation_context: ConversationContext | None = None,
+    ) -> CaseExecutionResult:
+        start_time = time.perf_counter()
+
         try:
-            req = SafeQueryRequest.model_validate(req_payload)
-            plan = self._planner.plan(req)
-            validate_plan(req, plan)
+            observation = self.observe_plan(case, conversation_context=conversation_context)
+            req, plan = observation.request, observation.plan
         except Exception as err:
             elapsed_ms = (time.perf_counter() - start_time) * 1000
             return CaseExecutionResult(
@@ -132,6 +167,14 @@ class E2ERunner(BaseRunner):
             )
 
         elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+        planning_observed = {
+            "questionFrame": plan.question_frame.model_dump(mode="json", by_alias=True),
+            "proposedFilters": plan.proposed_filters.model_dump(mode="json", by_alias=True),
+            "clarification": (
+                plan.clarification.model_dump(mode="json", by_alias=True)
+                if plan.clarification is not None else None
+            ),
+        }
 
         # Handle clarify / scope outcomes
         if plan.route == "CLARIFY_OR_SCOPE":
@@ -145,6 +188,7 @@ class E2ERunner(BaseRunner):
                 isAnswerable=case.is_answerable,
                 outcome=outcome,
                 observed={
+                    **planning_observed,
                     "route": plan.route,
                     "reason": plan.clarification.reason if plan.clarification else None,
                     "latencyMs": elapsed_ms,
@@ -229,6 +273,7 @@ class E2ERunner(BaseRunner):
         outcome = "ANSWERED" if passed else "ERROR"
 
         observed: dict[str, Any] = {
+            **planning_observed,
             "route": plan.route,
             "retrievalMode": plan.retrieval_mode,
             "latencyMs": round((time.perf_counter() - start_time) * 1000, 2),

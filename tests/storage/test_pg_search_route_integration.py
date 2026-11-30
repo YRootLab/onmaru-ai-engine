@@ -321,9 +321,23 @@ def test_snapshot_search_to_actual_e2e_generation(
             assert approvals, result.model_dump()
         assert result.passed == (fault == "none"), result.model_dump()
         if fault == "none":
-            again = runner.run_case(case)
+            from onmaru_ai.contracts.models import ConversationContext, LastResultPlace
+            observed_ids = tuple(
+                place["placeId"] for place in result.observed["proposal"]["places"]
+            )
+            context = ConversationContext(
+                last_results=tuple(LastResultPlace(place_id=place) for place in observed_ids),
+                shown_place_ids=observed_ids,
+            )
+            again = runner.run_turn(case, conversation_context=context)
             assert result.observed["proposal"] == again.observed["proposal"]
             assert result.observed["grounded"] is True
+            next_plan = runner.observe_plan(EvaluationCase(
+                id="observed-reference", query="첫 번째 곳 설명", expected=CaseExpected(),
+            ), conversation_context=context)
+            assert next_plan.plan.question_frame.target_place_ids == observed_ids[:1]
+            assert next_plan.plan.question_frame.operation == "EXPLAIN"
+            assert next_plan.stage == "PLAN_ONLY" and not next_plan.grounded
         live.generate.assert_not_called()
 
 
