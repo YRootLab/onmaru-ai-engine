@@ -1,6 +1,43 @@
 # Handoff
 
-Current work (Issue #132: [Retrieval] BM25 키워드·벡터 재작성 질의 분리와 선호 완화 재검색):
+Current work (Issue #133: [Orchestration] 계획 v2(steps[])와 닫힌 도구: resolve·search·similar·nearby·facts):
+- Issue: [#133](https://github.com/YRootLab/onmaru-ai-engine/issues/133), branch `feature/133-orchestration-plan-v2-steps` from `develop`.
+- Goal: Execute multi-clause complex queries via deterministic closed tool plan steps (max 4 steps), support intent templates (`SIMILAR_PLACES`, `ITINERARY`), provide seamless backward compatibility for v1 plans on the v2 engine path, enforce step count and candidate bounds, and gate behind feature flag.
+- Implemented:
+  - `src/onmaru_ai/contracts/models.py`:
+    - Defined `PlanToolName`: Literal of 5 closed tools (`resolve_place`, `search_places`, `similar_places`, `nearby`, `get_place_facts`).
+    - Defined `PlanStep` model with `step_id`, `tool`, `arguments`, `filter_hash`, `depends_on`, `max_candidates` (ge=1, le=50).
+    - Extended `PlanProposal` and `ApprovedQueryPlan` with optional `steps: tuple[PlanStep, ...] | None = None` and step count / dependency validation (`len(steps) <= 4`).
+    - Preserved 100% schema synchronization (`PlanProposal.schema.json`, `ApprovedQueryPlan.schema.json`).
+  - `src/onmaru_ai/contracts/validation.py`:
+    - Updated `validate_plan` and `validate_approval` to reject any plan exceeding 4 steps or candidate limits (> 50).
+  - `src/onmaru_ai/retrieval/tools/`:
+    - Implemented `ClosedToolRegistry` supporting:
+      1. `resolve_place`: Name/mention resolution against catalog.
+      2. `search_places`: Keyword/dense/hybrid candidate retrieval with category and region filtering.
+      3. `similar_places`: Semantic similarity to a reference place (excluding reference place itself).
+      4. `nearby`: PostGIS / haversine bounded proximity search with radius capping (`min(radius, 20.0)` km).
+      5. `get_place_facts`: Verified catalog metadata (Tier A) and raw description chunk spans (Tier B).
+    - Implemented step dependency resolution (`resolve_step_reference`, `resolve_step_arguments`) supporting `$step-1.place_id`, `$step-2.place_ids`, and list concatenation (`$step-1.place_ids + $step-2.place_ids`).
+  - `src/onmaru_ai/orchestration/templates.py`:
+    - Implemented `create_similar_places_template` and `create_itinerary_template`.
+    - Implemented `convert_v1_plan_to_v2_steps` mapping v1 plans into 1-step v2 plans.
+  - `src/onmaru_ai/orchestration/engine.py`:
+    - Added `enable_plan_v2` feature flag (gated by default, configurable via param or `ONMARU_ENABLE_PLAN_V2`).
+    - Implemented `execute_run_v2` multi-step orchestration pipeline executing steps, aggregating candidates and evidence, and enforcing limits.
+    - Supported v1 plans on the v2 path for full backward compatibility.
+  - `tests/orchestration/test_plan_v2_steps.py`:
+    - 12 automated unit and integration tests covering:
+      1. v1 plan seamless execution on v2 path.
+      2. SIMILAR_PLACES template execution (excluding reference place).
+      3. ITINERARY template execution (nearby places + course facts).
+      4. Composite dialog course evaluation (`eval-dialog-001`).
+      5. Rejection of plans with > 4 steps and steps with > 50 candidates.
+      6. Feature flag gating.
+- Verification:
+  - `uv run pytest` → 1271 passed, 53 skipped (100% pass).
+  - `uv run ruff check src tests scripts packages && uv run mypy` → clean (244 source files).
+  - `uv run onmaru-eval run --suite pr --baseline evals/baselines/develop-baseline-report.json` → Gate PASSED (12/12 rules).
 - Issue: [#132](https://github.com/YRootLab/onmaru-ai-engine/issues/132), branch `feature/132-retrieval-query-separation-relaxation` from `develop`.
 - Goal: Separate BM25 keyword query from dense rewritten query (with `query:` prefix), eliminate BM25-only route when preferences exist (forcing HYBRID), implement 1-turn preference relaxation on insufficient evidence while strictly preserving mandatory filters, and apply preference tag match score bonus during reranking.
 - Implemented:
