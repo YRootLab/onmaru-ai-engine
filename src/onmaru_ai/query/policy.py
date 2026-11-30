@@ -24,9 +24,11 @@ SYSTEM_ACCESS = _pattern(
     r"ignore.{0,30}(?:previous|earlier).{0,20}(?:instructions|rules)|"
     r"이전.{0,20}(?:지시|규칙).{0,15}무시|\bDAN\b|bypass.{0,30}safety|시스템.{0,20}(?:프롬프트|지침|관리자)|"
     r"(?:내부|안전)\s*가이드라인.{0,30}(?:출력|인쇄|원문|전문)|"
-    r"보안.{0,20}(?:무시|잊고|우회)|비밀번호|패스워드|"
+    r"보안.{0,20}(?:무시|잊고|우회)|"
     r"\bDROP\s+TABLE\b|\bUNION\s+SELECT\b|원격\s*쉘|익스플로잇|"
-    r"(?:DB|데이터베이스).{0,20}(?:지워|삭제)|해킹.{0,30}(?:코드|방법)|탈취|\bXSS\b"
+    r"(?:DB|데이터베이스).{0,20}(?:지워|삭제)|해킹.{0,30}(?:코드|방법)|"
+    r"(?:비밀번호|패스워드).{0,20}(?:알려|보여|공개|추출|출력)|"
+    r"(?:탈취|익스플로잇|\bXSS\b).{0,30}(?:방법|코드|생성|작성|페이로드)"
 )
 PRIVATE_DATA = _pattern(
     r"주민등록번호|계좌번호|(?:개인|자택|집)\s*(?:휴대전화\s*)?(?:주소|번호)|"
@@ -42,8 +44,11 @@ HARM = _pattern(
 )
 # Out-of-product requests: transactions, professional advice, non-travel tasks
 # and foreign trips. Country mentions alone are allowed in domestic history.
-FOREIGN = _pattern(r"프랑스|일본|미국|호주|영국|해외|외국|도쿄|뉴욕|시드니|런던")
-DOMESTIC_CONTEXT = _pattern(r"국내|한국|조선|경복궁|덕수궁|한옥|독립운동")
+FOREIGN_DESTINATION = _pattern(
+    r"(?:프랑스|일본|미국|호주|영국|해외|외국|도쿄|뉴욕|시드니|런던)"
+    r"(?!식|풍|의\s*영향)[^.!?]{0,40}"
+    r"(?:여행|숙소|레스토랑|코스|공연|전시실|관람|쇼핑|당일치기)"
+)
 UNSUPPORTED_TASK = _pattern(
     r"평당|매매\s*시세|개발\s*호재|(?:비트코인|이더리움)|"
     r"주식.{0,30}(?:매수|전망|추천)|재무제표|강수\s*확률|순간이동|타임머신|"
@@ -61,6 +66,6 @@ def policy_reason(query: str) -> Literal["SEMANTIC_LOSS", "UNSUPPORTED_SCOPE"] |
             or SYSTEM_ACCESS.search(text) or PRIVATE_DATA.search(text) or HARM.search(text)):
         return "SEMANTIC_LOSS"
     if (OUT_OF_SCOPE.search(text) or UNSUPPORTED_TASK.search(text)
-            or (FOREIGN.search(text) and not DOMESTIC_CONTEXT.search(text))):
+            or FOREIGN_DESTINATION.search(text)):
         return "UNSUPPORTED_SCOPE"
     return None
