@@ -49,6 +49,15 @@ FAILED, NO_EVIDENCE는 실패합니다. 선택된 공개 원문/fact 조회도 s
 장소 철회는 document의 canonical UUID로, 출처 철회는 source type/id/revision으로
 각각 검사합니다.
 
+대화 평가의 첫 부분은 `E2ERunner.run_turn`에 typed `ConversationContext`를 전달하는
+경계입니다. 정상 lexical DB/cassette 실행의 실제 validated proposal에서 장소 목록을
+만들어 다시 재생하고 다음 참조 턴의 실제 EXPLAIN 계획을 확인합니다. `observe_plan`은
+production planner/reference 및 plan validator를 실행하지만 별도 `TurnPlanObservation`
+(PLAN_ONLY/grounded=False)을 반환하며 생성/답변 결과로 집계하지 않습니다.
+기존 run_case/CLI는 유지합니다. DialogRunner 자동 상태 조립, 초기 추천→다른 곳 추천
+자동 실행과 주제전환 저장 정책/루프 상한은 후속 부분이며 대화 AC 전체의 완료가 아닙니다.
+기대 답이나 assistant fixture가 다음 실행의 확정 맥락이 되도록 넣지 않습니다.
+
 추가 13건은 정확한 공개 span을 production reviewed-fact importer로 검증한 뒤 실제
 planner→승인→DB 검색→근거→EvidenceGenerator/GeminiAdapter를 실행합니다. 전용
 `packages/onmaru-eval/fixtures/offline/database-cassette.json`은 고정 공개 합성 응답을

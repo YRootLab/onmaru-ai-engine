@@ -1011,3 +1011,10 @@ Continuation checkpoint (2026-11-24, production execution):
 - #152 OPEN; dialog/live-nightly/전체corpus/secret 미완료. 외부DSN/model/secret/live fallback 및 운영접속/배포 없음.
 - 고정 공개 384차원 벡터는 실제 SQL/라우팅/원문 grounding 연결 증거이며 모델품질/운영 E5 profile 동일성 증거가 아님. 외부 embedding/LLM/새 credential/운영DB 접근 금지.
 - AC/파일/오류 상태 처리 계획을 coordinator에 먼저 보고 후 구현. dialog/live-nightly/전체corpus/secret AC 미완료 및 #152 OPEN 유지, 외부리뷰 전 merge 금지.
+
+## #152 대화 맥락 전달 seam (첫 부분 PR 진행)
+- Issue https://github.com/YRootLab/onmaru-ai-engine/issues/152 OPEN, 기준 develop7b024d7, feature/152-observed-dialog-runtime. AI 외부 열린 PR/담당 없음 확인.
+- BE904 merge46181c04/#892 CLOSED, BE894/896 OPEN 직접 확인. BE893는 별도 담당, BE 열린 PR903(cache CI) 확인. BE/query policy 수정 없음.
+- 승인된 분리 옵션 적용: 먼저 E2ERunner typed context 전달/run_turn/PLAN_ONLY 관측 경계와 실제 DB proposal→참조 맥락 회귀. DialogRunner 상태 builder/자동 다른곳추천/주제전환·루프상한 통합은 다음 부분.
+- Expected/assistant fixture를 runtime context로 대입하지 않으며 plan-only는 ANSWERED/grounded가 아님. Dialog AC 전체/live-nightly/전체corpus/secret/BE staging 미완료 유지, 운영접속/배포 금지.
+- 검증: full1373passed114skipped, strict68passed0skipped, CI범위ruff/mypy258files 및 whitespace 통과. 신규10회귀에 HTTP금지·실참조/모호·권한제한/기대답변조 포함. 한국어 '두 번째' 전체planner clarification 차이는 improvements needs-triage에 기록, 정책 수정 없음.
