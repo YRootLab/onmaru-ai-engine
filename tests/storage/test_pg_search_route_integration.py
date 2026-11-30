@@ -7,6 +7,7 @@ drops and recreates its ``ai`` schema. Synthetic rows exercise SQL behavior, not
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -153,6 +154,8 @@ def search_case(
         "SELECT extversion FROM pg_extension WHERE extname='pg_search'"
     ).fetchone()
     if extension is None or extension[0] != "0.27.0":
+        if os.environ.get("ONMARU_REQUIRE_PG_SEARCH") == "1":
+            pytest.fail("Required integration lane must provide pg_search 0.27.0")
         pytest.skip("requires the PostgreSQL 17 + pgvector + pg_search 0.27.0 image")
     migration = ROOT / "migrations" / "ai" / "004_pg_search_bm25.sql"
     db.execute(migration.read_text(encoding="utf-8"))
@@ -225,6 +228,91 @@ def test_pg_search_lexical_korean_filters_and_topk_order(search_case: SearchCase
     scores = [item.score for item in candidates.candidates]
     assert scores == sorted(scores, reverse=True)
     assert len(candidates.candidates) <= 20
+
+
+def test_lexical_allowlist_and_exclusion_are_applied_in_database(search_case: SearchCase) -> None:
+    adapter = LexicalSearchAdapter(PostgresLexicalChunkRepository())
+    with search_case.store.snapshot() as snapshot:
+        allowed = adapter.search(
+            _lexical_request(snapshot, placeIds=("p-tourapi-bukchon",)), snapshot,
+        )
+        assert {c.place_id for c in allowed.candidates} == {"p-tourapi-bukchon"}
+        excluded = adapter.search(_lexical_request(
+            snapshot, excludedPlaceIds=("p-tourapi-bukchon",)), snapshot)
+        assert all(c.place_id != "p-tourapi-bukchon" for c in excluded.candidates)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("corpus_revision", "other-revision"), ("config_hash", "sha256:" + "c" * 64),
+    ("question_dictionary_version", "other-dictionary"), ("source_revocation_sequence", 9),
+])
+def test_lexical_version_mismatch_is_not_searched(
+    search_case: SearchCase, field: str, value: object,
+) -> None:
+    from onmaru_ai.retrieval.lexical import LexicalIndexError
+
+    with search_case.store.snapshot() as snapshot:
+        request = _lexical_request(snapshot)
+        request = request.model_copy(update={
+            "versions": request.versions.model_copy(update={field: value}),
+        })
+        with pytest.raises(LexicalIndexError):
+            LexicalSearchAdapter(PostgresLexicalChunkRepository()).search(request, snapshot)
+
+
+@pytest.mark.parametrize("fault", ["stale", "sequence", "inactive", "missing-index"])
+def test_snapshot_and_index_fail_closed(
+    search_case: SearchCase, db: psycopg.Connection[tuple[object, ...]], fault: str,
+) -> None:
+    from onmaru_ai.retrieval.lexical import LexicalIndexError
+    from onmaru_ai.storage.postgres import CorpusStorageError
+
+    if fault == "stale":
+        db.execute("UPDATE ai.revocation_state SET heartbeat_at='2000-01-01T00:00:00Z'")
+    elif fault == "sequence":
+        db.execute("UPDATE ai.revocation_state SET sequence=1")
+    elif fault == "inactive":
+        db.execute("UPDATE ai.corpus_revisions SET state='RETIRED'")
+    else:
+        db.execute("DROP INDEX ai.chunks_search_bm25_idx")
+    with (
+        pytest.raises((CorpusStorageError, LexicalIndexError)),
+        search_case.store.snapshot() as snapshot,
+    ):
+        LexicalSearchAdapter(PostgresLexicalChunkRepository()).search(
+            _lexical_request(snapshot), snapshot,
+        )
+
+
+def test_nonpublic_documents_cannot_enter_snapshot(
+    search_case: SearchCase, db: psycopg.Connection[tuple[object, ...]],
+) -> None:
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute("UPDATE ai.documents SET eligibility_status='PRIVATE'")
+
+
+@pytest.mark.parametrize("scope", ["place", "source"])
+def test_revoked_places_and_sources_are_not_retrieved(
+    search_case: SearchCase, dsn: str, scope: str,
+) -> None:
+    from onmaru_ai.corpus.revocation import RevocationEvent, RevocationLedger
+
+    # Fresh isolated fixture heartbeat is explicit; it is never auto-refreshed.
+    now = datetime.now(UTC)
+    event = (
+        RevocationEvent.place(1, UUID("10000000-0000-0000-0000-000000000001"), "PRIVATE", now)
+        if scope == "place" else
+        RevocationEvent.source_revision(
+            1, "TOUR_API", "p-tourapi-bukchon", "fixture-r1", "PRIVATE", now,
+        )
+    )
+    RevocationLedger(dsn).apply((event,), heartbeat_sequence=1, heartbeat_at=now)
+    with search_case.store.snapshot() as snapshot:
+        candidates = LexicalSearchAdapter(PostgresLexicalChunkRepository()).search(
+            _lexical_request(snapshot), snapshot,
+        )
+        assert snapshot.versions.source_revocation_sequence == 1
+        assert all(c.place_id != "p-tourapi-bukchon" for c in candidates.candidates)
 
 
 def test_pgvector_dense_route_filters_and_topk(search_case: SearchCase) -> None:

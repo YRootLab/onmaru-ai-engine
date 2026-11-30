@@ -43,6 +43,8 @@ jobs:
             --summary "$RUNNER_TEMP/onmaru-eval-report.md" \
             --baseline evals/onmaru-eval-baseline-report.json
           cat "$RUNNER_TEMP/onmaru-eval-report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify disposable production-schema retrieval snapshot
+        run: bash scripts/test/eval-postgres.sh
       - name: Evaluate held-out baseline
         run: |
           uv run python scripts/run-ai-evals \
