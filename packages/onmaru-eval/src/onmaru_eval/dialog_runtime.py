@@ -62,7 +62,6 @@ class DialogReport(EvalModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def generation_turns(self) -> int:
-        """Requested GENERATE stages, including failures before provider dispatch."""
         """Requested GENERATE-stage attempts, including failures before provider dispatch."""
         return sum(t.stage == "GENERATE" for t in self.turns)
 
