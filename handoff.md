@@ -925,3 +925,16 @@ Continuation checkpoint (2026-11-24, production execution):
 
 - Final review revision d16b6eb: 34 focused policy tests, full 1,312 passed / 53 skipped, Ruff and mypy (247 files) passed; both PR and A2 safety checks retain safety 0/25 and A2 unsupported 25/25. Coordinator re-reviewed d16b6eb with no remaining P1/P2 blockers. CI evidence is attached to PR #154 (initial verify 46362595746 passed; revised runtime verify 46362805875).
 - Coordinator relayed user authorization for ordinary protected merge of integrated #154 after final CI/cleanup, followed by superseding #150 and acceptance reconciliation of #151. #152 stays open. No operational deployment authorized. Runtime policy remains deterministic and bounded; unrecognized attack/domain variants can require future policy work.
+# #152: 독립 recorder 재생 계약 보강
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/152 (partial; do not auto-close).
+- Branch: `fix/152-recorder-replay-contract`, latest develop `679bb81`.
+- Rechecked issue assignees/comments and open PRs: no overlapping #152 work found; #150 remains separate.
+- Existing production recorder now raises on offline misses, forbids recording in playback mode, and isolates nested response/metadata ownership. Structured key fields remove demonstrated delimiter collisions. Existing delimiter-key recordings must be regenerated; no ambiguous legacy fallback is used. No checked-in cassettes were found.
+- Call-site audit: only tests invoke recorder methods; E2ERunner only constructs a recorder. Actual runtime search/evidence/generation and recorder integration remain pending under #152.
+- Verification: new regressions failed before implementation; focused tests 9 passed; full pytest 1274 passed, 53 skipped; Ruff, full mypy (245 files), and shell eval tests passed.
+- Live recording remains unverified: existing policy Gemini `gemini-2.5-flash`, secret `ONMARU_SECRET_GEMINI_API_KEY_CURRENT`; organization/repository secret metadata and environments were empty. No credential creation or value reads performed.
+- Prior #122 prototypes are preserved in stash `preserve duplicate #122 prototypes before #152`; #150 commits remain on their existing branches.
+
+
+- #151 latest-base reconciliation: merged PR #153 recorder changes from origin/develop; append-only handoff conflict resolved by preserving both issue sections. Runtime policy files did not conflict. Revalidate integrated source and head CI before merge.

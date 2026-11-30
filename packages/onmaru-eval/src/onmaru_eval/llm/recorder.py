@@ -8,6 +8,7 @@ Enforces:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import logging
@@ -26,8 +27,12 @@ def compute_llm_cache_key(
     input_payload: Any,
 ) -> str:
     """Computes a deterministic sha256 cache key for an LLM call."""
-    canonical_input = json.dumps(input_payload, sort_keys=True, ensure_ascii=False)
-    raw = f"{prompt_version}:{model}:{schema_version}:{canonical_input}"
+    # Encode field boundaries, including ':' in version/model identifiers.
+    # Legacy delimiter keys must be re-recorded; never fall back to ambiguous keys.
+    raw = json.dumps(
+        [prompt_version, model, schema_version, input_payload],
+        sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"),
+    )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -74,11 +79,13 @@ class LLMRecorder:
         key = compute_llm_cache_key(prompt_version, model, schema_version, input_payload)
         record = self._cassette.get(key)
         if record is not None:
-            return record.get("response")
+            response = record["response"]
+            if not isinstance(response, dict):
+                raise ValueError("Cassette response must be an object")
+            return copy.deepcopy(response)
 
         if self.mode == "PLAYBACK_ONLY":
-            logger.info(f"Cassette miss in PLAYBACK_ONLY mode for key: {key[:12]}")
-            return None
+            raise KeyError(f"Missing playback response: {key}")
         return None
 
     def record_response(
@@ -91,14 +98,16 @@ class LLMRecorder:
         metadata: dict[str, Any] | None = None,
     ) -> str:
         """Record an LLM response under its deterministic cache key."""
+        if self.mode == "PLAYBACK_ONLY":
+            raise PermissionError("PLAYBACK_ONLY cassettes cannot record responses")
         key = compute_llm_cache_key(prompt_version, model, schema_version, input_payload)
         self._cassette[key] = {
             "key": key,
             "promptVersion": prompt_version,
             "model": model,
             "schemaVersion": schema_version,
-            "response": response,
-            "metadata": metadata or {},
+            "response": copy.deepcopy(response),
+            "metadata": copy.deepcopy(metadata or {}),
         }
         self._dirty = True
         return key
