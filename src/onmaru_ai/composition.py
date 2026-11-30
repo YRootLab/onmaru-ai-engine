@@ -422,6 +422,8 @@ def create_production_plan_execute_service(
         proposal = orch_result.proposal
         evidence = orch_result.evidence
         result_reason = orch_result.result_reason
+        step_summary = orch_result.step_summary
+        failure_code = orch_result.failure_code
 
         return ExecutionResult.model_validate(
             {
@@ -432,6 +434,8 @@ def create_production_plan_execute_service(
                 "proposal": proposal,
                 "evidence": evidence,
                 "resultReason": result_reason,
+                "stepSummary": step_summary,
+                "failureCode": failure_code,
             }
         )
 

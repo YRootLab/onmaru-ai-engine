@@ -128,6 +128,23 @@
       "title": "ConceptCode",
       "type": "string"
     },
+    "FailureReasonCode": {
+      "description": "Standardized failure reason codes for plan/execute diagnostic summaries.",
+      "enum": [
+        "SAFETY_BLOCKED",
+        "OUT_OF_SCOPE",
+        "CLARIFY_NEEDED",
+        "QU_REJECTED",
+        "QU_FALLBACK",
+        "NO_CANDIDATES",
+        "EVIDENCE_DROPPED",
+        "GENERATION_SKIPPED",
+        "AI_TIMEOUT",
+        "PROVIDER_ERROR"
+      ],
+      "title": "FailureReasonCode",
+      "type": "string"
+    },
     "HardFilters": {
       "additionalProperties": false,
       "properties": {
@@ -373,6 +390,168 @@
         "maxPlaces"
       ],
       "title": "RetrievalLimits",
+      "type": "object"
+    },
+    "StepSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "interpretationStatus": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interpretationstatus"
+        },
+        "filledSlots": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Filledslots",
+          "type": "array"
+        },
+        "llmUsed": {
+          "default": false,
+          "title": "Llmused",
+          "type": "boolean"
+        },
+        "llmFallback": {
+          "default": false,
+          "title": "Llmfallback",
+          "type": "boolean"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "enum": [
+                "ASK",
+                "ANSWER"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision"
+        },
+        "decisionReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decisionreason"
+        },
+        "candidateCounts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Candidatecounts",
+          "type": "object"
+        },
+        "evidencePassedCount": {
+          "default": 0,
+          "title": "Evidencepassedcount",
+          "type": "integer"
+        },
+        "evidenceDroppedCounts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Evidencedroppedcounts",
+          "type": "object"
+        },
+        "generated": {
+          "default": false,
+          "title": "Generated",
+          "type": "boolean"
+        },
+        "generationSkipReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generationskipreason"
+        },
+        "latenciesMs": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Latenciesms",
+          "type": "object"
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StepSummaryVersions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "StepSummary",
+      "type": "object"
+    },
+    "StepSummaryVersions": {
+      "additionalProperties": false,
+      "properties": {
+        "imageTag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Imagetag"
+        },
+        "promptVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Promptversion"
+        },
+        "corpusRevision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corpusrevision"
+        }
+      },
+      "title": "StepSummaryVersions",
       "type": "object"
     },
     "Versions": {
@@ -675,6 +854,28 @@
       "pattern": "^sha256:[a-f0-9]{64}$",
       "title": "Planhash",
       "type": "string"
+    },
+    "stepSummary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StepSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "failureCode": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureReasonCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

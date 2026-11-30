@@ -15,6 +15,7 @@ from .vocabulary import (
     ClaimKind,
     ClarificationQuestionCode,
     ConceptCode,
+    FailureReasonCode,
     FailureStage,
     PlanReasonCode,
     StepKey,
@@ -65,7 +66,11 @@ RetrievalStatus = Literal["NOT_RUN", "COMPLETE", "DEGRADED", "NO_EVIDENCE", "FAI
 
 class ClosedModel(BaseModel):
     model_config = ConfigDict(
-        extra="forbid", frozen=True, alias_generator=to_camel, allow_inf_nan=False
+        extra="forbid",
+        frozen=True,
+        alias_generator=to_camel,
+        allow_inf_nan=False,
+        populate_by_name=True,
     )
 
     @field_validator("*")
@@ -250,6 +255,28 @@ def route_schema() -> JsonDict:
     }
 
 
+class StepSummaryVersions(ClosedModel):
+    image_tag: str | None = None
+    prompt_version: str | None = None
+    corpus_revision: str | None = None
+
+
+class StepSummary(ClosedModel):
+    interpretation_status: str | None = None
+    filled_slots: tuple[str, ...] = ()
+    llm_used: bool = False
+    llm_fallback: bool = False
+    decision: Literal["ASK", "ANSWER"] | None = None
+    decision_reason: str | None = None
+    candidate_counts: dict[str, int] = Field(default_factory=dict)
+    evidence_passed_count: int = 0
+    evidence_dropped_counts: dict[str, int] = Field(default_factory=dict)
+    generated: bool = False
+    generation_skip_reason: str | None = None
+    latencies_ms: dict[str, float] = Field(default_factory=dict)
+    versions: StepSummaryVersions | None = None
+
+
 class PlanProposal(ClosedModel):
     model_config = ConfigDict(json_schema_extra=route_schema())
     schema_version: Literal["ai-plan-proposal.v1"]
@@ -267,6 +294,8 @@ class PlanProposal(ClosedModel):
     limits: RetrievalLimits
     clarification: Clarification | None
     plan_hash: Digest
+    step_summary: StepSummary | None = None
+    failure_code: FailureReasonCode | None = None
 
     @model_validator(mode="after")
     def consistent_route(self) -> Self:
@@ -291,6 +320,13 @@ class PlanProposal(ClosedModel):
         ):
             raise ValueError("route, mode, fields, semantic query and clarification must agree")
         return self
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        d = super().model_dump(*args, **kwargs)
+        for key in ("stepSummary", "step_summary", "failureCode", "failure_code"):
+            if d.get(key) is None:
+                d.pop(key, None)
+        return d
 
 
 class ApprovedQueryPlan(ClosedModel):

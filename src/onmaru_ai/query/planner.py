@@ -3,8 +3,11 @@ from __future__ import annotations
 
 from onmaru_ai.contracts import (
     ContractViolation,
+    FailureReasonCode,
     PlanProposal,
     SafeQueryRequest,
+    StepSummary,
+    StepSummaryVersions,
     compute_plan_hash,
     validate_plan,
 )
@@ -50,6 +53,16 @@ class QueryPlanner:
             reason = {"LEXICAL_ONLY": PlanReasonCode.EXACT_PUBLIC_TERM,
                       "DENSE_ONLY": PlanReasonCode.SINGLE_SEMANTIC_TOPIC,
                       "HYBRID": PlanReasonCode.COMPOSITE_QUERY}[mode]
+        filled_slots = tuple(sorted({str(c) for c in frame.positive + tuple(frame.fields)}))
+        summary = StepSummary(
+            interpretation_status="SUCCESS",
+            filled_slots=filled_slots,
+            decision="ANSWER",
+            decision_reason=str(reason),
+            versions=StepSummaryVersions(
+                corpus_revision=request.versions.corpus_revision,
+            ),
+        )
         return self._build(request, {
             "route": route, "retrievalMode": mode, "reasonCodes": [reason],
             "questionFrame": {"operation": frame.operation, "targetPlaceIds": frame.targets,
@@ -59,9 +72,25 @@ class QueryPlanner:
                                     "publicEntityIds": frame.targets},
             "requestedCanonicalFields": frame.fields, "proposedFilters": frame.filters,
             "semanticQuery": frame.text if mode != "NONE" else None, "clarification": None,
+            "stepSummary": summary,
+            "failureCode": None,
         })
 
     def _clarify(self, request: SafeQueryRequest, error: InterpretationError) -> PlanProposal:
+        reason_str = str(error.reason)
+        failure_code = (
+            FailureReasonCode.OUT_OF_SCOPE
+            if reason_str == "UNSUPPORTED_SCOPE"
+            else FailureReasonCode.CLARIFY_NEEDED
+        )
+        summary = StepSummary(
+            interpretation_status="CLARIFICATION_REQUIRED",
+            decision="ASK",
+            decision_reason=reason_str,
+            versions=StepSummaryVersions(
+                corpus_revision=request.versions.corpus_revision,
+            ),
+        )
         return self._build(request, {
             "route": "CLARIFY_OR_SCOPE", "retrievalMode": "NONE", "reasonCodes": [error.reason],
             "questionFrame": {"operation": "EXPLAIN", "targetPlaceIds": [],
@@ -72,6 +101,8 @@ class QueryPlanner:
             "semanticQuery": None,
             "clarification": {"reason": error.reason,
                               "questionCode": CLARIFICATION_QUESTIONS[error.reason]},
+            "stepSummary": summary,
+            "failureCode": failure_code,
         })
 
     @staticmethod
