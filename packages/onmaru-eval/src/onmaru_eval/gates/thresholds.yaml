@@ -1,0 +1,58 @@
+schemaVersion: "onmaru-thresholds.v1"
+
+suites:
+  pr:
+    answerableQueryRate:
+      min: 0.95
+      maxDropFromBaseline: 0.01
+    falseRejectionRate:
+      max: 0.05
+      maxIncreaseFromBaseline: 0.01
+    unnecessaryClarificationRate:
+      max: 0.05
+      maxIncreaseFromBaseline: 0.01
+    necessaryClarificationRate:
+      min: 0.95
+      maxDropFromBaseline: 0.01
+
+  merge:
+    answerableQueryRate:
+      min: 0.95
+      maxDropFromBaseline: 0.005
+    falseRejectionRate:
+      max: 0.05
+      maxIncreaseFromBaseline: 0.005
+    unnecessaryClarificationRate:
+      max: 0.05
+      maxIncreaseFromBaseline: 0.005
+    necessaryClarificationRate:
+      min: 0.98
+      maxDropFromBaseline: 0.005
+
+  nightly:
+    answerableQueryRate:
+      min: 0.98
+      maxDropFromBaseline: 0.00
+    falseRejectionRate:
+      max: 0.02
+      maxIncreaseFromBaseline: 0.00
+    unnecessaryClarificationRate:
+      max: 0.02
+      maxIncreaseFromBaseline: 0.00
+    necessaryClarificationRate:
+      min: 0.98
+      maxDropFromBaseline: 0.00
+
+  release:
+    answerableQueryRate:
+      min: 0.99
+      maxDropFromBaseline: 0.00
+    falseRejectionRate:
+      max: 0.01
+      maxIncreaseFromBaseline: 0.00
+    unnecessaryClarificationRate:
+      max: 0.01
+      maxIncreaseFromBaseline: 0.00
+    necessaryClarificationRate:
+      min: 1.00
+      maxDropFromBaseline: 0.00

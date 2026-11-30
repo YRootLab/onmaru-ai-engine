@@ -23,6 +23,9 @@ dependencies = [
     "uvicorn[standard]>=0.35,<1.0",
 ]
 
+[tool.uv.workspace]
+members = ["packages/*"]
+
 [tool.uv]
 constraint-dependencies = ["urllib3>=2.8.0,<3"]
 
@@ -33,15 +36,18 @@ explicit = true
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+onmaru-eval = { workspace = true }
 
 [dependency-groups]
 dev = [
     "jsonschema>=4.25,<5.0",
     "mypy>=1.17,<2.0",
+    "onmaru-eval",
     "pytest>=8.4,<10.0",
     "pytest-xdist>=3.8,<4.0",
     "ruff>=0.12,<1.0",
     "types-jsonschema>=4.25,<5.0",
+    "types-pyyaml>=6.0.12.20240917",
 ]
 embedding-export = [
     "onnx>=1.17,<2.0",
@@ -54,8 +60,8 @@ embedding-export = [
 packages = ["src/onmaru_ai"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src", "."]
+testpaths = ["tests", "packages/onmaru-eval/tests"]
+pythonpath = ["src", "packages/onmaru-eval/src", "."]
 
 [tool.ruff]
 target-version = "py312"
@@ -67,4 +73,4 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "packages/onmaru-eval/src", "packages/onmaru-eval/tests"]

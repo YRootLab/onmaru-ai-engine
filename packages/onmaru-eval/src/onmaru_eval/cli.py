@@ -1,0 +1,163 @@
+"""CLI entrypoint for onmaru-eval."""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import subprocess
+import sys
+from pathlib import Path
+
+from onmaru_eval.compare import compare_reports
+from onmaru_eval.gates.evaluator import evaluate_gates, load_thresholds
+from onmaru_eval.metrics.flexibility import compute_flexibility_metrics
+from onmaru_eval.models import EvalReport
+from onmaru_eval.reporting.json_report import export_json_report, load_json_report
+from onmaru_eval.reporting.markdown_report import generate_markdown_report
+from onmaru_eval.runners.plan import QueryPlannerRunner
+from onmaru_eval.runners.qu import QueryUnderstandingRunner
+from onmaru_eval.suites import load_suite_cases
+
+
+def _get_git_commit() -> str | None:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL
+        )
+        return out.decode("utf-8").strip()
+    except Exception:
+        return None
+
+
+def run_command(args: argparse.Namespace) -> int:
+    cases = load_suite_cases(suite=args.suite, input_path=args.input)
+    qu_runner = QueryUnderstandingRunner()
+    plan_runner = QueryPlannerRunner()
+
+    qu_summary = qu_runner.run_suite(cases)
+    plan_summary = plan_runner.run_suite(cases)
+
+    # Compute overall flexibility metrics from plan runner results (primary path)
+    flexibility_metrics = compute_flexibility_metrics(plan_summary.results)
+
+    # Baseline comparison metrics if provided
+    baseline_metrics = None
+    if args.baseline:
+        base_report = load_json_report(args.baseline)
+        baseline_metrics = base_report.metrics
+
+    thresholds_config = load_thresholds(args.thresholds) if args.thresholds else None
+    gate_result = evaluate_gates(
+        suite=args.suite,
+        metrics=flexibility_metrics,
+        thresholds_config=thresholds_config,
+        baseline_metrics=baseline_metrics,
+    )
+
+    report = EvalReport(
+        schemaVersion="onmaru-eval.v1",
+        suite=args.suite,
+        timestamp=datetime.datetime.now(datetime.UTC).isoformat(),
+        commit=_get_git_commit(),
+        metrics=flexibility_metrics,
+        runners={
+            "qu": qu_summary,
+            "plan": plan_summary,
+        },
+        gate=gate_result,
+    )
+
+    if args.output:
+        export_json_report(report, args.output)
+
+    summary_md = generate_markdown_report(report)
+    if args.summary:
+        p = Path(args.summary)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(summary_md, encoding="utf-8")
+
+    print(summary_md)
+
+    if not gate_result.passed and not args.no_gate:
+        return 1
+
+    return 0
+
+
+def compare_command(args: argparse.Namespace) -> int:
+    cur_report = load_json_report(args.current)
+    base_report = load_json_report(args.baseline)
+    thresholds = load_thresholds(args.thresholds) if args.thresholds else None
+
+    result = compare_reports(cur_report, base_report, thresholds)
+
+    if args.output:
+        p = Path(args.output)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        import json
+
+        p.write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+    status_symbol = "✅" if result["passed"] else "❌"
+    print(f"{status_symbol} Baseline comparison: {'PASSED' if result['passed'] else 'FAILED'}")
+
+    diffs = result["metricsDiff"]
+    for name, item in diffs.items():
+        print(f"  - {name}: {item['baseline']} -> {item['current']} ({item['percentChange']})")
+
+    if not result["passed"]:
+        print(f"\nViolations ({len(result['violations'])}):")
+        for v in result["violations"]:
+            print(f"  * {v['metric']} ({v['rule']}): {v['message']}")
+        return 1
+
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="onmaru-eval",
+        description="OnMaru regression evaluation and flexibility metrics runner.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # run command
+    run_parser = subparsers.add_parser("run", help="Run evaluation suite.")
+    run_parser.add_argument(
+        "--suite",
+        choices=["pr", "merge", "nightly", "release"],
+        default="pr",
+        help="Evaluation suite to run (default: pr)",
+    )
+    run_parser.add_argument("--input", default=None, help="Optional custom input cases JSON file")
+    run_parser.add_argument("--output", default=None, help="Output JSON report path")
+    run_parser.add_argument("--summary", default=None, help="Output Markdown report path")
+    run_parser.add_argument(
+        "--baseline", default=None, help="Baseline JSON report path to compare against"
+    )
+    run_parser.add_argument("--thresholds", default=None, help="Custom thresholds YAML file")
+    run_parser.add_argument(
+        "--no-gate",
+        action="store_true",
+        help="Do not fail with exit code 1 if thresholds are violated",
+    )
+
+    # compare command
+    cmp_parser = subparsers.add_parser("compare", help="Compare two evaluation reports.")
+    cmp_parser.add_argument("--current", required=True, help="Current report JSON path")
+    cmp_parser.add_argument("--baseline", required=True, help="Baseline report JSON path")
+    cmp_parser.add_argument("--thresholds", default=None, help="Custom thresholds YAML file")
+    cmp_parser.add_argument("--output", default=None, help="Output diff comparison path")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "run":
+        return run_command(args)
+    elif args.command == "compare":
+        return compare_command(args)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
