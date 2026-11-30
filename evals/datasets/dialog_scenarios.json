@@ -1,0 +1,915 @@
+{
+  "schemaVersion": "eval-dataset.v1",
+  "datasetName": "dialog_scenarios",
+  "version": "1.0.0",
+  "description": "10 multi-turn exploration dialog scenarios testing conversational progression.",
+  "items": [],
+  "scenarios": [
+    {
+      "id": "eval-dialog-001",
+      "title": "서울 종로 한옥·다도 탐방 및 코스 정제",
+      "description": "Multi-turn journey planning: initial recommendation, exclusion, tea addition, final proposal.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "서울 종로 쪽으로 한옥이랑 고즈넉한 골목 걸을 수 있는 코스 추천해줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "HANOK",
+              "WALKABLE",
+              "QUIET"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126537",
+              "tier": "TIER_1"
+            },
+            {
+              "placeId": "p-tourapi-1245865",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "북촌한옥마을과 백인제가옥, 인사동 전통 골목을 연결하는 여정 코스를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "HANOK",
+              "WALKABLE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "북촌한옥마을은 좋은데 인사동 골목은 사람 너무 많아서 빼고 조용한 전통 찻집 하나 넣어줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "TRADITIONAL_TEA",
+              "QUIET"
+            ],
+            "ref": "북촌한옥마을",
+            "not": [
+              "인사동 골목"
+            ]
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "REFINE",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126537",
+              "tier": "TIER_1"
+            },
+            {
+              "placeId": "p-tourapi-130903",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "인사동 골목을 제외하고 삼청동 다도 체험 전통 찻집으로 교체한 맞춤 여정 보드를 확정합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "HANOK",
+              "TRADITIONAL_TEA",
+              "QUIET"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-002",
+      "title": "전주 가족 역사 여행 및 경기전 해설",
+      "description": "Family journey planning in Jeonju followed by deep explanation on King Taejo heritage.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "가족들과 전주에서 당일치기로 갈 만한 역사 코스 찾아줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-45",
+            "what": [
+              "HISTORY",
+              "FAMILY",
+              "DAY_TRIP"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126747",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "경기전, 전주향교, 오목대 언덕 산책로로 이어지는 가족 역사 코스를 추천합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-45",
+            "what": [
+              "HISTORY",
+              "FAMILY"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "경기전이 조선 역사에서 어떤 의미가 있는 곳인지 간단히 설명해줄래?",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-45",
+            "what": [
+              "HISTORICAL_SIGNIFICANCE",
+              "JOSEON_PERIOD"
+            ],
+            "ref": "경기전",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126747",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "경기전은 조선을 건국한 태조 이성계의 어진을 봉안하기 위해 1410년에 창건된 유서 깊은 사적입니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-45",
+            "what": [
+              "HISTORICAL_SIGNIFICANCE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-003",
+      "title": "부산 바다 산책과 전통 시장 먹거리 결합",
+      "description": "Coastal walk refined with traditional market evening schedule.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "부산에서 바다 보면서 걸을 수 있는 산책로 추천해줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-26",
+            "what": [
+              "WALKABLE",
+              "VISIT_POINT",
+              "NATURE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-125925",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "송도 구름산책로와 절영해안산책로 코스를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-26",
+            "what": [
+              "WALKABLE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "해안길 산책 후에 저녁 먹거리 즐길 전통 시장 골목도 추가해줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-26",
+            "what": [
+              "TRADITIONAL_MARKET",
+              "LIVELY"
+            ],
+            "ref": "해안길",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "REFINE",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-3421909",
+              "tier": "TIER_1"
+            },
+            {
+              "placeId": "p-tourapi-3452166",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "해안 산책 후 자갈치시장과 국제시장 먹거리 골목으로 이어지는 풀코스를 완성했습니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-26",
+            "what": [
+              "TRADITIONAL_MARKET",
+              "WALKABLE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-004",
+      "title": "경북 안동 서원 비교 및 사색 코스",
+      "description": "Comparison between Dosan Seowon and Byeongsan Seowon.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "경북 안동에서 유서 깊은 서원 둘러보고 싶어",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-47",
+            "what": [
+              "HISTORY",
+              "ARCHITECTURE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126375",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "도산서원과 병산서원, 하회마을을 잇는 유교 문화 답사 코스를 추천합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-47",
+            "what": [
+              "HISTORY"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "도산서원이랑 병산서원 중에 낙동강 전망 보며 사색하기에 어디가 더 좋아?",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-47",
+            "what": [
+              "QUIET",
+              "ARCHITECTURE"
+            ],
+            "ref": "도산서원, 병산서원",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "COMPARE",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126375",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "병산서원의 만대루는 낙동강 백사장과 절벽 풍광을 한눈에 담아 정적인 사색에 더 어울립니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-47",
+            "what": [
+              "ARCHITECTURE",
+              "QUIET"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "COMPARE",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-005",
+      "title": "강원 산사 및 무장애 숲길 탐방",
+      "description": "Temple forest path planning and wheelchair accessibility inquiry.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "강원도에서 조용하게 숲길 걷고 산사 관람할 수 있는 곳 알려줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-42",
+            "what": [
+              "QUIET",
+              "WALKABLE",
+              "NATURE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-125925",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "오대산 월정사 전나무숲길과 조용한 산사 트레킹 코스를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-42",
+            "what": [
+              "QUIET",
+              "WALKABLE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "전나무숲길에 휠체어나 유모차로 다닐 수 있는 평탄한 무장애 데크길이 있어?",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-42",
+            "what": [
+              "ACCESSIBILITY",
+              "WALKABLE"
+            ],
+            "ref": "월정사 전나무숲길",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-125925",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "월정사 전나무숲길은 전 구간이 흙길과 평탄한 데크로 조성되어 휠체어와 유모차 이동이 수월합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-42",
+            "what": [
+              "ACCESSIBILITY"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-006",
+      "title": "모호한 초기 질의와 지역 확인 질문 해소",
+      "description": "Underspecified query requiring regional clarification before recommendation.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "이번 주말에 가볼 만한 조용한 명소 3군데 추천해줘",
+          "answerable": true,
+          "requiredSlots": {
+            "what": [
+              "QUIET",
+              "DAY_TRIP"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": true,
+          "expectedOperation": "CLARIFY",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "어느 지역을 방문하실 예정인가요? 서울, 경기 또는 지방 특정 권역을 알려주시면 알맞게 안내해 드리겠습니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "what": [],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "CLARIFY",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "서울 종로 쪽으로 조용한 궁궐이나 정원 쪽 보고 싶어",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "QUIET",
+              "ARCHITECTURE",
+              "JOSEON_PERIOD"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126537",
+              "tier": "TIER_1"
+            },
+            {
+              "placeId": "p-tourapi-1245865",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "서울 종로의 창덕궁 후원과 고즈넉한 운현궁 산책 코스를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "QUIET",
+              "ARCHITECTURE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-007",
+      "title": "비 오는 날 실내 박물관으로 코스 전환",
+      "description": "Weather-based plan update replacing outdoor walk with indoor museum.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "수원 화성 행궁 야외 성곽길 둘러보는 역사 일정 부탁해",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-41",
+            "what": [
+              "HISTORY",
+              "WALKABLE",
+              "ARCHITECTURE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "화성행궁과 연무대 성곽길을 따라 걷는 야외 역사 코스를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-41",
+            "what": [
+              "HISTORY",
+              "WALKABLE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "내일 비가 많이 온다는데 성곽길은 빼고 비 피할 수 있는 실내 박물관으로 바꿔줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-41",
+            "what": [
+              "INDOOR",
+              "RAINY_DAY",
+              "HISTORY"
+            ],
+            "not": [
+              "성곽길"
+            ]
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "REFINE",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "야외 성곽길을 수원화성박물관 실내 특별 전시 관람으로 교체해 비 오는 날 맞춤 코스로 정제했습니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-41",
+            "what": [
+              "INDOOR",
+              "HISTORY"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-008",
+      "title": "서울 3.1 독립운동 역사 유적지 답사",
+      "description": "Independence movement inquiry and historic significance explanation.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "서울에서 3.1 독립운동 관련 유적지 답사하고 싶어",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "INDEPENDENCE_MOVEMENT",
+              "HISTORY",
+              "HISTORICAL_SIGNIFICANCE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126537",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "탑골공원과 서대문형무소역사관, 백범김구기념관을 잇는 독립운동 답사 코스를 추천합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "INDEPENDENCE_MOVEMENT"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "탑골공원이 3.1 운동사에서 갖는 상징성에 대해 설명해줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "HISTORICAL_SIGNIFICANCE",
+              "INDEPENDENCE_MOVEMENT"
+            ],
+            "ref": "탑골공원",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "1919년 3월 1일 학생과 시민들이 모여 기미독립선언서를 최초로 낭독하고 만세운동을 촉발한 역사적 현장입니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "HISTORICAL_SIGNIFICANCE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-009",
+      "title": "외국인 친구를 위한 전통 공예 및 다도 체험",
+      "description": "Cultural experience planning with traditional craft addition.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "외국인 친구와 함께 갈 만한 한국 전통 문화 체험 명소 어디가 좋을까",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "CULTURAL_PRACTICE",
+              "VISIT_POINT"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126537",
+              "tier": "TIER_1"
+            },
+            {
+              "placeId": "p-tourapi-130903",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "남산골한옥마을 전통 가옥 관람과 국립중앙박물관 투어를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "CULTURAL_PRACTICE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "친구가 한지 공예나 매듭 체험을 직접 해보고 싶어하는데 체험 공간 추가해줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "CULTURAL_PRACTICE"
+            ],
+            "ref": "남산골한옥마을",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "REFINE",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-126537",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "북촌전통공예체험관의 한지·매듭 원데이 클래스를 일정에 포함하여 갱신했습니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-11",
+            "what": [
+              "CULTURAL_PRACTICE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "eval-dialog-010",
+      "title": "충북 99칸 전통 한옥 고택 건축 해설",
+      "description": "Chungbuk historic house tour and traditional layout architecture query.",
+      "turns": [
+        {
+          "turnId": 1,
+          "role": "user",
+          "query": "충북 보은이나 괴산 쪽 고즈넉한 한옥 고택 코스 찾아줘",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-43",
+            "what": [
+              "HANOK",
+              "QUIET"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-130938",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 2,
+          "role": "assistant",
+          "query": "보은 선병국 가옥과 우당고택을 둘러보는 조용한 고택 힐링 코스를 제안합니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-43",
+            "what": [
+              "HANOK",
+              "QUIET"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "RECOMMEND",
+          "expectedPlaces": [],
+          "contextState": {}
+        },
+        {
+          "turnId": 3,
+          "role": "user",
+          "query": "선병국 가옥의 전통 건축 구조에 대해 조금 더 자세히 알고 싶어",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-43",
+            "what": [
+              "ARCHITECTURE",
+              "HANOK"
+            ],
+            "ref": "선병국 가옥",
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [
+            {
+              "placeId": "p-tourapi-130938",
+              "tier": "TIER_1"
+            }
+          ],
+          "contextState": {}
+        },
+        {
+          "turnId": 4,
+          "role": "assistant",
+          "query": "선병국 가옥은 99칸 규모의 대가옥으로, 안채와 사랑채, 사당채가 솔숲에 둘러싸인 독창적인 근대 한옥 배치 양식을 보여줍니다.",
+          "answerable": true,
+          "requiredSlots": {
+            "where": "kr-43",
+            "what": [
+              "ARCHITECTURE"
+            ],
+            "not": []
+          },
+          "clarificationNeeded": false,
+          "expectedOperation": "EXPLAIN",
+          "expectedPlaces": [],
+          "contextState": {}
+        }
+      ],
+      "metadata": {}
+    }
+  ]
+}

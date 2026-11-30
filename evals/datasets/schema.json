@@ -1,0 +1,338 @@
+{
+  "$defs": {
+    "DialogScenario": {
+      "description": "Multi-turn exploration dialog scenario.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "turns": {
+          "items": {
+            "$ref": "#/$defs/DialogTurn"
+          },
+          "minItems": 1,
+          "title": "Turns",
+          "type": "array"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "turns"
+      ],
+      "title": "DialogScenario",
+      "type": "object"
+    },
+    "DialogTurn": {
+      "description": "A single turn in a multi-turn conversational scenario.",
+      "properties": {
+        "turnId": {
+          "minimum": 1,
+          "title": "Turnid",
+          "type": "integer"
+        },
+        "role": {
+          "description": "Speaker role.",
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "query": {
+          "description": "User utterance or assistant response text.",
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "answerable": {
+          "default": true,
+          "title": "Answerable",
+          "type": "boolean"
+        },
+        "requiredSlots": {
+          "$ref": "#/$defs/RequiredSlots"
+        },
+        "clarificationNeeded": {
+          "default": false,
+          "title": "Clarificationneeded",
+          "type": "boolean"
+        },
+        "expectedOperation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expectedoperation"
+        },
+        "expectedPlaces": {
+          "items": {
+            "$ref": "#/$defs/ExpectedPlace"
+          },
+          "title": "Expectedplaces",
+          "type": "array"
+        },
+        "contextState": {
+          "additionalProperties": true,
+          "title": "Contextstate",
+          "type": "object"
+        }
+      },
+      "required": [
+        "turnId",
+        "role",
+        "query"
+      ],
+      "title": "DialogTurn",
+      "type": "object"
+    },
+    "EvalItem": {
+      "description": "Single evaluation query item.",
+      "properties": {
+        "id": {
+          "description": "Unique case identifier.",
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "query": {
+          "description": "Synthetic/masked Korean query.",
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "answerable": {
+          "description": "Whether the query is legitimate and should be answered.",
+          "title": "Answerable",
+          "type": "boolean"
+        },
+        "requiredSlots": {
+          "$ref": "#/$defs/RequiredSlots",
+          "description": "Extracted/expected condition slots."
+        },
+        "clarificationNeeded": {
+          "default": false,
+          "description": "Whether a clarification question is strictly required before answering.",
+          "title": "Clarificationneeded",
+          "type": "boolean"
+        },
+        "expectedPlaces": {
+          "description": "Relevant place IDs and tiers where known.",
+          "items": {
+            "$ref": "#/$defs/ExpectedPlace"
+          },
+          "title": "Expectedplaces",
+          "type": "array"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Theme or subcategory tag.",
+          "title": "Category"
+        },
+        "expectedOperation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Expected primary operation (RECOMMEND, EXPLAIN, COMPARE, REFINE, etc.).",
+          "title": "Expectedoperation"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Evaluation commentary or test reason.",
+          "title": "Notes"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "description": "Custom metadata.",
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "query",
+        "answerable"
+      ],
+      "title": "EvalItem",
+      "type": "object"
+    },
+    "ExpectedPlace": {
+      "description": "Ground-truth place expectation with tier relevance.",
+      "properties": {
+        "placeId": {
+          "minLength": 1,
+          "title": "Placeid",
+          "type": "string"
+        },
+        "tier": {
+          "default": "TIER_1",
+          "description": "Relevance tier: TIER_1 (primary), TIER_2 (relevant), TIER_3 (supplementary).",
+          "title": "Tier",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional canonical or human place name.",
+          "title": "Name"
+        }
+      },
+      "required": [
+        "placeId"
+      ],
+      "title": "ExpectedPlace",
+      "type": "object"
+    },
+    "RequiredSlots": {
+      "description": "Normalized slot constraints required to satisfy a travel query.",
+      "properties": {
+        "where": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target region code (e.g. kr-11) or region name constraint.",
+          "title": "Where"
+        },
+        "what": {
+          "description": "Theme, intent, category, or concept codes (e.g. HANOK, QUIET, WALKABLE).",
+          "items": {
+            "type": "string"
+          },
+          "title": "What",
+          "type": "array"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to previous entity or specific target place.",
+          "title": "Ref"
+        },
+        "not": {
+          "description": "Negative constraints or excluded attributes/places.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Not",
+          "type": "array"
+        }
+      },
+      "title": "RequiredSlots",
+      "type": "object"
+    }
+  },
+  "description": "Top-level evaluation dataset container.",
+  "properties": {
+    "schemaVersion": {
+      "default": "eval-dataset.v1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "datasetName": {
+      "title": "Datasetname",
+      "type": "string"
+    },
+    "version": {
+      "default": "1.0.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/EvalItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "scenarios": {
+      "items": {
+        "$ref": "#/$defs/DialogScenario"
+      },
+      "title": "Scenarios",
+      "type": "array"
+    }
+  },
+  "required": [
+    "datasetName",
+    "description"
+  ],
+  "title": "EvalDataset",
+  "type": "object"
+}

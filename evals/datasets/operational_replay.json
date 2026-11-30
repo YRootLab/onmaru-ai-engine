@@ -1,0 +1,754 @@
+{
+  "schemaVersion": "eval-dataset.v1",
+  "datasetName": "operational_replay",
+  "version": "1.0.0",
+  "description": "Rephrased operational queries preserving failure patterns with zero PII.",
+  "items": [
+    {
+      "id": "eval-op-001",
+      "query": "서울에서 사람 너무 붐비지 않는 한옥마을이나 전통 골목 어디 있어? 시장은 빼고 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "QUIET",
+          "WALKABLE"
+        ],
+        "not": [
+          "TRADITIONAL_MARKET"
+        ]
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-1245865",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: negative condition exclusion (not: market)",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-002",
+      "query": "부산에서 해운대나 광안리 말고 조용하게 파도 소리 들으며 산책할 수 있는 바닷가 길 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "WALKABLE",
+          "VISIT_POINT",
+          "QUIET"
+        ],
+        "not": [
+          "해운대",
+          "광안리"
+        ]
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-125925",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: negative named place exclusion",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-003",
+      "query": "전주에서 북적거리는 현대식 상업 거리 말고 고즈넉한 옛 골목 위주로 둘러보고 싶어",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-45",
+        "what": [
+          "QUIET",
+          "WALKABLE",
+          "HANOK"
+        ],
+        "not": [
+          "LIVELY"
+        ]
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126747",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: attribute negation (not lively)",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-004",
+      "query": "시끄러운 번화가 제외하고 조용한 서원이나 향교 위주로 경북 답사 코스 짜줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "ARCHITECTURE",
+          "QUIET"
+        ],
+        "not": [
+          "LIVELY"
+        ]
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126375",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: exclusion of lively commercial zones",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-005",
+      "query": "아이와 갈 건데 계단 많고 가파른 곳 말고 유모차 밀기 편한 궁궐이나 유적지 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "FAMILY",
+          "ACCESSIBILITY",
+          "HISTORY"
+        ],
+        "not": [
+          "STEEP_STAIRS"
+        ]
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1105980",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: accessibility constraints with physical barrier negation",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-006",
+      "query": "비 오는 날 서울에서 실내 관람 가능하고 주차 편한 역사 박물관 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HISTORY",
+          "RAINY_DAY",
+          "INDOOR",
+          "FAMILY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1171915",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: indoor rainy day weather constraint",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-007",
+      "query": "부모님 모시고 갈 거라 많이 안 걷고 휠체어로도 관람하기 좋은 전통 정원이나 누각 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "FAMILY",
+          "ACCESSIBILITY",
+          "ARCHITECTURE",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1201060",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: multi-generation elderly & accessibility combination",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-008",
+      "query": "조선시대 왕실 역사에 관심 많은데 창덕궁 후원처럼 사전 예약 가능한 유적지 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "JOSEON_PERIOD",
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: historical era and booking nuance",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-009",
+      "query": "전통 차 마시면서 책 읽기 좋은 한옥 카페나 다도 공간 서울 종로 쪽으로 찾아줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_TEA",
+          "QUIET",
+          "SOLO"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-130903",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: quiet reading and traditional tea concept",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-010",
+      "query": "충북에서 당일치기로 200년 넘은 고택과 주변 솔숲 산책로 묶어서 가볼 만한 곳",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-43",
+        "what": [
+          "HANOK",
+          "WALKABLE",
+          "DAY_TRIP",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-130938",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: heritage age and forest walking pairing",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-011",
+      "query": "그냥 분위기 좋은 곳 3군데 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "what": [
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": true,
+      "expectedPlaces": [],
+      "category": "operational_replay",
+      "expectedOperation": "CLARIFY",
+      "notes": "Operational replay: missing region and vague intent requires clarification",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-012",
+      "query": "조용한 한옥에서 차 한잔 마시고 싶은데 어디가 좋아?",
+      "answerable": true,
+      "requiredSlots": {
+        "what": [
+          "HANOK",
+          "TRADITIONAL_TEA",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": true,
+      "expectedPlaces": [],
+      "category": "operational_replay",
+      "expectedOperation": "CLARIFY",
+      "notes": "Operational replay: missing region slot requires clarification turn",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-013",
+      "query": "내일 친구들이랑 당일치기 여행 가려는데 코스 추천 좀",
+      "answerable": true,
+      "requiredSlots": {
+        "what": [
+          "FRIENDS",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": true,
+      "expectedPlaces": [],
+      "category": "operational_replay",
+      "expectedOperation": "CLARIFY",
+      "notes": "Operational replay: underspecified region and theme",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-014",
+      "query": "봉은사랑 봉선사 중에 역사적인 의미가 더 깊은 사찰이 어디야?",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HISTORICAL_SIGNIFICANCE",
+          "HISTORY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "operational_replay",
+      "expectedOperation": "COMPARE",
+      "notes": "Operational replay: cross-regional temple comparison",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-015",
+      "query": "남산골이랑 남산타워 중에 산책하며 역사 분위기 느끼기에 더 좋은 곳",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "WALKABLE",
+          "HISTORY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "COMPARE",
+      "notes": "Operational replay: landmark comparison within Seoul",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-016",
+      "query": "경복궁 근정전의 건축적 특징과 역사적 유래에 대해 자세히 설명해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "ARCHITECTURE",
+          "HISTORY",
+          "JOSEON_PERIOD"
+        ],
+        "not": [],
+        "ref": "경복궁 근정전"
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "EXPLAIN",
+      "notes": "Operational replay: focused architectural and historical explanation",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-017",
+      "query": "북촌한옥마을이 서울의 다른 한옥 밀집 지역과 구별되는 역사적 가치가 뭐야?",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HISTORICAL_SIGNIFICANCE",
+          "HANOK"
+        ],
+        "not": [],
+        "ref": "북촌한옥마을"
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "EXPLAIN",
+      "notes": "Operational replay: historical significance inquiry on canonical place",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-018",
+      "query": "양천구 어린이교통안전교육장 위치와 대중교통 접근성 알려줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "VISIT_POINT",
+          "ACCESSIBILITY",
+          "FAMILY"
+        ],
+        "not": [],
+        "ref": "양천구 어린이교통안전교육장"
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1105980",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "EXPLAIN",
+      "notes": "Operational replay: factual place address and transit query",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-019",
+      "query": "방금 추천해준 첫 번째 장소는 유지하고 두 번째 장소만 전통 시장으로 교체해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "TRADITIONAL_MARKET"
+        ],
+        "not": [
+          "두 번째 장소"
+        ],
+        "ref": "첫 번째 장소"
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-125800",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "REFINE",
+      "notes": "Operational replay: pin first place, exclude second, require market",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-020",
+      "query": "그 코스에서 장소 간 이동 거리가 너무 멀지 않게 도보 20분 이내로 다시 맞춰줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "WALKABLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "operational_replay",
+      "expectedOperation": "REFINE",
+      "notes": "Operational replay: route distance tightening refinement",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-021",
+      "query": "서울 또는 경기 근교에서 대중교통으로 갈 수 있는 전통 고택 명소",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11,kr-41",
+        "what": [
+          "HANOK",
+          "WALKABLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1245865",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: multi-region OR selection (kr-11 or kr-41)",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-022",
+      "query": "가을 단풍철에 사진 찍기 가장 좋은 강원도 산사 산책길 어디가 좋을까",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "SEASONAL",
+          "QUIET",
+          "WALKABLE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-125925",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: seasonal autumn leaf photography trip",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-023",
+      "query": "야간 조명이 은은하게 들어오는 서울 고궁 야경 산책 코스 추천해줘",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "VISIT_POINT",
+          "COUPLE",
+          "WALKABLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: night view and lighting course",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-024",
+      "query": "일제강점기 독립운동 유적지를 중심으로 한 종로와 서대문 일대 답사 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "INDEPENDENCE_MOVEMENT",
+          "HISTORY",
+          "HISTORICAL_SIGNIFICANCE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: independence movement specific theme",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-025",
+      "query": "조선 후기 실학사상과 다산 정약용 관련 유적지 답사 일정",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "JOSEON_PERIOD",
+          "HISTORICAL_SIGNIFICANCE",
+          "HISTORY"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1201060",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: Joseon Silhak intellectual heritage theme",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-026",
+      "query": "유네스코 세계유산에 등재된 경북 안동의 유교 서원 순례길",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-47",
+        "what": [
+          "HISTORY",
+          "ARCHITECTURE",
+          "HISTORICAL_SIGNIFICANCE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126375",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: UNESCO Confucian academy pilgrimage",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-027",
+      "query": "입장료 무료이거나 부담 없이 둘러볼 수 있는 서울 도심 한옥 골목과 쉼터",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-11",
+        "what": [
+          "HANOK",
+          "WALKABLE",
+          "VISIT_POINT"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-126537",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: budget-conscious public heritage inquiry",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-028",
+      "query": "혼자 뚜벅이로 다니기 좋은 조용한 사찰과 솔숲길 당일 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-42",
+        "what": [
+          "SOLO",
+          "QUIET",
+          "WALKABLE",
+          "DAY_TRIP"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-125925",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: solo walker transit-friendly temple path",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-029",
+      "query": "부산 자갈치나 국제시장 둘러보고 근처 해안길 산책하는 반나절 코스",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-26",
+        "what": [
+          "TRADITIONAL_MARKET",
+          "LIVELY",
+          "WALKABLE"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-3421909",
+          "tier": "TIER_1"
+        },
+        {
+          "placeId": "p-tourapi-3452166",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: traditional market and coastal walk combo",
+      "metadata": {}
+    },
+    {
+      "id": "eval-op-030",
+      "query": "전남 담양 소쇄원처럼 전통 정원 바라보며 차 마실 수 있는 정자나 누각",
+      "answerable": true,
+      "requiredSlots": {
+        "where": "kr-46",
+        "what": [
+          "ARCHITECTURE",
+          "TRADITIONAL_TEA",
+          "QUIET"
+        ],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [
+        {
+          "placeId": "p-tourapi-1201060",
+          "tier": "TIER_1"
+        }
+      ],
+      "category": "operational_replay",
+      "expectedOperation": "RECOMMEND",
+      "notes": "Operational replay: Korean pavilion architecture and tea pairing",
+      "metadata": {}
+    }
+  ],
+  "scenarios": []
+}
