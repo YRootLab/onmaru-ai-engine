@@ -12,6 +12,7 @@ from .llm_parser import (
 )
 from .normalization import normalize_query
 from .planner import QueryPlanner
+from .references import ReferenceMatch, ReferenceResolver, ReferenceType
 
 __all__ = [
     "CatalogEntry",
@@ -28,6 +29,9 @@ __all__ = [
     "ParsedTravelSlots",
     "QueryPlanner",
     "RULES_VERSION",
+    "ReferenceMatch",
+    "ReferenceResolver",
+    "ReferenceType",
     "SufficiencyResult",
     "build_query_frame",
     "derive_hard_filters",

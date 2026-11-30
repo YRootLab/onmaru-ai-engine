@@ -142,6 +142,29 @@ class AuthorityBounds(ClosedModel):
     allowed_canonical_fields: CanonicalFields
 
 
+class DialogTurnSummary(ClosedModel):
+    turn: int
+    user_query: str | None = None
+    operation: str | None = None
+    target_places: tuple[str, ...] = ()
+    slots: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+
+
+class LastResultPlace(ClosedModel):
+    place_id: str
+    name: str | None = None
+    region_code: str | None = None
+    category_code: str | None = None
+
+
+class ConversationContext(ClosedModel):
+    need_state: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    recent_turns: tuple[DialogTurnSummary, ...] = ()
+    last_results: tuple[LastResultPlace, ...] = ()
+    shown_place_ids: tuple[str, ...] = ()
+    loop: int = 0
+
+
 class SafeQueryRequest(ClosedModel):
     schema_version: Literal["ai-safe-query.v1"]
     run_id: RunId
@@ -150,6 +173,7 @@ class SafeQueryRequest(ClosedModel):
     authority_bounds: AuthorityBounds
     versions: Versions
     limits: RetrievalLimits
+    conversation_context: ConversationContext | None = None
 
 
 class QuestionFrame(ClosedModel):
