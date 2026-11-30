@@ -974,3 +974,11 @@ Continuation checkpoint (2026-11-24, production execution):
 - 교차사례 및 동일 코퍼스 회귀 추가. #152 DB/dialog/CLI/live 작업은 범위 밖이며 OPEN 유지.
 - 리뷰 보완: A2 실패 수치 고정을 제거하고 같은 결과의 EXPECTATION_MISMATCH를 ERROR로 바꾼 호환 view와 legacy AQR/FRR 전체 값을 동적으로 비교. 검색계획 진입률 failedCaseIds에는 미진입 사례만 포함하도록 수정하고 합성 사례에서 검증.
 
+# #152: 공개 offline 생성 CLI 설정
+
+- 브랜치 `feature/152-offline-cli-runtime`, 기준 develop `062237f`. AI 열린 PR/담당 없음 확인. BE 열린 PR #904(턴 진단)/#903(CI), 권한 v2 #898 및 대화 맥락 #896 OPEN을 읽기 전용 확인했고 해당 파일/계약은 변경하지 않음.
+- 최소 범위: `--offline-runtime` 명시 설정 → 고정 caseId/GenerationInput 승인계획 동등성 loader → PLAYBACK_ONLY cassette → 실제 GeminiAdapter/EvidenceGenerator. 실행 중 계획/예상답 치환 없음.
+- 공개 합성 fixtures/offline 사례3건으로 기존 PR 관문을 --no-gate 없이 통과. E2ERunner의 결과 태그 누락도 보완해 안전 표본이 실제 지표에 반영되도록 함.
+- 설정파일 디렉터리 기준 상대 cassette만 허용, malformed/unknown schema/중복 key·caseId/입력누락/승인변조/무기록/경로탈출은 실패. E2E 미선택 시 설정 무시도 차단. HTTP dispatch를 금지한 CLI entrypoint 회귀13건 통과, Ruff/mypy254 통과.
+- 남은 #152: production corpus schema 정렬과 DB retrieval, 다회대화, 실제 live 야간 녹화/지표변화. 공개 offline fixture는 실 LLM/DB/BE 권한 발급 증거가 아니며 #152는 OPEN 유지.
+
