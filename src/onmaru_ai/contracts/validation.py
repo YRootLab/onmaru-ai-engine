@@ -49,6 +49,11 @@ def compute_plan_hash(plan: PlanProposal) -> str:
         by_alias=True,
         exclude={"plan_hash", "semantic_query", "step_summary", "failure_code"},
     )
+    if body.get("clarification") is not None:
+        body["clarification"] = {
+            "reason": body["clarification"]["reason"],
+            "questionCode": body["clarification"]["questionCode"],
+        }
     body["semanticQueryHash"] = (
         "sha256:" + hashlib.sha256(plan.semantic_query.encode("utf-8")).hexdigest()
         if plan.semantic_query is not None
