@@ -11,15 +11,17 @@ def test_cli_run_pr_suite(tmp_path: Path) -> None:
     json_path = tmp_path / "report.json"
     md_path = tmp_path / "summary.md"
 
-    exit_code = main([
-        "run",
-        "--suite",
-        "pr",
-        "--output",
-        str(json_path),
-        "--summary",
-        str(md_path),
-    ])
+    exit_code = main(
+        [
+            "run",
+            "--suite",
+            "pr",
+            "--output",
+            str(json_path),
+            "--summary",
+            str(md_path),
+        ]
+    )
 
     assert exit_code == 0
     assert json_path.exists()
@@ -44,13 +46,15 @@ def test_cli_compare(tmp_path: Path) -> None:
     # Generate second report
     main(["run", "--suite", "pr", "--output", str(rep2_path)])
 
-    exit_code = main([
-        "compare",
-        "--current",
-        str(rep1_path),
-        "--baseline",
-        str(rep2_path),
-    ])
+    exit_code = main(
+        [
+            "compare",
+            "--current",
+            str(rep1_path),
+            "--baseline",
+            str(rep2_path),
+        ]
+    )
     assert exit_code == 0
 
 
@@ -80,16 +84,18 @@ def test_cli_run_baseline_suite(tmp_path: Path) -> None:
     json_path = tmp_path / "baseline_report.json"
     md_path = tmp_path / "baseline_summary.md"
 
-    exit_code = main([
-        "run",
-        "--suite",
-        "baseline",
-        "--output",
-        str(json_path),
-        "--summary",
-        str(md_path),
-        "--no-gate",
-    ])
+    exit_code = main(
+        [
+            "run",
+            "--suite",
+            "baseline",
+            "--output",
+            str(json_path),
+            "--summary",
+            str(md_path),
+            "--no-gate",
+        ]
+    )
 
     assert exit_code == 0
     assert json_path.exists()
@@ -107,15 +113,17 @@ def test_cli_compare_with_summary(tmp_path: Path) -> None:
 
     main(["run", "--suite", "pr", "--output", str(rep_path)])
 
-    exit_code = main([
-        "compare",
-        "--current",
-        str(rep_path),
-        "--baseline",
-        str(rep_path),
-        "--summary",
-        str(summary_path),
-    ])
+    exit_code = main(
+        [
+            "compare",
+            "--current",
+            str(rep_path),
+            "--baseline",
+            str(rep_path),
+            "--summary",
+            str(summary_path),
+        ]
+    )
 
     assert exit_code == 0
     assert summary_path.exists()

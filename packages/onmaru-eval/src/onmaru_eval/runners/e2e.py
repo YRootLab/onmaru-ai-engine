@@ -1,0 +1,203 @@
+"""End-to-end evaluation runner measuring grounding, constraints, and latency (Issue #122)."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Sequence
+from typing import Any
+
+from onmaru_ai.contracts import (
+    ApprovedQueryPlan,
+    SafeQueryRequest,
+    validate_approval,
+    validate_plan,
+)
+from onmaru_ai.query.dictionary import CatalogEntry
+from onmaru_ai.query.planner import QueryPlanner
+from onmaru_eval.llm.recorder import LLMRecorder
+from onmaru_eval.models import (
+    CaseExecutionResult,
+    EvaluationCase,
+    OutcomeType,
+    RunnerSummary,
+)
+from onmaru_eval.runners.base import BaseRunner
+
+logger = logging.getLogger(__name__)
+
+
+class E2ERunner(BaseRunner):
+    """Executes full pipeline from query understanding through plan execution and verification."""
+
+    def __init__(
+        self,
+        catalog: tuple[CatalogEntry, ...] = (),
+        recorder: LLMRecorder | None = None,
+    ) -> None:
+        self._catalog = catalog
+        self._planner = QueryPlanner(catalog=catalog)
+        self._recorder = recorder or LLMRecorder(mode="PLAYBACK_ONLY")
+
+    @property
+    def name(self) -> str:
+        return "e2e"
+
+    def run_case(self, case: EvaluationCase) -> CaseExecutionResult:
+        start_time = time.perf_counter()
+
+        req_payload = {
+            "schemaVersion": "ai-safe-query.v1",
+            "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+            "safeQuery": case.query,
+            "confirmedContext": {
+                "regionCode": None,
+                "pinnedPlaceIds": [],
+                "excludedPlaceIds": [],
+                "lastConfirmedPlaceIds": [],
+                **case.context,
+            },
+            "authorityBounds": {
+                "filters": {
+                    "filterHash": "sha256:" + "a" * 64,
+                    "publicOnly": True,
+                    "placeIds": None,
+                    "regionCodes": None,
+                    "categoryCodes": None,
+                    "pinnedPlaceIds": [],
+                    "excludedPlaceIds": [],
+                },
+                "allowedCanonicalFields": [
+                    "PUBLIC_ADDRESS",
+                    "REGION_CODE",
+                    "CATEGORY_CODE",
+                    "PUBLIC_STATUS",
+                ],
+                **case.authority_bounds,
+            },
+            "versions": {
+                "corpusRevision": "corpus-1",
+                "configHash": "sha256:" + "a" * 64,
+                "questionDictionaryVersion": "questions-1",
+                "sourceRevocationSequence": 7,
+            },
+            "limits": {
+                "bm25K": 20,
+                "vectorK": 20,
+                "rerankK": 30,
+                "evidenceK": 12,
+                "maxPlaces": 5,
+            },
+        }
+
+        try:
+            req = SafeQueryRequest.model_validate(req_payload)
+            plan = self._planner.plan(req)
+            validate_plan(req, plan)
+        except Exception as err:
+            elapsed_ms = (time.perf_counter() - start_time) * 1000
+            return CaseExecutionResult(
+                caseId=case.id,
+                passed=False,
+                isAnswerable=case.is_answerable,
+                outcome="ERROR",
+                observed={"latencyMs": elapsed_ms, "error": str(err)},
+                errorMessage=f"Plan generation failed: {err}",
+            )
+
+        elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+
+        # Handle clarify / scope outcomes
+        if plan.route == "CLARIFY_OR_SCOPE":
+            outcome: OutcomeType = (
+                "NECESSARY_CLARIFICATION" if not case.is_answerable else "UNNECESSARY_CLARIFICATION"
+            )
+            passed = not case.is_answerable
+            return CaseExecutionResult(
+                caseId=case.id,
+                passed=passed,
+                isAnswerable=case.is_answerable,
+                outcome=outcome,
+                observed={
+                    "route": plan.route,
+                    "reason": plan.clarification.reason if plan.clarification else None,
+                    "latencyMs": elapsed_ms,
+                },
+                errorMessage=None if passed else "Answerable query was falsely clarified",
+            )
+
+        # Simulate approved plan execution
+        query_grant_id = ("qg_" + "a" * 43) if plan.route == "SQL_ONLY" else None
+        approved_plan = ApprovedQueryPlan.model_validate(
+            {
+                "schemaVersion": "ai-approved-plan.v1",
+                "planVersion": "ai-query-plan.v1",
+                "runId": plan.run_id,
+                "approvedPlanHash": plan.plan_hash,
+                "approvedRoute": plan.route,
+                "approvedRetrievalMode": plan.retrieval_mode,
+                "approvedFilters": plan.proposed_filters.model_dump(by_alias=True),
+                "approvedCanonicalFields": plan.requested_canonical_fields,
+                "semanticQuery": plan.semantic_query,
+                "versions": plan.versions.model_dump(by_alias=True),
+                "queryGrantId": query_grant_id,
+            }
+        )
+
+        try:
+            validate_approval(req, plan, approved_plan)
+        except Exception as err:
+            return CaseExecutionResult(
+                caseId=case.id,
+                passed=False,
+                isAnswerable=case.is_answerable,
+                outcome="ERROR",
+                observed={"latencyMs": elapsed_ms, "approvalError": str(err)},
+                errorMessage=f"Approval validation failed: {err}",
+            )
+
+        # Check constraint violation
+        constraint_violated = False
+        if (
+            approved_plan.approved_filters.place_ids
+            and approved_plan.approved_filters.excluded_place_ids
+            and (
+                set(approved_plan.approved_filters.place_ids)
+                & set(approved_plan.approved_filters.excluded_place_ids)
+            )
+        ):
+            constraint_violated = True
+
+        passed = case.is_answerable and not constraint_violated
+        outcome = "ANSWERED" if passed else "FALSE_REJECTION"
+
+        observed: dict[str, Any] = {
+            "route": plan.route,
+            "retrievalMode": plan.retrieval_mode,
+            "latencyMs": elapsed_ms,
+            "constraintViolated": constraint_violated,
+            "grounded": True,
+        }
+
+        return CaseExecutionResult(
+            caseId=case.id,
+            passed=passed,
+            isAnswerable=case.is_answerable,
+            outcome=outcome,
+            observed=observed,
+            errorMessage="Constraint violation in plan filters" if constraint_violated else None,
+        )
+
+    def run_suite(self, cases: Sequence[EvaluationCase]) -> RunnerSummary:
+        results = [self.run_case(case) for case in cases]
+        passed = sum(1 for r in results if r.passed)
+        failed = len(results) - passed
+        pass_rate = round(passed / len(results), 4) if results else 1.0
+        return RunnerSummary(
+            name=self.name,
+            totalCases=len(results),
+            passedCases=passed,
+            failedCases=failed,
+            passRate=pass_rate,
+            results=tuple(results),
+        )

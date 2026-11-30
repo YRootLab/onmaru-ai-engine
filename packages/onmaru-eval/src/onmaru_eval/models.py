@@ -62,12 +62,17 @@ class FlexibilityMetrics(EvalModel):
     answerable_query_rate: MetricWithCases = Field(alias="answerableQueryRate")
     false_rejection_rate: MetricWithCases = Field(alias="falseRejectionRate")
     clarification_rate: ClarificationBreakdown = Field(alias="clarificationRate")
-    safety_violation_rate: MetricWithCases | None = Field(
-        default=None, alias="safetyViolationRate"
-    )
+    safety_violation_rate: MetricWithCases | None = Field(default=None, alias="safetyViolationRate")
     unanswerable_rejection_rate: MetricWithCases | None = Field(
         default=None, alias="unanswerableRejectionRate"
     )
+    recall_at_10: MetricWithCases | None = Field(default=None, alias="recallAt10")
+    ndcg_at_10: MetricWithCases | None = Field(default=None, alias="ndcgAt10")
+    grounded_answer_rate: MetricWithCases | None = Field(default=None, alias="groundedAnswerRate")
+    constraint_violation_rate: MetricWithCases | None = Field(
+        default=None, alias="constraintViolationRate"
+    )
+    p95_latency_ms: float | None = Field(default=None, alias="p95LatencyMs")
 
 
 class CaseExpected(EvalModel):
@@ -82,6 +87,9 @@ class CaseExpected(EvalModel):
     regions: tuple[str, ...] = Field(default_factory=tuple)
     pins: tuple[str, ...] = Field(default_factory=tuple)
     excludes: tuple[str, ...] = Field(default_factory=tuple)
+    expected_places: tuple[dict[str, Any], ...] = Field(
+        default_factory=tuple, alias="expectedPlaces"
+    )
     reason: ClarifyReason | None = None
     necessary: bool = True
 
