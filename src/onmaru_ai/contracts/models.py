@@ -391,6 +391,24 @@ class StepSummary(ClosedModel):
     versions: StepSummaryVersions | None = None
 
 
+PlanToolName = Literal[
+    "resolve_place",
+    "search_places",
+    "similar_places",
+    "nearby",
+    "get_place_facts",
+]
+
+
+class PlanStep(ClosedModel):
+    step_id: Annotated[str, Field(pattern=r"^step-[0-9]+$")]
+    tool: PlanToolName
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    filter_hash: Digest | None = None
+    depends_on: tuple[str, ...] = ()
+    max_candidates: Annotated[int, Field(ge=1, le=50)] = 30
+
+
 class PlanProposal(ClosedModel):
     model_config = ConfigDict(json_schema_extra=route_schema())
     schema_version: Literal["ai-plan-proposal.v1"]
@@ -408,8 +426,24 @@ class PlanProposal(ClosedModel):
     limits: RetrievalLimits
     clarification: Clarification | None
     plan_hash: Digest
+    steps: tuple[PlanStep, ...] | None = None
     step_summary: StepSummary | None = None
     failure_code: FailureReasonCode | None = None
+
+    @model_validator(mode="after")
+    def validate_steps_bounds(self) -> Self:
+        if self.steps is not None:
+            if len(self.steps) > 4:
+                raise ValueError("Plan exceeds maximum step limit: max 4 steps allowed")
+            seen_ids: set[str] = set()
+            for step in self.steps:
+                if step.step_id in seen_ids:
+                    raise ValueError(f"Duplicate stepId: {step.step_id}")
+                for dep in step.depends_on:
+                    if dep not in seen_ids:
+                        raise ValueError(f"Invalid dependency '{dep}' in step '{step.step_id}'")
+                seen_ids.add(step.step_id)
+        return self
 
     @model_validator(mode="after")
     def consistent_route(self) -> Self:
@@ -437,7 +471,7 @@ class PlanProposal(ClosedModel):
 
     def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         d = super().model_dump(*args, **kwargs)
-        for key in ("stepSummary", "step_summary", "failureCode", "failure_code"):
+        for key in ("stepSummary", "step_summary", "failureCode", "failure_code", "steps"):
             if d.get(key) is None:
                 d.pop(key, None)
         return d
@@ -455,6 +489,22 @@ class ApprovedQueryPlan(ClosedModel):
     semantic_query: SemanticQuery | None
     versions: Versions
     query_grant_id: Identifier | None
+    steps: tuple[PlanStep, ...] | None = None
+
+    @model_validator(mode="after")
+    def validate_steps_bounds(self) -> Self:
+        if self.steps is not None:
+            if len(self.steps) > 4:
+                raise ValueError("Plan exceeds maximum step limit: max 4 steps allowed")
+            seen_ids: set[str] = set()
+            for step in self.steps:
+                if step.step_id in seen_ids:
+                    raise ValueError(f"Duplicate stepId: {step.step_id}")
+                for dep in step.depends_on:
+                    if dep not in seen_ids:
+                        raise ValueError(f"Invalid dependency '{dep}' in step '{step.step_id}'")
+                seen_ids.add(step.step_id)
+        return self
 
     @model_validator(mode="after")
     def grant_only_for_sql(self) -> Self:
@@ -463,6 +513,13 @@ class ApprovedQueryPlan(ClosedModel):
         ):
             raise ValueError("SQL routes require a grant; other routes forbid one")
         return self
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        d = super().model_dump(*args, **kwargs)
+        for key in ("steps",):
+            if d.get(key) is None:
+                d.pop(key, None)
+        return d
 
 
 class RunArtifact(ClosedModel):

@@ -118,6 +118,12 @@ def validate_plan(
         != set(plan.retrieval_expression.positive_concept_codes)
     ):
         raise ContractViolation("INVALID_PLAN")
+    if plan.steps is not None:
+        if len(plan.steps) > 4:
+            raise ContractViolation("INVALID_PLAN")
+        for step in plan.steps:
+            if step.max_candidates > 50:
+                raise ContractViolation("INVALID_PLAN")
     if compute_plan_hash(plan) != plan.plan_hash:
         raise ContractViolation("PLAN_HASH_MISMATCH")
 
@@ -144,6 +150,7 @@ def validate_approval(
         or approved.approved_retrieval_mode != plan.retrieval_mode
         or approved.approved_canonical_fields != plan.requested_canonical_fields
         or approved.semantic_query != plan.semantic_query
+        or approved.steps != plan.steps
     ):
         raise ContractViolation("INVALID_PLAN")
 

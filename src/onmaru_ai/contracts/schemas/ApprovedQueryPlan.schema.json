@@ -107,6 +107,66 @@
       "title": "HardFilters",
       "type": "object"
     },
+    "PlanStep": {
+      "additionalProperties": false,
+      "properties": {
+        "stepId": {
+          "pattern": "^step-[0-9]+$",
+          "title": "Stepid",
+          "type": "string"
+        },
+        "tool": {
+          "enum": [
+            "resolve_place",
+            "search_places",
+            "similar_places",
+            "nearby",
+            "get_place_facts"
+          ],
+          "title": "Tool",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        },
+        "filterHash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filterhash"
+        },
+        "dependsOn": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependson",
+          "type": "array"
+        },
+        "maxCandidates": {
+          "default": 30,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Maxcandidates",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stepId",
+        "tool"
+      ],
+      "title": "PlanStep",
+      "type": "object"
+    },
     "Versions": {
       "additionalProperties": false,
       "properties": {
@@ -236,6 +296,21 @@
         }
       ],
       "title": "Querygrantid"
+    },
+    "steps": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/PlanStep"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Steps"
     }
   },
   "required": [

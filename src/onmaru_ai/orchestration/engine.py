@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -11,13 +12,20 @@ from typing import Any
 from onmaru_ai.contracts import FailureReasonCode, StepStatus, StepSummary, StepSummaryVersions
 from onmaru_ai.contracts.models import (
     ApprovedQueryPlan,
+    Candidate,
     CandidateSet,
     EvidenceSet,
     Route,
     ValidatedProposal,
 )
+from onmaru_ai.orchestration.templates import convert_v1_plan_to_v2_steps
 from onmaru_ai.progress import ProgressSink, ProgressStage
 from onmaru_ai.retrieval.hybrid import HybridSearchRequest
+from onmaru_ai.retrieval.tools.registry import (
+    ClosedToolRegistry,
+    StepExecutionOutput,
+    ToolPlaceCandidate,
+)
 from onmaru_ai.storage.postgres import CorpusSnapshot
 
 logger = logging.getLogger(__name__)
@@ -65,12 +73,27 @@ class OrchestrationEngine:
         reranker: Any | None = None,
         evidence_selector: Any | None = None,
         generator: Any | None = None,
+        tool_registry: ClosedToolRegistry | None = None,
+        enable_plan_v2: bool | None = None,
     ) -> None:
         self._sql_adapter = sql_adapter
         self._retrieval_coordinator = retrieval_coordinator
         self._reranker = reranker
         self._evidence_selector = evidence_selector
         self._generator = generator
+        if enable_plan_v2 is not None:
+            self._enable_plan_v2 = enable_plan_v2
+        else:
+            self._enable_plan_v2 = os.environ.get("ONMARU_ENABLE_PLAN_V2", "false").lower() in (
+                "true",
+                "1",
+                "yes",
+            )
+        self._tool_registry = tool_registry or ClosedToolRegistry(
+            sql_adapter=sql_adapter,
+            retrieval_coordinator=retrieval_coordinator,
+            evidence_selector=evidence_selector,
+        )
 
     async def execute_run(
         self,
@@ -85,6 +108,17 @@ class OrchestrationEngine:
         try:
             if override_route is not None and override_route != plan.approved_route:
                 raise OrchestrationError("Route switching prohibited during run execution")
+
+            if plan.steps is not None or getattr(plan, "plan_version", None) == "ai-query-plan.v2":
+                if not self._enable_plan_v2:
+                    raise OrchestrationError("Plan v2 execution is disabled by feature flag")
+                return await self.execute_run_v2(
+                    plan,
+                    snapshot,
+                    progress_sink=progress_sink,
+                    traceparent=traceparent,
+                    operation=operation,
+                )
 
             if progress_sink is not None:
                 await progress_sink.enter(ProgressStage.PREPARING_INPUT, StepStatus.STARTED)
@@ -417,6 +451,254 @@ class OrchestrationEngine:
 
             return OrchestrationExecutionResult(
                 route=route,
+                status="SUCCESS",
+                proposal=proposal,
+                evidence=evidence_set,
+                candidate_set=cand_set,
+                result_reason=result_reason,
+                step_summary=summary,
+                failure_code=failure_code,
+            )
+        except Exception:
+            if progress_sink is not None and hasattr(progress_sink, "close_open_stage"):
+                with contextlib.suppress(Exception):
+                    await progress_sink.close_open_stage(StepStatus.SKIPPED)
+            raise
+
+    async def execute_run_v2(
+        self,
+        plan: ApprovedQueryPlan,
+        snapshot: CorpusSnapshot,
+        *,
+        progress_sink: ProgressSink | None = None,
+        traceparent: str | None = None,
+        operation: str | None = None,
+    ) -> OrchestrationExecutionResult:
+        """
+        Executes a multi-step query plan (PlanProposal v2) using closed tools:
+        resolve_place, search_places, similar_places, nearby, get_place_facts.
+        Also interprets v1 plans as single-step v2 plans for backward compatibility.
+        """
+        try:
+            steps = (
+                plan.steps
+                if plan.steps is not None
+                else convert_v1_plan_to_v2_steps(plan)
+            )
+
+            if len(steps) > 4:
+                raise OrchestrationError("Plan exceeds maximum step limit: max 4 steps allowed")
+
+            for step in steps:
+                if step.max_candidates > 50:
+                    raise OrchestrationError(
+                        f"Step candidate limit exceeded: max 50 allowed, got {step.max_candidates}"
+                    )
+
+            if progress_sink is not None:
+                await progress_sink.enter(ProgressStage.PREPARING_INPUT, StepStatus.STARTED)
+                await progress_sink.enter(ProgressStage.PREPARING_INPUT, StepStatus.DONE)
+                await progress_sink.enter(ProgressStage.RETRIEVING, StepStatus.STARTED)
+
+            latencies_ms: dict[str, float] = {}
+            step_results: dict[str, StepExecutionOutput] = {}
+            raw_candidates: list[ToolPlaceCandidate] = []
+            raw_evidence: list[dict[str, Any]] = []
+
+            for step in steps:
+                t_step_start = time.perf_counter()
+                output = await self._tool_registry.execute_step(
+                    step, step_results, snapshot=snapshot
+                )
+                latencies_ms[f"step_{step.step_id}_{step.tool}"] = round(
+                    (time.perf_counter() - t_step_start) * 1000, 2
+                )
+                step_results[step.step_id] = output
+                raw_candidates.extend(output.candidates)
+                raw_evidence.extend(output.evidence_chunks)
+
+            # Deduplicate candidates by place_id preserving order
+            seen_pids: set[str] = set()
+            unique_cands: list[ToolPlaceCandidate] = []
+            for c in raw_candidates:
+                if c.place_id not in seen_pids:
+                    seen_pids.add(c.place_id)
+                    unique_cands.append(c)
+
+            cand_count = len(unique_cands)
+            if progress_sink is not None:
+                await progress_sink.enter(
+                    ProgressStage.RETRIEVING, StepStatus.DONE, count=cand_count
+                )
+
+            if cand_count == 0:
+                if progress_sink is not None:
+                    await progress_sink.enter(
+                        ProgressStage.SELECTING_EVIDENCE, StepStatus.SKIPPED
+                    )
+                    await progress_sink.enter(ProgressStage.GENERATING, StepStatus.SKIPPED)
+                    await progress_sink.enter(
+                        ProgressStage.CHECKING_OUTPUT, StepStatus.SKIPPED
+                    )
+                summary = StepSummary(
+                    interpretation_status="SUCCESS",
+                    decision="ASK",
+                    decision_reason="NO_CANDIDATES",
+                    candidate_counts={"v2_steps": 0},
+                    evidence_passed_count=0,
+                    generated=False,
+                    generation_skip_reason="NO_CANDIDATES",
+                    latencies_ms=latencies_ms,
+                    versions=StepSummaryVersions(
+                        corpus_revision=_extract_corpus_revision(snapshot),
+                    ),
+                )
+                return OrchestrationExecutionResult(
+                    route=plan.approved_route,
+                    status="SUCCESS",
+                    proposal=None,
+                    evidence=None,
+                    candidate_set=None,
+                    result_reason="NO_CANDIDATES",
+                    step_summary=summary,
+                    failure_code=FailureReasonCode.NO_CANDIDATES,
+                )
+
+            if progress_sink is not None:
+                await progress_sink.enter(
+                    ProgressStage.SELECTING_EVIDENCE, StepStatus.STARTED
+                )
+
+            t_ev_start = time.perf_counter()
+            place_ids = tuple(c.place_id for c in unique_cands)
+
+            evidence_set: EvidenceSet | None = None
+            if self._evidence_selector is not None:
+                select_for_places = getattr(self._evidence_selector, "select_for_places", None)
+                if callable(select_for_places):
+                    evidence_set = select_for_places(plan, place_ids, snapshot=snapshot)
+                else:
+                    cands_dict = [
+                        {
+                            "chunk_id": f"chunk-{c.place_id}",
+                            "place_id": c.place_id,
+                            "source_id": "src-1",
+                            "source_revision": "rev-1",
+                            "rank": i + 1,
+                            "score": c.score,
+                        }
+                        for i, c in enumerate(unique_cands)
+                    ]
+                    cand_set_obj = None
+                    with contextlib.suppress(Exception):
+                        cand_set_obj = CandidateSet(
+                            schema_version="ai-candidate-set.v1",
+                            run_id=plan.run_id,
+                            plan_hash=plan.approved_plan_hash,
+                            versions=plan.versions,
+                            stage="FUSION",
+                            candidates=tuple(
+                                Candidate(
+                                    source_id="src-1",
+                                    source_revision="rev-1",
+                                    chunk_id=f"chunk-{c.place_id}",
+                                    place_id=c.place_id,
+                                    rank=i + 1,
+                                    score=round(float(c.score), 4),
+                                    exclusion_reason=None,
+                                )
+                                for i, c in enumerate(unique_cands[:40])
+                            ),
+                            retrieval_status="COMPLETE",
+                            latency_ms=10,
+                        )
+                    if cand_set_obj is not None:
+                        with contextlib.suppress(Exception):
+                            evidence_set = self._evidence_selector.select_evidence(
+                                cand_set_obj, cands_dict, snapshot=snapshot
+                            )
+
+            latencies_ms["evidence_selection"] = round(
+                (time.perf_counter() - t_ev_start) * 1000, 2
+            )
+
+            ev_count = (
+                len(getattr(evidence_set, "evidence", ()))
+                if evidence_set
+                else len(raw_evidence)
+            )
+            if progress_sink is not None:
+                await progress_sink.enter(
+                    ProgressStage.SELECTING_EVIDENCE, StepStatus.DONE, count=ev_count
+                )
+                await progress_sink.enter(ProgressStage.GENERATING, StepStatus.STARTED)
+
+            proposal = None
+            t_gen_start = time.perf_counter()
+            if self._generator is not None:
+                try:
+                    proposal = await self._generator.generate(
+                        plan,
+                        evidence_set=evidence_set,
+                        snapshot=snapshot,
+                        operation=operation,
+                    )
+                except TypeError:
+                    proposal = await self._generator.generate(plan, evidence_set=evidence_set)
+
+            latencies_ms["generation"] = round((time.perf_counter() - t_gen_start) * 1000, 2)
+
+            if progress_sink is not None:
+                await progress_sink.enter(ProgressStage.GENERATING, StepStatus.DONE)
+                await progress_sink.enter(ProgressStage.CHECKING_OUTPUT, StepStatus.STARTED)
+                await progress_sink.enter(ProgressStage.CHECKING_OUTPUT, StepStatus.DONE)
+
+            has_places = bool(proposal is not None and getattr(proposal, "places", None))
+            result_reason = None if has_places else "NO_RELEVANT_CANDIDATES"
+            failure_code = None if has_places else FailureReasonCode.GENERATION_SKIPPED
+
+            summary = StepSummary(
+                interpretation_status="SUCCESS",
+                decision="ANSWER" if has_places else "ASK",
+                decision_reason="PLACES_SELECTED" if has_places else "NO_RELEVANT_CANDIDATES",
+                candidate_counts={"v2_steps": cand_count},
+                evidence_passed_count=ev_count,
+                generated=proposal is not None,
+                generation_skip_reason=None if has_places else "NO_RELEVANT_CANDIDATES",
+                latencies_ms=latencies_ms,
+                versions=StepSummaryVersions(
+                    corpus_revision=_extract_corpus_revision(snapshot),
+                ),
+            )
+
+            cand_set: CandidateSet | None = None
+            try:
+                cand_set = CandidateSet(
+                    schema_version="ai-candidate-set.v1",
+                    run_id=plan.run_id,
+                    plan_hash=plan.approved_plan_hash,
+                    versions=plan.versions,
+                    stage="FUSION",
+                    candidates=tuple(
+                        Candidate(
+                            source_id="source-1",
+                            source_revision="source-r1",
+                            chunk_id=f"chunk-{c.place_id}",
+                            place_id=c.place_id,
+                            rank=i + 1,
+                            score=round(float(c.score), 4),
+                            exclusion_reason=None,
+                        )
+                        for i, c in enumerate(unique_cands[:40])
+                    ),
+                    retrieval_status="COMPLETE",
+                    latency_ms=int(sum(latencies_ms.values())),
+                )
+            except Exception as e:
+                logger.warning("Could not build CandidateSet in execute_run_v2: %s", e)
+
+            return OrchestrationExecutionResult(
+                route=plan.approved_route,
                 status="SUCCESS",
                 proposal=proposal,
                 evidence=evidence_set,
