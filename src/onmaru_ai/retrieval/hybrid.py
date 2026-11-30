@@ -102,6 +102,10 @@ def rrf_combine(
 class HybridSearchRequest:
     plan: ApprovedQueryPlan
     clock_ns: Callable[[], int] = time.monotonic_ns
+    keywords: tuple[str, ...] = ()
+    rewritten_query: str | None = None
+    preference_tags: tuple[str, ...] = ()
+    allow_relaxation: bool = True
 
 
 class HybridRetrievalCoordinator:
@@ -147,6 +151,15 @@ class HybridRetrievalCoordinator:
         lexical_error = False
         dense_error = False
 
+        lexical_query = (
+            " ".join(request.keywords)
+            if request.keywords
+            else (plan.semantic_query or " ")
+        )
+        dense_query = request.rewritten_query or plan.semantic_query or " "
+        if not dense_query.startswith("query: "):
+            dense_query = f"query: {dense_query}"
+
         if mode in ("LEXICAL_ONLY", "HYBRID"):
             try:
                 if self._lexical_searcher is not None:
@@ -160,7 +173,7 @@ class HybridRetrievalCoordinator:
                         LexicalRequest.model_validate({
                             "runId": plan.run_id, "planHash": plan.approved_plan_hash,
                             "versions": plan.versions,
-                            "query": plan.semantic_query or " ",
+                            "query": lexical_query,
                             "filters": lexical_filters,
                             "indexVersion": "ko-bm25-v1",
                         }), snapshot
@@ -177,7 +190,7 @@ class HybridRetrievalCoordinator:
         if mode in ("DENSE_ONLY", "HYBRID"):
             try:
                 if self._dense_searcher is not None:
-                    dense_set = self._dense_candidates(plan, snapshot)
+                    dense_set = self._dense_candidates(plan, snapshot, query=dense_query)
             except GeminiProviderError as error:
                 if error.code is GeminiFailureCode.AI_QUOTA_EXCEEDED:
                     raise
@@ -273,6 +286,20 @@ class HybridRetrievalCoordinator:
         )
 
         status: RetrievalStatus = "COMPLETE" if candidates else "NO_EVIDENCE"
+
+        # 1-turn relaxation re-search if no evidence and relaxation is permitted
+        if not candidates and request.allow_relaxation and request.preference_tags:
+            relaxed_tags = request.preference_tags[:-1]
+            relaxed_req = HybridSearchRequest(
+                plan=plan,
+                clock_ns=request.clock_ns,
+                keywords=request.keywords,
+                rewritten_query=request.rewritten_query,
+                preference_tags=relaxed_tags,
+                allow_relaxation=False,
+            )
+            return self.execute(relaxed_req, snapshot)
+
         return CandidateSet.model_validate(
             {
                 "schemaVersion": "ai-candidate-set.v1",
@@ -353,7 +380,11 @@ class HybridRetrievalCoordinator:
         })
 
     def _dense_candidates(
-        self, plan: ApprovedQueryPlan, snapshot: CorpusSnapshot
+        self,
+        plan: ApprovedQueryPlan,
+        snapshot: CorpusSnapshot,
+        *,
+        query: str | None = None,
     ) -> CandidateSet:
         assert self._dense_searcher is not None
         from onmaru_ai.retrieval.vector import VectorSearchFilters
@@ -369,8 +400,11 @@ class HybridRetrievalCoordinator:
             ),
             excluded_place_ids=frozenset(filters.excluded_place_ids),
         )
+        dense_q = query or plan.semantic_query or " "
+        if not dense_q.startswith("query: "):
+            dense_q = f"query: {dense_q}"
         rows = self._dense_searcher.search(
-            snapshot, plan.semantic_query or " ", filters=vector_filters, limit=STAGE_LIMIT_SINGLE
+            snapshot, dense_q, filters=vector_filters, limit=STAGE_LIMIT_SINGLE
         )
         if isinstance(rows, CandidateSet):
             return rows

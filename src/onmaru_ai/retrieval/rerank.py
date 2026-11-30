@@ -171,12 +171,14 @@ def rerank_candidates(
     candidates: Sequence[Mapping[str, Any]],
     *,
     scorer: Callable[[str, Sequence[Mapping[str, Any]]], Sequence[float]] | None = None,
+    preference_tags: Sequence[str] = (),
     fallback_on_error: bool = True,
     timeout_seconds: float | None = 0.5,
 ) -> list[dict[str, Any]]:
     """Reranks candidates using a cross-encoder / lightweight model.
 
     Falls back deterministically to candidate order on timeout, error, or NaN score.
+    Applies preference tag match bonuses when preference_tags are supplied.
     """
     if not candidates:
         return []
@@ -207,10 +209,22 @@ def rerank_candidates(
             if not isinstance(s, (int, float)) or not math.isfinite(s):
                 raise RerankerError(f"Invalid non-finite score from reranker: {s}")
 
-        # Sort candidates descending by model score, tie-break by original rank/chunk_id
+        # Import tag vocabulary to reward candidates matching preference tags
+        from onmaru_ai.enrichment.tags import TAG_BY_ID
+
+        # Sort candidates descending by model score + preference bonus, tie-break by chunk_id
         scored_candidates = []
         for orig, score in zip(candidates, scores, strict=True):
-            scored_candidates.append((float(score), str(orig["chunk_id"]), orig))
+            cand_score = float(score)
+            if preference_tags:
+                text = str(orig.get("chunk_text") or orig.get("text") or "")
+                bonus = 0.0
+                for tag_id in preference_tags:
+                    tag_def = TAG_BY_ID.get(tag_id)
+                    if tag_def and any(kw in text for kw in tag_def.keywords):
+                        bonus += 0.1
+                cand_score = round(cand_score + bonus, 6)
+            scored_candidates.append((cand_score, str(orig["chunk_id"]), orig))
 
         scored_candidates.sort(key=lambda item: (-item[0], item[1]))
 
@@ -239,11 +253,18 @@ class Reranker:
         self._scorer = scorer
         self._config = config or RerankerConfig()
 
-    def rerank(self, query: str, candidates: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    def rerank(
+        self,
+        query: str,
+        candidates: Sequence[Mapping[str, Any]],
+        *,
+        preference_tags: Sequence[str] = (),
+    ) -> list[dict[str, Any]]:
         return rerank_candidates(
             query,
             candidates,
             scorer=self._scorer,
+            preference_tags=preference_tags,
             fallback_on_error=self._config.fallback_to_candidate_order,
             timeout_seconds=self._config.timeout_seconds,
         )

@@ -22,7 +22,7 @@ from .llm_parser import LLMQueryParser
 from .references import ReferenceResolver
 
 
-def retrieval_mode(frame: Interpretation) -> RetrievalMode:
+def retrieval_mode(frame: Interpretation, has_preferences: bool = False) -> RetrievalMode:
     if frame.is_partial:
         if not frame.positive and not frame.targets and not frame.negative and not frame.fields:
             return "DENSE_ONLY"
@@ -31,6 +31,9 @@ def retrieval_mode(frame: Interpretation) -> RetrievalMode:
         return "HYBRID"
     if not frame.negative and len(frame.targets) + len(frame.positive) == 1:
         if frame.targets or set(frame.positive) <= EXACT_CONCEPTS:
+            if has_preferences:
+                # BM25-only is removed when preferences exist; always use HYBRID
+                return "HYBRID"
             return "LEXICAL_ONLY"
         return "DENSE_ONLY"
     return "HYBRID"
@@ -149,7 +152,16 @@ class QueryPlanner:
                     clarification_model=clarification,
                 )
 
-        mode = retrieval_mode(frame) if frame.has_body else "NONE"
+        has_preferences = bool(
+            llm_result.raw_slots.vibe
+            or llm_result.raw_slots.who
+            or llm_result.raw_slots.purpose
+        )
+        mode = (
+            retrieval_mode(frame, has_preferences=has_preferences)
+            if frame.has_body
+            else "NONE"
+        )
         route: Route
         reason: PlanReasonCode
         if mode == "NONE":
