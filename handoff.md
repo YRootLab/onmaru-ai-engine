@@ -908,3 +908,14 @@ Continuation checkpoint (2026-11-24, production execution):
 - Live recording remains unverified: existing policy Gemini `gemini-2.5-flash`, secret `ONMARU_SECRET_GEMINI_API_KEY_CURRENT`; organization/repository secret metadata and environments were empty. No credential creation or value reads performed.
 - Prior #122 prototypes are preserved in stash `preserve duplicate #122 prototypes before #152`; #150 commits remain on their existing branches.
 
+# #152: production generation cassette transport
+
+- Branch: `feature/152-grounded-generation-replay`; base develop `3393f59`.
+- Scope/plan: `docs/superpowers/plans/2026-11-30-grounded-generation-replay.md`; partial https://github.com/YRootLab/onmaru-ai-engine/issues/152.
+- No overlapping #152 assignee/PR found; #154 query/policy and #150 safety gate files are untouched.
+- New evaluation-only transport exercises actual GeminiAdapter and EvidenceGenerator validation with public synthetic fixtures. Playback never dispatches its injected live client; actual request prompt/model/schema changes invalidate replay.
+- Recording requires explicit public-fixture opt-in and injected transport; request headers/text are not saved and only retry-after response headers are retained. Existing provider timeout, validation and single-attempt behavior remain in production adapter.
+- Verification: integration tests include valid/invalid/unsupported outputs, evidence mismatch, playback miss, key changes, record opt-in and timeout fallback without retries/recording; focused 11 passed. Full suite before final timeout-test addition: 1284 passed, 53 skipped. Full mypy/Ruff/shell eval checks pass.
+- Remaining AC: production DB retrieval and multi-turn runner wiring, real Gemini nightly calls and metric-change evidence. No live credential or actual LLM call used; do not close #152.
+- Read-only governance follow-up: branch protection404 and absent develop push CI conflict with intended AGENTS policy; no matching open Git Flow governance issue found in search. Configuration changes remain outside this PR.
+
