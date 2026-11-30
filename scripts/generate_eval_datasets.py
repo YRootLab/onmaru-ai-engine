@@ -86,12 +86,16 @@ def build_baseline_labeled_dataset() -> EvalDataset:
             )
         )
 
-    return EvalDataset(
-        schema_version="eval-dataset.v1",
-        dataset_name="baseline_labeled",
-        version="1.0.0",
-        description="100 dev baseline queries annotated with answerability, slots, and places.",
-        items=items,
+    return EvalDataset.model_validate(
+        {
+            "schemaVersion": "eval-dataset.v1",
+            "datasetName": "baseline_labeled",
+            "version": "1.0.0",
+            "description": (
+                "100 dev baseline queries annotated with answerability, slots, and places."
+            ),
+            "items": items,
+        }
     )
 
 

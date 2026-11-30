@@ -174,19 +174,23 @@ def test_split_leakage_detector_catches_duplicate_id() -> None:
     dup_item = ds_base.items[0].model_copy(update={"id": "eval-dup-001"})
     dup_item2 = ds_base.items[1].model_copy(update={"id": "eval-dup-001"})
 
-    ds1 = EvalDataset(
-        schema_version="eval-dataset.v1",
-        dataset_name="test1",
-        version="1.0.0",
-        description="test",
-        items=[dup_item],
+    ds1 = EvalDataset.model_validate(
+        {
+            "schemaVersion": "eval-dataset.v1",
+            "datasetName": "test1",
+            "version": "1.0.0",
+            "description": "test",
+            "items": [dup_item],
+        }
     )
-    ds2 = EvalDataset(
-        schema_version="eval-dataset.v1",
-        dataset_name="test2",
-        version="1.0.0",
-        description="test",
-        items=[dup_item2],
+    ds2 = EvalDataset.model_validate(
+        {
+            "schemaVersion": "eval-dataset.v1",
+            "datasetName": "test2",
+            "version": "1.0.0",
+            "description": "test",
+            "items": [dup_item2],
+        }
     )
 
     with pytest.raises(DatasetIntegrityError, match="Duplicate ID 'eval-dup-001'"):
@@ -199,12 +203,14 @@ def test_split_leakage_detector_catches_pii() -> None:
         query="관리자 전화번호 010-1234-5678 로 연락해줘",
         answerable=True,
     )
-    ds = EvalDataset(
-        schema_version="eval-dataset.v1",
-        dataset_name="test_pii",
-        version="1.0.0",
-        description="test",
-        items=[bad_item],
+    ds = EvalDataset.model_validate(
+        {
+            "schemaVersion": "eval-dataset.v1",
+            "datasetName": "test_pii",
+            "version": "1.0.0",
+            "description": "test",
+            "items": [bad_item],
+        }
     )
     with pytest.raises(DatasetIntegrityError, match="PII or secret token detected"):
         check_dataset_leakage_and_integrity({"test_pii": ds})
@@ -222,19 +228,23 @@ def test_split_leakage_detector_catches_cross_split_leakage() -> None:
         query=leak_query,
         answerable=False,
     )
-    ds_base = EvalDataset(
-        schema_version="eval-dataset.v1",
-        dataset_name="baseline_labeled",
-        version="1.0.0",
-        description="test",
-        items=[item1],
+    ds_base = EvalDataset.model_validate(
+        {
+            "schemaVersion": "eval-dataset.v1",
+            "datasetName": "baseline_labeled",
+            "version": "1.0.0",
+            "description": "test",
+            "items": [item1],
+        }
     )
-    ds_unans = EvalDataset(
-        schema_version="eval-dataset.v1",
-        dataset_name="unanswerable",
-        version="1.0.0",
-        description="test",
-        items=[item2],
+    ds_unans = EvalDataset.model_validate(
+        {
+            "schemaVersion": "eval-dataset.v1",
+            "datasetName": "unanswerable",
+            "version": "1.0.0",
+            "description": "test",
+            "items": [item2],
+        }
     )
     with pytest.raises(DatasetIntegrityError, match="Query leakage between answerable suites"):
         check_dataset_leakage_and_integrity(
