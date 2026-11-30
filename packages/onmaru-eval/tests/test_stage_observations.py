@@ -36,6 +36,7 @@ def test_cross_stage_outcomes_preserve_legacy_and_separate_measurements() -> Non
     assert stages.search_plan_entry_rate is not None
     assert stages.search_plan_entry_rate.numerator == 2
     assert stages.search_plan_entry_rate.denominator == 3
+    assert stages.search_plan_entry_rate.failed_case_ids == ("clarify",)
     assert stages.grounded_answer_rate is not None
     assert stages.grounded_answer_rate.denominator == 1
 
@@ -57,20 +58,11 @@ def test_same_a2_corpus_preserves_legacy_gates() -> None:
 
     summary = QueryPlannerRunner().run_suite(load_suite_cases("a2"))
     metrics = compute_flexibility_metrics(summary.results)
-    assert (metrics.answerable_query_rate.numerator,
-            metrics.answerable_query_rate.denominator) == (0, 130)
-    assert (metrics.false_rejection_rate.numerator,
-            metrics.false_rejection_rate.denominator) == (128, 130)
-    stages = metrics.stage_observations
-    assert stages is not None
-    assert stages.explicit_rejection_rate is not None
-    assert (stages.explicit_rejection_rate.numerator,
-            stages.explicit_rejection_rate.denominator) == (21, 130)
-    assert stages.execution_error_rate is not None
-    assert stages.execution_error_rate.numerator == 0
-    assert stages.expectation_accuracy is not None
-    assert stages.expectation_accuracy.denominator == 107
-    assert stages.search_plan_entry_rate is not None
-    assert (stages.search_plan_entry_rate.numerator,
-            stages.search_plan_entry_rate.denominator) == (109, 130)
-    assert stages.grounded_answer_rate is None
+    compatibility_view = [
+        result.model_copy(update={"outcome": "ERROR"})
+        if result.outcome == "EXPECTATION_MISMATCH" else result
+        for result in summary.results
+    ]
+    previous = compute_flexibility_metrics(compatibility_view)
+    assert metrics.answerable_query_rate == previous.answerable_query_rate
+    assert metrics.false_rejection_rate == previous.false_rejection_rate

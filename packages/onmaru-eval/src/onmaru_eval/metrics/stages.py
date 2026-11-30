@@ -32,7 +32,7 @@ def observe_stages(results: Sequence[CaseExecutionResult]) -> StageObservations:
         expectationAccuracy=measure(checked, lambda r: r.passed, accuracy=True),
         searchPlanEntryRate=measure(planned, lambda r: r.observed["route"] in (
             "SQL_ONLY", "LEXICAL_ONLY", "DENSE_ONLY", "HYBRID", "SQL_PLUS_RETRIEVAL",
-        )),
+        ), accuracy=True),
         groundedAnswerRate=measure(generated, lambda r: r.observed["grounded"] is True,
                                   accuracy=True),
     )
