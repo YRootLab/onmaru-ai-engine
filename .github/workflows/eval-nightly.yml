@@ -7,8 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: ai-engine-nightly-eval
@@ -17,41 +16,33 @@ concurrency:
 jobs:
   nightly-eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    env:
+      ONMARU_SECRET_GEMINI_API_KEY_CURRENT: ${{ secrets.ONMARU_SECRET_GEMINI_API_KEY_CURRENT }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-
-      - name: Install locked dependencies
-        run: uv sync --frozen --all-groups
-
-      - name: Spin up CI eval postgres snapshot container
+      - name: Run fail-closed nightly preflight
+        id: preflight
         run: |
-          docker build -f docker/eval-postgres/Dockerfile -t onmaru-eval-postgres:snapshot .
-          docker run -d --name eval-pg -p 5432:5432 onmaru-eval-postgres:snapshot
-          sleep 3
+          set +e
+          python scripts/nightly_preflight.py \
+            --status "$RUNNER_TEMP/nightly-diagnostic.json" \
+            > "$RUNNER_TEMP/nightly-preflight.stdout"
+          code=$?
+          case "$code" in
+            2) echo "Nightly preflight: required secret is unavailable." ;;
+            3) echo "Nightly runtime is not configured; no evaluation was run." ;;
+            *) echo "Nightly preflight returned an unrecognized status." ;;
+          esac
+          exit "$code"
 
-      - name: Run nightly evaluation with full runners (qu, plan, retrieval, e2e, dialog)
-        env:
-          ONMARU_AI_DB_DSN: postgresql://onmaru:onmaru_eval_secret@localhost:5432/onmaru_ai_eval
-        run: |
-          uv run onmaru-eval run \
-            --suite nightly \
-            --runners all \
-            --output "$RUNNER_TEMP/onmaru-eval-nightly.json" \
-            --summary "$RUNNER_TEMP/onmaru-eval-nightly.md" \
-            --baseline evals/onmaru-eval-baseline-report.json || true
-          cat "$RUNNER_TEMP/onmaru-eval-nightly.md" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload nightly evaluation artifact
+      - name: Upload safe nightly diagnostic
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: onmaru-eval-nightly-report
-          path: |
-            ${{ runner.temp }}/onmaru-eval-nightly.json
-            ${{ runner.temp }}/onmaru-eval-nightly.md
+          name: onmaru-nightly-diagnostic-${{ github.run_id }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/nightly-diagnostic.json
