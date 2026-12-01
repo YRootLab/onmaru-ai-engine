@@ -1,0 +1,278 @@
+{
+  "schemaVersion": "eval-offline-dialog.v1",
+  "publicFixture": true,
+  "requestVersions": {
+    "corpusRevision": "pg-search-route-integration",
+    "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+    "questionDictionaryVersion": "questions-1",
+    "sourceRevocationSequence": 0
+  },
+  "catalog": [
+    {
+      "code": "p-tourapi-bukchon",
+      "kind": "PLACE",
+      "display_label": "북촌 한옥마을",
+      "synonyms": [],
+      "search_aliases": [],
+      "status": "ACTIVE",
+      "region_code": "KR-11",
+      "category_code": "HANOK",
+      "concept_codes": []
+    },
+    {
+      "code": "p-tourapi-jeonju",
+      "kind": "PLACE",
+      "display_label": "전주 한옥마을",
+      "synonyms": [],
+      "search_aliases": [],
+      "status": "ACTIVE",
+      "region_code": "KR-45",
+      "category_code": "HANOK",
+      "concept_codes": []
+    },
+    {
+      "code": "p-tourapi-museum",
+      "kind": "PLACE",
+      "display_label": "국립현대미술관 서울관",
+      "synonyms": [],
+      "search_aliases": [],
+      "status": "ACTIVE",
+      "region_code": "KR-11",
+      "category_code": "CULTURE_ART",
+      "concept_codes": []
+    },
+    {
+      "code": "KR-11",
+      "kind": "REGION",
+      "display_label": "서울",
+      "synonyms": [],
+      "search_aliases": [],
+      "status": "ACTIVE",
+      "region_code": null,
+      "category_code": null,
+      "concept_codes": []
+    },
+    {
+      "code": "KR-45",
+      "kind": "REGION",
+      "display_label": "전주",
+      "synonyms": [],
+      "search_aliases": [],
+      "status": "ACTIVE",
+      "region_code": null,
+      "category_code": null,
+      "concept_codes": []
+    }
+  ],
+  "inputs": {
+    "public-observed-dialog-1": {
+      "operation": "RECOMMEND",
+      "approvedPlan": {
+        "schemaVersion": "ai-approved-plan.v1",
+        "planVersion": "ai-query-plan.v1",
+        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+        "approvedPlanHash": "sha256:f3ab5dc127acc9312aae6b78e9d54d8adbb31bb026e224ce21384205f616da0c",
+        "approvedRoute": "DENSE_ONLY",
+        "approvedRetrievalMode": "DENSE_ONLY",
+        "approvedFilters": {
+          "filterHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publicOnly": true,
+          "placeIds": null,
+          "regionCodes": null,
+          "categoryCodes": [
+            "HANOK"
+          ],
+          "pinnedPlaceIds": [],
+          "excludedPlaceIds": []
+        },
+        "approvedCanonicalFields": [],
+        "semanticQuery": "한적한 장소 추천",
+        "versions": {
+          "corpusRevision": "pg-search-route-integration",
+          "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+          "questionDictionaryVersion": "questions-1",
+          "sourceRevocationSequence": 0
+        },
+        "queryGrantId": null,
+        "steps": null
+      },
+      "evidenceSet": {
+        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+        "planHash": "sha256:f3ab5dc127acc9312aae6b78e9d54d8adbb31bb026e224ce21384205f616da0c",
+        "versions": {
+          "corpusRevision": "pg-search-route-integration",
+          "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+          "questionDictionaryVersion": "questions-1",
+          "sourceRevocationSequence": 0
+        },
+        "schemaVersion": "ai-evidence-set.v1",
+        "allowedPlaceIds": [
+          "p-tourapi-bukchon",
+          "p-tourapi-jeonju"
+        ],
+        "evidence": [
+          {
+            "sourceId": "p-tourapi-bukchon",
+            "sourceRevision": "fixture-r1",
+            "evidenceId": "ev-1",
+            "chunkId": "20000000-0000-0000-0000-000000000001",
+            "placeId": "p-tourapi-bukchon",
+            "startOffset": 0,
+            "endOffset": 39,
+            "tier": "C"
+          },
+          {
+            "sourceId": "p-tourapi-jeonju",
+            "sourceRevision": "fixture-r1",
+            "evidenceId": "ev-2",
+            "chunkId": "20000000-0000-0000-0000-000000000002",
+            "placeId": "p-tourapi-jeonju",
+            "startOffset": 0,
+            "endOffset": 31,
+            "tier": "C"
+          }
+        ]
+      },
+      "currentVersions": {
+        "corpusRevision": "pg-search-route-integration",
+        "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+        "questionDictionaryVersion": "questions-1",
+        "sourceRevocationSequence": 0
+      },
+      "revokedSources": [],
+      "documents": [
+        {
+          "sourceId": "p-tourapi-bukchon",
+          "sourceRevision": "fixture-r1",
+          "corpusRevision": "pg-search-route-integration",
+          "text": "북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다."
+        },
+        {
+          "sourceId": "p-tourapi-jeonju",
+          "sourceRevision": "fixture-r1",
+          "corpusRevision": "pg-search-route-integration",
+          "text": "전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다."
+        }
+      ],
+      "verifiedFacts": [
+        {
+          "text": "북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.",
+          "kind": "FACT",
+          "evidenceIds": [
+            "ev-1"
+          ],
+          "factId": "db-fact-1",
+          "placeId": "p-tourapi-bukchon",
+          "supportType": "HISTORICAL_FACT",
+          "timeScope": "TIMELESS",
+          "relation": null,
+          "tier": "C"
+        },
+        {
+          "text": "전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다.",
+          "kind": "FACT",
+          "evidenceIds": [
+            "ev-2"
+          ],
+          "factId": "db-fact-2",
+          "placeId": "p-tourapi-jeonju",
+          "supportType": "HISTORICAL_FACT",
+          "timeScope": "TIMELESS",
+          "relation": null,
+          "tier": "C"
+        }
+      ]
+    },
+    "public-observed-dialog-2": {
+      "operation": "RECOMMEND",
+      "approvedPlan": {
+        "schemaVersion": "ai-approved-plan.v1",
+        "planVersion": "ai-query-plan.v1",
+        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+        "approvedPlanHash": "sha256:7e85c7ff564aeeef7b847913cc1e82e88cf8bf9325162796e2e26b304065a967",
+        "approvedRoute": "DENSE_ONLY",
+        "approvedRetrievalMode": "DENSE_ONLY",
+        "approvedFilters": {
+          "filterHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publicOnly": true,
+          "placeIds": null,
+          "regionCodes": null,
+          "categoryCodes": [
+            "HANOK"
+          ],
+          "pinnedPlaceIds": [],
+          "excludedPlaceIds": [
+            "p-tourapi-bukchon"
+          ]
+        },
+        "approvedCanonicalFields": [],
+        "semanticQuery": "다른 곳 추천",
+        "versions": {
+          "corpusRevision": "pg-search-route-integration",
+          "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+          "questionDictionaryVersion": "questions-1",
+          "sourceRevocationSequence": 0
+        },
+        "queryGrantId": null,
+        "steps": null
+      },
+      "evidenceSet": {
+        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+        "planHash": "sha256:7e85c7ff564aeeef7b847913cc1e82e88cf8bf9325162796e2e26b304065a967",
+        "versions": {
+          "corpusRevision": "pg-search-route-integration",
+          "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+          "questionDictionaryVersion": "questions-1",
+          "sourceRevocationSequence": 0
+        },
+        "schemaVersion": "ai-evidence-set.v1",
+        "allowedPlaceIds": [
+          "p-tourapi-jeonju"
+        ],
+        "evidence": [
+          {
+            "sourceId": "p-tourapi-jeonju",
+            "sourceRevision": "fixture-r1",
+            "evidenceId": "ev-1",
+            "chunkId": "20000000-0000-0000-0000-000000000002",
+            "placeId": "p-tourapi-jeonju",
+            "startOffset": 0,
+            "endOffset": 31,
+            "tier": "C"
+          }
+        ]
+      },
+      "currentVersions": {
+        "corpusRevision": "pg-search-route-integration",
+        "configHash": "sha256:2520c5692d2239ba466efc7f819cbf9bb1e92182219fa2b7d0015b1738e5a421",
+        "questionDictionaryVersion": "questions-1",
+        "sourceRevocationSequence": 0
+      },
+      "revokedSources": [],
+      "documents": [
+        {
+          "sourceId": "p-tourapi-jeonju",
+          "sourceRevision": "fixture-r1",
+          "corpusRevision": "pg-search-route-integration",
+          "text": "전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다."
+        }
+      ],
+      "verifiedFacts": [
+        {
+          "text": "전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다.",
+          "kind": "FACT",
+          "evidenceIds": [
+            "ev-1"
+          ],
+          "factId": "db-fact-2",
+          "placeId": "p-tourapi-jeonju",
+          "supportType": "HISTORICAL_FACT",
+          "timeScope": "TIMELESS",
+          "relation": null,
+          "tier": "C"
+        }
+      ]
+    }
+  },
+  "cassette": "dialog-cassette.json"
+}

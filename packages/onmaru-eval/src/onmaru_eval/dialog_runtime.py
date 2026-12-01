@@ -9,7 +9,7 @@ from contextlib import AbstractContextManager
 from copy import deepcopy
 from typing import Any, Literal
 
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, model_validator
 
 from onmaru_ai.contracts.models import (
     ConversationContext,
@@ -33,6 +33,7 @@ class DialogExpectation(EvalModel):
 
 
 class DialogTurn(EvalModel):
+    turn_id: str | None = Field(default=None, alias="turnId", min_length=1)
     role: Literal["user"] = "user"
     query: str = Field(min_length=1, max_length=240)
     stage: Literal["GENERATE", "PLAN_ONLY"] = "GENERATE"
@@ -43,6 +44,13 @@ class DialogScenario(EvalModel):
     id: str
     turns: tuple[DialogTurn, ...] = Field(min_length=1)
     authority_bounds: dict[str, Any] = Field(default_factory=dict, alias="authorityBounds")
+
+    @model_validator(mode="after")
+    def unique_turn_ids(self) -> "DialogScenario":
+        ids = [turn.turn_id or str(i) for i, turn in enumerate(self.turns, 1)]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate effective turn ID")
+        return self
 
 
 class DialogTurnRecord(EvalModel):
@@ -146,7 +154,7 @@ class RuntimeDialogRunner:
                     before = context.model_copy(deep=True)
                     # Expected values never enter the executable EvaluationCase.
                     case = EvaluationCase(
-                        id=f"{scenario.id}-{index}",
+                        id=f"{scenario.id}-{turn.turn_id or index}",
                         query=turn.query,
                         expected=CaseExpected(),
                         authorityBounds=deepcopy(scenario.authority_bounds),

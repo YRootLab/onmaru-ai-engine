@@ -81,8 +81,11 @@ excluded는 매 턴 그대로 유지합니다. 새 topic 실패 후에도 낡은
 
 Eval turn/clarify bound 초과는 failed/exit_code=1이며 production clarification round를
 조작하지 않습니다. 기존 planner의 한글 '두 번째' 불일치와 round=1 한계는 유지합니다.
-기존 CLI/legacy DialogRunner 연결은 바꾸지 않았으며 새 library report의 exit_code를
-제공합니다. CLI scenario 설정 연결과 BE894/896 저장·staging의 완료 증거는 아닙니다.
+기존 CLI/legacy DialogRunner 기본 동작은 유지합니다. 후속 opt-in dialog subcommand는
+동일 RuntimeDialogRunner를 실행하고 실제 CLI status를 반환합니다. 공개 offline
+subprocess 증거와 Python typed hook을 통한 in-process 격리 DB CLI 증거는 구분합니다.
+14개 strict 대화 사례는 이제 실제 CLI parser/handler를 호출하며 정상/실패 상태와
+권한·철회·버전 경계를 검증합니다. BE894/896 저장·staging의 완료 증거는 아닙니다.
 전용 dialog-cassette.json의 10개 wire 응답은 공개 합성 artifact이며 실행 중 녹화하지
 않습니다. Fixed 384차원 벡터는 실제 E5 검색 품질의 증거가 아닙니다.
 

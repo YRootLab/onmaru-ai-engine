@@ -77,7 +77,6 @@ def test_validated_dialog_runtime(
 
     import httpx
     from onmaru_eval.database import SnapshotGenerationLoader
-    from onmaru_eval.dialog_runtime import DialogScenario, RuntimeDialogRunner
     from onmaru_eval.llm.recorder import LLMRecorder
     from onmaru_eval.llm.transport import CassetteGeminiTransport
     from onmaru_eval.models import EvaluationCase
@@ -188,9 +187,26 @@ def test_validated_dialog_runtime(
                     expected_active=revision.revision_id, expected_revocation_sequence=0,
                 )
 
-    report = RuntimeDialogRunner(factory, catalog=catalog).run(
-        DialogScenario.model_validate(payload),
-    )
+    from onmaru_eval.cli import main
+    from onmaru_eval.dialog_cli import DialogRuntimeHook
+    from onmaru_eval.dialog_runtime import DialogReport
+
+    for index, turn in enumerate(payload["turns"], 1):
+        turn["turnId"] = str(index)
+    source = tmp_path / "public-cases.json"
+    source.write_text(json.dumps({
+        "schemaVersion": "eval-public-dialog.v1", "publicFixture": True, "cases": [payload],
+    }, ensure_ascii=False))
+    output = tmp_path / "db-cli-report.json"
+    status = main(["dialog", "--scenario", str(source), "--output", str(output)],
+                  dialog_hook=DialogRuntimeHook(factory, catalog))
+    body = json.loads(output.read_text())
+    assert body["backend"] == "PYTHON_HARNESS"
+    data = body["cases"][0]
+    report = DialogReport.model_validate({key: data[key] for key in (
+        "passed", "turns", "context", "error",
+    )})
+    assert status == report.exit_code
     succeeds = fault in {"normal", "topic", "compare", "broad-regions"}
     assert report.passed == succeeds, report.model_dump()
     assert not report.turns[0].context_before.last_results

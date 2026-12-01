@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01
+
+- #152: opt-in `onmaru-eval dialog`에서 실제 validated 대화 runtime을 실행하고 공개 offline 재생과 격리 DB Python hook 검증 경로를 구분한다. 기존 CLI/gate 기본과 production 배포 경계는 유지한다.
+
 Lightweight human-readable summary of meaningful repository changes. Newest dates go first.
 
 ## 2026-11-18

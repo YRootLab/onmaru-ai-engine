@@ -1025,3 +1025,9 @@ Continuation checkpoint (2026-11-24, production execution):
 - 기존 CLI/legacy DialogRunner/BE/query policy 미수정. 라이브/운영DB/새credential 금지, #152/live/전체corpus/secret/BE staging 미완료 유지.
 - 검증: 일반1383passed128skipped, strict82passed0skipped(새 대화14), CI범위ruff/mypy260files 통과. Actual 추천→다른곳/비교·설명plan-only/주제전환/철회·버전·권한·span·무기록/network0 및 bound/expected비간섭/종료실패rollback 포함. 새 CLI 설정 연결은 미완료이며 library report exit_code 제공.
 - 복수 지역 authority를 단일 where로 승격하면 후속 지역을 잘못 제한하는 실제 DB red 확인 후, 단일 지역 filter만 needState.where로 승격하도록 eval statebuilder에 한정해 수정/회귀 검증. Production query policy 미수정.
+
+## #152 opt-in dialog CLI
+- Issue https://github.com/YRootLab/onmaru-ai-engine/issues/152 OPEN/담당없음, base047d83b, branch feature/152-dialog-cli-runtime. AI 열린PR 없음, BE905 merge2ffd123/BE893 OPEN/BE외부PR903 확인.
+- 승인: closed public offline CLI와 명시 Python typed hook의 DB하네스 경로를 구분. 환경/CLI DSN·model·secret·live·factory 문자열 경로 금지. Actual approval/evidence/context 검증 유지, 기존 run/legacy/gate 보존.
+- 실패·bound의 실제 CLI nonzero, 정상 다회/PLAN_ONLY/state/결정성/network0 및 full/strict/필수CI/외부리뷰 준비. #152/live/전체corpus/secret/BE staging 미완료 유지.
+- 신규 CLI 회귀40개, 일반1423passed128skipped, strict82passed0skip, ruff/mypy262files 및 기존 shell/PR gate 통과. OS subprocess는 공개 materialized 입력만, 실제 DB는 in-process Python typed hook으로 분리. 외부리뷰/필수CI/merge 전 검토 대기.
