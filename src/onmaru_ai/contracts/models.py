@@ -594,6 +594,16 @@ class EvidenceSet(RunArtifact):
         return self
 
 
+SupportType = Literal[
+    "CANONICAL_VALUE",
+    "HISTORICAL_FACT",
+    "VERIFIED_RELATION",
+    "CONDITIONAL_PREFERENCE",
+    "INTERPRETATION",
+]
+UnverifiedConditionsStatus = Literal["NOT_REPORTED", "REPORTED"]
+
+
 class Claim(ClosedModel):
     claim_id: Identifier
     text: Annotated[str, Field(min_length=1, max_length=1000)]
@@ -603,6 +613,18 @@ class Claim(ClosedModel):
         Field(min_length=1, max_length=3, json_schema_extra={"uniqueItems": True}),
     ]
     tier: Literal["A", "B", "C"] = "C"
+    support_type: SupportType | None = None
+
+    @model_validator(mode="after")
+    def tier_allows_support_type(self) -> Self:
+        if self.support_type is None:
+            return self
+        if self.tier == "A":
+            if self.kind != "FACT" or self.support_type != "CANONICAL_VALUE":
+                raise ValueError("tier A only allows FACT with CANONICAL_VALUE support_type")
+        elif self.tier == "B" and self.support_type in ("HISTORICAL_FACT", "VERIFIED_RELATION"):
+            raise ValueError("tier B forbids HISTORICAL_FACT and VERIFIED_RELATION")
+        return self
 
 
 class PlaceClaims(ClosedModel):
@@ -618,6 +640,29 @@ class ValidatedProposal(RunArtifact):
     retrieval_status: RetrievalStatus
     generation_status: Literal["NOT_RUN", "GENERATED", "REJECTED", "FAILED"]
     failure_stage: FailureStage | None
+    unverified_conditions_status: UnverifiedConditionsStatus | None = None
+    unverified_conditions: (
+        Annotated[
+            tuple[Annotated[str, Field(min_length=1, max_length=200)], ...],
+            Field(max_length=20),
+        ]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def valid_unverified_conditions_report(self) -> Self:
+        if (
+            self.unverified_conditions_status == "NOT_REPORTED"
+            and self.unverified_conditions is not None
+        ):
+            raise ValueError("NOT_REPORTED cannot include unverified_conditions")
+        if self.unverified_conditions_status == "REPORTED" and self.unverified_conditions is None:
+            raise ValueError("REPORTED requires unverified_conditions list")
+        if self.unverified_conditions_status is None and self.unverified_conditions is not None:
+            raise ValueError(
+                "unverified_conditions requires unverified_conditions_status='REPORTED'"
+            )
+        return self
 
     @model_validator(mode="after")
     def unique_claims_and_places(self) -> Self:

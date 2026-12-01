@@ -1039,3 +1039,13 @@ Continuation checkpoint (2026-11-24, production execution):
 - 승인된 최소범위에서 secret 공백/누락은 MISSING_REQUIRED_SECRET exit2, fake/nonempty secret은 RUNTIME_NOT_CONFIGURED exit3로 구분한다. 실제 runtime/녹화/전체 corpus는 실행하지 않는다.
 - 스케줄/Gemini 2.5 Flash secret 이름은 유지하고, secret 값/새 credential/live 호출은 금지한다. 성공 평가 artifact는 발행하지 않고 safe enum diagnostic만 always 업로드한다.
 - strict 동적 loopback harness와 full corpus/녹화/지표는 별도 잔여 AC다. PR 필수 verify/외부리뷰 전 merge 금지.
+
+## 향후 작업 — #152 잔여 AC (PR167 병합 후)
+
+- 기준 head `525472325e547da7b7a1e9acd6e3a42065b838ff`, #152는 OPEN, 운영 배포·보호설정 변경 없음.
+- `eval-nightly`는 현재 fail-closed preflight만 수행한다. `MISSING_REQUIRED_SECRET`(exit2)와 `RUNTIME_NOT_CONFIGURED`(exit3)를 유지하고, 실제 runtime/recording/whole corpus가 연결되기 전에는 nightly 성공으로 표시하지 않는다.
+- 다음 부분 PR에서 기존 strict 동적 loopback 하네스를 재사용해 실제 nightly runtime 경계를 설계한다. 외부 DSN/model/secret/live fallback, 임의 Python callback, secret 출력·생성은 금지한다.
+- 전체 corpus 검색→근거→generation 및 다회대화 결과를 기본 suite/nightly 지표에 연결하고, 실제 결과·버전·provenance를 검증한다. 고정 공개 vector/cassette는 품질 증거로 승격하지 않는다.
+- Gemini 2.5 Flash 정책을 유지한 녹화 갱신은 별도 승인 작업이다. credential이 없으면 실행 완료로 처리하지 않으며, 실패 전파·무기록·비밀 없는 로그·artifact provenance를 먼저 검증한다.
+- `BE893` 운영 알림, `BE894/896` 대화 상태·되묻기, 한글 참조 순서 차이는 각각 별도 담당/needs-triage로 유지하고 query policy를 이 작업에서 수정하지 않는다.
+- 각 후속 PR은 최신 develop/외부 PR/담당을 재확인하고, 계획·AC·충돌파일 보고 → 회귀/full/strict/필수CI → 한국어 부분PR·외부리뷰 → merge 전 보고 순서를 지킨다.
