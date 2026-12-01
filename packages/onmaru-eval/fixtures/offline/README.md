@@ -31,7 +31,36 @@ cassette.json은 공개 합성 provider 응답을 실제 Adapter/Generator로 �
 HTTP client/live transport를 주입하지 않습니다. 설정 오류·중복 caseId·입력 누락·
 승인 변조·누락 cassette는 nonzero입니다. 정상 재생도 파일을 수정하지 않습니다.
 
-이 예제는 DB 검색이나 다회대화를 실행하지 않습니다. #152의 production corpus
+위 단일턴 예제는 DB 검색이나 다회대화를 실행하지 않습니다. #152의 production corpus
 schema snapshot/DB retrieval, dialog, 실제 야간 녹화·지표 변화 증거는 남아 있으며
 live에는 기존 자격 증명 설정이 필요합니다. 이 fixture는 schema/CLI 통합 회귀용
 소규모 표본이며 전체 품질 baseline을 대체하지 않습니다.
+
+명시적으로 선택하는 실제 다회대화 CLI는 다음과 같습니다.
+
+```sh
+uv run onmaru-eval dialog \
+  --scenario packages/onmaru-eval/fixtures/offline/dialog-cases.json \
+  --offline-runtime packages/onmaru-eval/fixtures/offline/dialog-runtime.json \
+  --output /tmp/onmaru-dialog.json
+```
+
+`dialog-cases.json`은 closed public scenario이고 각 turnId는 고유합니다.
+`dialog-runtime.json`의 공개 GenerationInput은 격리 DB 검색 결과에서 추출한 고정
+artifact입니다. 이 OS CLI 경로의 backend는 PUBLIC_OFFLINE이며 DB 검색을 재실행하지
+않습니다. 실제 planner의 매 턴 승인과 materialized 입력의 승인이 같아야 생성합니다.
+초기 추천과 다른 곳 추천은 실제 EvidenceGenerator의 PLAYBACK_ONLY 응답으로 context를
+만들고 EXPLAIN은 PLAN_ONLY입니다. expected는 실행 후 판정에만 쓰입니다.
+
+DSN/model/secret/live/factory 문자열 설정이나 환경변수 선택 경로는 없습니다.
+중복 JSON/ID, unknown key, public false, 누락 입력/기록, 경로탈출/심볼릭링크와
+권한·버전·근거·철회 불일치는 실패합니다. 실패 및 평가 turn/clarify bound 초과는
+실제 CLI exit1입니다. bound는 production 대화 루프 구현의 완료 증거가 아닙니다.
+행동 보고서의 latencyMs만 제외해 결정성을 비교하며 기존 성능 측정/관문은 유지합니다.
+기존 run/compare/legacy dialog 기본 동작과 gate 임계값은 바꾸지 않습니다.
+
+격리 DB 검증은 Python 전용 typed DialogRuntimeHook을 명시적으로 전달해 같은 CLI
+parser/handler를 in-process로 실행합니다. PYTHON_HARNESS 표시는 DB임을 보증하지
+않으며, 실제 DB 증거는 strict 하네스 테스트에 한정됩니다. 이 hook은 환경이나 CLI
+문자열로 선택할 수 없고 동일 scenario/권한/승인/근거 검증을 통과해야 합니다.
+production BE 저장·staging, live-nightly/secret, 전체 corpus 평가는 여전히 미완료입니다.

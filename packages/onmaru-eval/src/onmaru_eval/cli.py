@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from onmaru_eval.compare import compare_reports, generate_markdown_comparison
+from onmaru_eval.dialog_cli import DialogRuntimeHook, dialog_command
 from onmaru_eval.gates.evaluator import evaluate_gates, load_thresholds
 from onmaru_eval.metrics.flexibility import compute_flexibility_metrics
 from onmaru_eval.models import EvalReport
@@ -156,12 +157,18 @@ def compare_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, dialog_hook: DialogRuntimeHook | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="onmaru-eval",
         description="OnMaru regression evaluation and flexibility metrics runner.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+    dialog_parser = subparsers.add_parser("dialog", help="Replay closed public dialog scenarios.")
+    dialog_parser.add_argument("--scenario", required=True)
+    dialog_parser.add_argument("--offline-runtime", default=None)
+    dialog_parser.add_argument("--output", default=None)
+    dialog_parser.add_argument("--max-turns", type=int, default=8)
+    dialog_parser.add_argument("--max-clarifications", type=int, default=3)
 
     # run command
     run_parser = subparsers.add_parser("run", help="Run evaluation suite.")
@@ -204,6 +211,10 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+    if args.command == "dialog":
+        return dialog_command(args, dialog_hook)
+    if dialog_hook is not None:
+        parser.error("Python dialog hook is only supported for the dialog command")
 
     if args.command == "run":
         return run_command(args)
