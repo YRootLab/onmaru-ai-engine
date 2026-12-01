@@ -118,6 +118,7 @@ def validate_output(
         return Claim.model_validate({
             **claim.model_dump(by_alias=True, exclude={"fact_id"}),
             "tier": claim_tier,
+            "supportType": fact.support_type,
         })
 
     places = []
