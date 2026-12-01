@@ -1031,3 +1031,11 @@ Continuation checkpoint (2026-11-24, production execution):
 - 승인: closed public offline CLI와 명시 Python typed hook의 DB하네스 경로를 구분. 환경/CLI DSN·model·secret·live·factory 문자열 경로 금지. Actual approval/evidence/context 검증 유지, 기존 run/legacy/gate 보존.
 - 실패·bound의 실제 CLI nonzero, 정상 다회/PLAN_ONLY/state/결정성/network0 및 full/strict/필수CI/외부리뷰 준비. #152/live/전체corpus/secret/BE staging 미완료 유지.
 - 신규 CLI 회귀40개, 일반1423passed128skipped, strict82passed0skip, ruff/mypy262files 및 기존 shell/PR gate 통과. OS subprocess는 공개 materialized 입력만, 실제 DB는 in-process Python typed hook으로 분리. 외부리뷰/필수CI/merge 전 검토 대기.
+- 신규 CLI 회귀40개, 일반1423passed128skipped, strict82passed0skip, ruff/mypy262files 및 기존 shell/PR gate 통과. OS subprocess는 공개 materialized 입력만, 실제 DB는 in-process Python typed hook으로 분리. 외부리뷰/필수CI/merge 전 검토 대기.
+
+## #152 nightly fail-closed preflight (후속 부분 PR)
+- 기준 develop c993bb1에서 최신 이슈/외부 PR/담당을 재확인했다. AI 외부 PR 없음/#152 담당없음/BE893 OPEN 담당없음이다.
+- 기존 eval-nightly는 고정 5432+sleep와 DB 미연결 기본 run-all을 실행하고 `|| true`로 실패를 숨기며 평가 report를 업로드했다.
+- 승인된 최소범위에서 secret 공백/누락은 MISSING_REQUIRED_SECRET exit2, fake/nonempty secret은 RUNTIME_NOT_CONFIGURED exit3로 구분한다. 실제 runtime/녹화/전체 corpus는 실행하지 않는다.
+- 스케줄/Gemini 2.5 Flash secret 이름은 유지하고, secret 값/새 credential/live 호출은 금지한다. 성공 평가 artifact는 발행하지 않고 safe enum diagnostic만 always 업로드한다.
+- strict 동적 loopback harness와 full corpus/녹화/지표는 별도 잔여 AC다. PR 필수 verify/외부리뷰 전 merge 금지.
