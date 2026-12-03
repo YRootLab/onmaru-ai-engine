@@ -9,7 +9,7 @@ from contextlib import AbstractContextManager
 from copy import deepcopy
 from typing import Any, Literal
 
-from pydantic import Field, computed_field, model_validator
+from pydantic import Field, StrictBool, computed_field, model_validator
 
 from onmaru_ai.contracts.models import (
     ConversationContext,
@@ -30,6 +30,8 @@ class DialogExpectation(EvalModel):
     operation: Literal["RECOMMEND", "EXPLAIN", "COMPARE", "REFINE"] | None = None
     targets: tuple[str, ...] | None = None
     clarification: bool | None = None
+    result_place_ids: tuple[str, ...] | None = Field(default=None, alias="resultPlaceIds")
+    grounded: StrictBool | None = None
 
 
 class DialogTurn(EvalModel):
@@ -59,6 +61,7 @@ class DialogTurnRecord(EvalModel):
     context_before: ConversationContext
     context_after: ConversationContext
     grounded: bool = False
+    expectation_matched: bool | None = None
 
 
 class DialogReport(EvalModel):
@@ -229,6 +232,10 @@ class RuntimeDialogRunner:
                         context = context.model_copy(update={"loop": clarifications})
                         if clarifications > self._max_clarifications:
                             error = "CLARIFICATION_LIMIT"
+                    # Judge only the completed observation, never the input to execution/state.
+                    matched = (
+                        _matches(turn.expected, observed) if turn.expected is not None else None
+                    )
                     records.append(
                         DialogTurnRecord(
                             stage=turn.stage,
@@ -236,9 +243,10 @@ class RuntimeDialogRunner:
                             context_before=before,
                             context_after=context.model_copy(deep=True),
                             grounded=grounded,
+                            expectation_matched=matched,
                         )
                     )
-                    if turn.expected is not None and not _matches(turn.expected, observed):
+                    if matched is False:
                         expectations_match = False
                     if error:
                         break
@@ -263,6 +271,16 @@ def _matches(expected: DialogExpectation, observed: dict[str, Any]) -> bool:
         (expected.route is None or observed.get("route") == expected.route)
         and (expected.operation is None or frame.get("operation") == expected.operation)
         and (expected.targets is None or tuple(frame.get("targetPlaceIds", ())) == expected.targets)
+        and (expected.grounded is None or observed.get("grounded") is expected.grounded)
+        and (
+            expected.result_place_ids is None
+            or (
+                observed.get("grounded") is True
+                and tuple(
+                    place["placeId"] for place in observed["proposal"]["places"]
+                ) == expected.result_place_ids
+            )
+        )
         and (
             expected.clarification is None
             or (observed.get("route") == "CLARIFY_OR_SCOPE") == expected.clarification

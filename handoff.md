@@ -1,5 +1,12 @@
 # Handoff
 
+## #152 offline dialog outcome evaluation follow-up
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/152 (OPEN); branch `feature/152-dialog-result-expectations`, base `origin/develop` a10b72f.
+- Investigated #153–169 merged seams and open #170 contextTransition contract. Scope: optional actual generated result-place/grounding expectations, evaluated after execution only; strict disposable DB multi-turn regression plus public CLI fixture assertions. Production planner/context/hash/cassette contracts stay outside this change.
+- Verification: wrong expected place/grounding produces EXPECTATION_MISMATCH/exit1 while actual retrieval/evidence/generation/context remain identical, including actual DB re-execution. PLAN_ONLY cannot satisfy resultPlaceIds (including empty lists); subprocess CLI rejects wrong results with HTTP calls forbidden. Focused CLI/runtime 55 passed, strict disposable PG17/pg_search0.27.0/vector0.8.6 84 passed/0 skipped; full suite/static/gates recorded in draft PR.
+- Remaining: draft PR CI/review; no merge authorized here. #170 changes only a separate regression in the shared DB test file; no production contract/hash/context or cassette changes here. #152 whole-corpus/live-nightly/secret AC remain incomplete. Nightly still invokes only `scripts/nightly_preflight.py`, not a corpus runtime; public bundles/fixed vectors/cassettes cannot establish active corpus/model quality. No secret access, live provider, deployment, production corpus or staging evidence.
+
 Current work (Issue #133: [Orchestration] 계획 v2(steps[])와 닫힌 도구: resolve·search·similar·nearby·facts):
 - Issue: [#133](https://github.com/YRootLab/onmaru-ai-engine/issues/133), branch `feature/133-orchestration-plan-v2-steps` from `develop`.
 - Goal: Execute multi-clause complex queries via deterministic closed tool plan steps (max 4 steps), support intent templates (`SIMILAR_PLACES`, `ITINERARY`), provide seamless backward compatibility for v1 plans on the v2 engine path, enforce step count and candidate bounds, and gate behind feature flag.

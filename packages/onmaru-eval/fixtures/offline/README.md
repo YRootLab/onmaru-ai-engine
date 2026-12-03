@@ -52,6 +52,17 @@ artifact입니다. 이 OS CLI 경로의 backend는 PUBLIC_OFFLINE이며 DB 검�
 초기 추천과 다른 곳 추천은 실제 EvidenceGenerator의 PLAYBACK_ONLY 응답으로 context를
 만들고 EXPLAIN은 PLAN_ONLY입니다. expected는 실행 후 판정에만 쓰입니다.
 
+각 turn의 선택적 `expected.resultPlaceIds`는 검증된 생성 proposal의 장소 ID를
+**순서까지 동일하게** 비교합니다. planner의 `expected.targets`(참조 대상)와 별개이며,
+GENERATE가 실제 grounded 성공한 경우에만 만족할 수 있습니다. PLAN_ONLY는 빈 목록도
+만족하지 못합니다. `expected.grounded`는 실제 grounded boolean을 비교합니다.
+공개 예제는 첫 추천 `p-tourapi-bukchon`, 다른 곳 추천 `p-tourapi-jeonju` 및
+PLAN_ONLY의 grounded=false를 명시합니다. 보고서의 turn별 `expectation_matched`는
+판정 결과이고 기대값이 없거나 실행 예외로 판정하지 못하면 null입니다.
+틀린 기대값은 모든 정상 turn 실행/상태 확정 후 EXPECTATION_MISMATCH와 exit1을
+만들며, 검색 입력·승인·근거·생성·후속 context를 수정하거나 grounded 횟수를 낮추지
+않습니다. 이 판정은 추천 정답의 공개 합성 회귀이며 전체 corpus 품질 측정은 아닙니다.
+
 DSN/model/secret/live/factory 문자열 설정이나 환경변수 선택 경로는 없습니다.
 중복 JSON/ID, unknown key, public false, 누락 입력/기록, 경로탈출/심볼릭링크와
 권한·버전·근거·철회 불일치는 실패합니다. 실패 및 평가 turn/clarify bound 초과는

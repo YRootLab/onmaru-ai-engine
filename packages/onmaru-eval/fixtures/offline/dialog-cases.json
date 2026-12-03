@@ -21,18 +21,31 @@
         {
           "query": "한적한 장소 추천",
           "stage": "GENERATE",
-          "turnId": "1"
+          "turnId": "1",
+          "expected": {
+            "resultPlaceIds": [
+              "p-tourapi-bukchon"
+            ],
+            "grounded": true
+          }
         },
         {
           "query": "다른 곳 추천",
           "stage": "GENERATE",
-          "turnId": "2"
+          "turnId": "2",
+          "expected": {
+            "resultPlaceIds": [
+              "p-tourapi-jeonju"
+            ],
+            "grounded": true
+          }
         },
         {
           "query": "첫 번째 곳 설명",
           "stage": "PLAN_ONLY",
           "expected": {
-            "operation": "EXPLAIN"
+            "operation": "EXPLAIN",
+            "grounded": false
           },
           "turnId": "3"
         }

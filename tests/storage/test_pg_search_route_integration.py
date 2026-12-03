@@ -65,7 +65,7 @@ class SearchCase:
     "normal", "topic", "missing", "span", "revoke", "version", "authority", "unsupported",
     "topic-missing", "expectation", "excluded", "topic-authority",
     "compare",
-    "broad-regions",
+    "broad-regions", "result-expectation", "grounding-expectation",
 ])
 def test_validated_dialog_runtime(
     search_case: SearchCase, dsn: str, fault: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
@@ -134,6 +134,9 @@ def test_validated_dialog_runtime(
         payload["turns"][0]["expected"] = {"targets": ["fixture-only-answer"]}
     if fault == "compare":
         payload["authorityBounds"]["filters"]["placeIds"] = [d.source_id for d in documents[:2]]
+        payload["turns"][0]["expected"] = {
+            "resultPlaceIds": [d.source_id for d in documents[:2]], "grounded": True,
+        }
         payload["turns"] = [payload["turns"][0], {
             "query": "첫 번째랑 두 번째 비교", "stage": "PLAN_ONLY",
             "expected": {"operation": "COMPARE"},
@@ -193,6 +196,9 @@ def test_validated_dialog_runtime(
 
     for index, turn in enumerate(payload["turns"], 1):
         turn["turnId"] = str(index)
+    if fault in {"normal", "result-expectation", "grounding-expectation"}:
+        for turn, doc in zip(payload["turns"][:2], documents[:2], strict=True):
+            turn["expected"] = {"resultPlaceIds": [doc.source_id], "grounded": True}
     source = tmp_path / "public-cases.json"
     source.write_text(json.dumps({
         "schemaVersion": "eval-public-dialog.v1", "publicFixture": True, "cases": [payload],
@@ -201,6 +207,29 @@ def test_validated_dialog_runtime(
     status = main(["dialog", "--scenario", str(source), "--output", str(output)],
                   dialog_hook=DialogRuntimeHook(factory, catalog))
     body = json.loads(output.read_text())
+    if fault in {"result-expectation", "grounding-expectation"}:
+        # Re-run actual SQL/evidence/generation with poisoned judge inputs only.
+        assert status == 0
+        baseline = body["cases"][0]
+        if fault == "result-expectation":
+            payload["turns"][0]["expected"]["resultPlaceIds"] = ["wrong-generated-place"]
+        else:
+            payload["turns"][0]["expected"]["grounded"] = False
+        source.write_text(json.dumps({
+            "schemaVersion": "eval-public-dialog.v1", "publicFixture": True, "cases": [payload],
+        }, ensure_ascii=False))
+        status = main(["dialog", "--scenario", str(source), "--output", str(output)],
+                      dialog_hook=DialogRuntimeHook(factory, catalog))
+        body = json.loads(output.read_text())
+        failed = body["cases"][0]
+        assert failed["error"] == "EXPECTATION_MISMATCH"
+        assert failed["context"] == baseline["context"]
+        assert failed["grounded_generation_turns"] == 2
+        assert load_turns == [1, 2, 4, 5]
+        assert failed["turns"][0]["expectation_matched"] is False
+        for before, after in zip(baseline["turns"], failed["turns"], strict=True):
+            assert before["observed"] == after["observed"]
+            assert before["context_after"] == after["context_after"]
     assert body["backend"] == "PYTHON_HARNESS"
     data = body["cases"][0]
     report = DialogReport.model_validate({key: data[key] for key in (
