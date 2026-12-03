@@ -35,4 +35,4 @@ with psycopg.connect(os.environ["ONMARU_TEST_POSTGRES_DSN"]) as db:
     assert db.execute("SELECT to_regclass(%s)", ("ai.chunks_search_bm25_idx",)).fetchone()[0]
 print("Production migrations and pinned PG17/pg_search0.27.0/vector0.8.6 verified")
 '
-uv run pytest tests/storage/test_pg_search_route_integration.py -q
+uv run pytest tests/storage/test_pg_search_route_integration.py -q "$@"

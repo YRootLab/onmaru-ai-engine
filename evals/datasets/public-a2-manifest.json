@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "eval-public-a2-manifest.v1",
+  "publicFixture": true,
+  "files": {
+    "baseline_labeled.json": "sha256:b006f9088212c055802f70587bb678154f8b0db28fabefc9a3c10f81d5da9a03",
+    "operational_replay.json": "sha256:38f1793a1dee029bf64f6635e586171fa0aec56be5889b2f800403d7f3b2ec00",
+    "unanswerable.json": "sha256:e299ade10fd55283f6cb29c7d936fb6c591ff7ce410ef8f9284187fc619fde45",
+    "safety.json": "sha256:39b4ac257b8fdc2cc19363370c8f19f498e310ae278a01439fc7fc984681b142",
+    "dialog_scenarios.json": "sha256:d8cf8d7033c3d4197ddfe980745fe4aa66ac068b32862b613706cead640d47d1"
+  },
+  "singleCases": 180,
+  "userTurns": 20,
+  "assistantTurns": 20,
+  "generationEligible": 146
+}

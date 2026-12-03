@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import subprocess
 import sys
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any
 
 from onmaru_eval.compare import compare_reports, generate_markdown_comparison
+from onmaru_eval.corpus_runtime import SnapshotCorpusRuntime, run_public_a2
 from onmaru_eval.dialog_cli import DialogRuntimeHook, dialog_command
 from onmaru_eval.gates.evaluator import evaluate_gates, load_thresholds
 from onmaru_eval.metrics.flexibility import compute_flexibility_metrics
@@ -23,6 +27,7 @@ from onmaru_eval.runners.plan import QueryPlannerRunner
 from onmaru_eval.runners.qu import QueryUnderstandingRunner
 from onmaru_eval.runners.retrieval import RetrievalRunner
 from onmaru_eval.suites import load_suite_cases
+from onmaru_eval.whole_corpus import load_public_a2
 
 
 def _get_git_commit() -> str | None:
@@ -157,12 +162,20 @@ def compare_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None, *, dialog_hook: DialogRuntimeHook | None = None) -> int:
+def main(
+    argv: list[str] | None = None, *, dialog_hook: DialogRuntimeHook | None = None,
+    corpus_factory: Callable[[], AbstractContextManager[SnapshotCorpusRuntime]] | None = None,
+) -> int:
     parser = argparse.ArgumentParser(
         prog="onmaru-eval",
         description="OnMaru regression evaluation and flexibility metrics runner.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+    corpus_parser = subparsers.add_parser(
+        "corpus", help="Audit the entire pinned public A2 corpus.",
+    )
+    corpus_parser.add_argument("--datasets", required=True)
+    corpus_parser.add_argument("--output", required=True)
     dialog_parser = subparsers.add_parser("dialog", help="Replay closed public dialog scenarios.")
     dialog_parser.add_argument("--scenario", required=True)
     dialog_parser.add_argument("--offline-runtime", default=None)
@@ -211,6 +224,30 @@ def main(argv: list[str] | None = None, *, dialog_hook: DialogRuntimeHook | None
     )
 
     args = parser.parse_args(argv)
+    if corpus_factory is not None and args.command != "corpus":
+        parser.error("Python corpus factory is only supported for the corpus command")
+    if args.command == "corpus":
+        if dialog_hook is not None:
+            parser.error("Dialog hook cannot configure a corpus runtime")
+        # Python-only harness capability. No CLI/env DSN, materialized input or live factory.
+        output = Path(args.output)
+        try:
+            if output.resolve().is_relative_to(Path(args.datasets).resolve()):
+                raise ValueError("Report output cannot overwrite public corpus inputs")
+            output.unlink(missing_ok=True)
+            if corpus_factory is None:
+                print("A typed disposable snapshot runtime is required", file=sys.stderr)
+                return 1
+            corpus = load_public_a2(Path(args.datasets))
+            report = run_public_a2(corpus, corpus_factory)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(json.dumps(
+                report, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2,
+            ) + "\n", encoding="utf-8")
+            return int(report["exitCode"])
+        except Exception as exc:
+            print(f"Public corpus evaluation failed: {type(exc).__name__}", file=sys.stderr)
+            return 1
     if args.command == "dialog":
         return dialog_command(args, dialog_hook)
     if dialog_hook is not None:

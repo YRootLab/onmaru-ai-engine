@@ -14,3 +14,8 @@ Untriaged ideas captured during work. Triage each item into a local note, an exi
 - 평가 seam은 실패/미지원 턴을 확정 target/답변으로 승격하지 않는 회귀와 한계 기록만 추가한다. Production query policy는 이번 부분 범위 밖이며 기존 #129(닫힘)/#152와 대조해 후속 triage가 필요하다.
 
 ## Resolved
+
+- #152 Tier B SQL/transaction 문제는 PR #173 (develop37ddce6)으로 해결됐다.
+  PR172에 원본 구현과 새 회귀5건을 보존해 통합하고 strict95 passed/0 skipped로
+  검증했다. 전체 A2의 InFailedSqlTransaction은 97→0이며 승인 fact/corpus 부족에
+  따른 grounded0/146/exit1은 남는다. 증거: `evals/reports/public-a2-offline-coverage.md`.

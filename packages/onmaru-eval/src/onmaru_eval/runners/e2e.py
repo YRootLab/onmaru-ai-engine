@@ -84,8 +84,10 @@ class E2ERunner(BaseRunner):
     def request_versions(self) -> Versions | None:
         return self._request_versions
 
-    def run_case(self, case: EvaluationCase) -> CaseExecutionResult:
-        result = self._run_case(case)
+    def run_case(
+        self, case: EvaluationCase, *, recommendation_only: bool = False,
+    ) -> CaseExecutionResult:
+        result = self._run_case(case, recommendation_only=recommendation_only)
         return result.model_copy(update={"tags": case.tags})
 
     def run_turn(
