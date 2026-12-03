@@ -1067,9 +1067,3 @@ Continuation checkpoint (2026-11-24, production execution):
 - 공개 contract fixture 7개 및 HTTP/단위 회귀 추가. 기존 맥락 없는 fixture/hash 유지; dialog 승인·evidence hash 갱신, cassette 응답 변경/재녹화 없음. storage 회귀는 context 추가에 따른 hash 차이를 검증한다.
 - 검증: focused359 passed + legacy null/hash 회귀1 passed(transition suite16), 전체1463 passed/128 skipped, strict DB82 passed/0 skipped, Ruff 및 mypy265files, shell eval re-exec, PR gate128cases/12rules, held-out100 및 schema cmp 통과. Container image build/smoke 결과는 PR 검증 기록에 추가.
 - PR 전 branch/log/improvements/Issue/열린PR 대조 완료. #152 OPEN, BE #917 OPEN, paired BE consumer PR는 아직 없음; 이번 부분 구현으로 이슈 자동종료/merge하지 않음.
-
-## #152 Tier B follow-up — draft review pending
-- Issue https://github.com/YRootLab/onmaru-ai-engine/issues/152 remains OPEN; branch fix/152-tier-b-evidence-schema starts at origin/develop f0a6163. PR #172 remains untouched.
-- Disposable PG17.12 / pg_search0.27.0 / vector0.8.6 reproduced UndefinedColumn 42703 and subsequent InFailedSqlTransaction 25P02. Both Tier B queries now use documents.source_id; caught optional queries use savepoints. Evidence/retrieval policy unchanged.
-- Verification: 5 new real DB regressions; strict storage+lifecycle 144 passed/0 skipped, general 1469 passed/135 skipped, Ruff/mypy265files, shell re-exec, PR gate128cases/12rules and held-out100/schema cmp passed.
-- Next: coordinator reviews the separate draft PR before any merge; #152 broader AC/live-nightly/whole-corpus/secret work remains. No private or active corpus, secrets, live providers, production DB or deployment accessed.
