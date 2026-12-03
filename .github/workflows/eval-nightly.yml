@@ -27,12 +27,15 @@ jobs:
       - name: Run fail-closed nightly preflight
         id: preflight
         run: |
+          # Never publish a diagnostic left by an earlier invocation.
+          rm -f "$RUNNER_TEMP/nightly-diagnostic.json"
           set +e
           python scripts/nightly_preflight.py \
             --status "$RUNNER_TEMP/nightly-diagnostic.json" \
             > "$RUNNER_TEMP/nightly-preflight.stdout"
           code=$?
           case "$code" in
+            0) echo "Nightly preflight unexpectedly succeeded; runtime is not configured."; code=1 ;;
             2) echo "Nightly preflight: required secret is unavailable." ;;
             3) echo "Nightly runtime is not configured; no evaluation was run." ;;
             *) echo "Nightly preflight returned an unrecognized status." ;;
