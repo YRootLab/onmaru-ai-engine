@@ -530,7 +530,11 @@ def test_snapshot_search_to_actual_e2e_generation(
                 shown_place_ids=observed_ids,
             )
             again = runner.run_turn(case, conversation_context=context)
-            assert result.observed["proposal"] == again.observed["proposal"]
+            # The contextual plan includes CONTINUE, so its approval/artifact hash differs.
+            first_proposal = dict(result.observed["proposal"])
+            contextual_proposal = dict(again.observed["proposal"])
+            assert first_proposal.pop("planHash") != contextual_proposal.pop("planHash")
+            assert first_proposal == contextual_proposal
             assert result.observed["grounded"] is True
             next_plan = runner.observe_plan(EvaluationCase(
                 id="observed-reference", query="첫 번째 곳 설명", expected=CaseExpected(),

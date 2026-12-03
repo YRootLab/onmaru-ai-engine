@@ -15,6 +15,7 @@ from .vocabulary import (
     ClaimKind,
     ClarificationQuestionCode,
     ConceptCode,
+    ContextTransition,
     FailureReasonCode,
     FailureStage,
     PlanReasonCode,
@@ -429,6 +430,9 @@ class PlanProposal(ClosedModel):
     steps: tuple[PlanStep, ...] | None = None
     step_summary: StepSummary | None = None
     failure_code: FailureReasonCode | None = None
+    context_transition: ContextTransition | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def validate_steps_bounds(self) -> Self:
@@ -460,6 +464,12 @@ class PlanProposal(ClosedModel):
             valid_mode = self.retrieval_mode == expected[self.route]
         sql = self.route in ("SQL_ONLY", "SQL_PLUS_RETRIEVAL")
         clarify = self.route == "CLARIFY_OR_SCOPE"
+        if self.context_transition is not None and (
+            clarify
+            or self.failure_code is not None
+            or (self.step_summary is not None and self.step_summary.decision == "ASK")
+        ):
+            raise ValueError("context transition requires a successful answer plan")
         if (
             not valid_mode
             or bool(self.requested_canonical_fields) != sql
