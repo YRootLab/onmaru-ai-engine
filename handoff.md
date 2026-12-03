@@ -1,5 +1,16 @@
 # Handoff
 
+## #152 nightly diagnostic freshness and unexpected success guard
+
+- Issue: https://github.com/YRootLab/onmaru-ai-engine/issues/152 (partial; stays open).
+- Branch: `fix/152-nightly-diagnostic-fail-closed`, base `origin/develop` `b13815a`.
+- Rechecked #152/comments and all open AI PRs (none): merged #167 already handles missing/blank secrets and unconfigured runtime; do not duplicate that implementation.
+- Remaining local gap: the workflow accepts an unexpected preflight exit 0 and can retain a prior diagnostic if Python fails before writing. Remove the old diagnostic before execution and reject unexpected success while preserving nonzero process failures.
+- Verified the actual YAML step with Bash using only fake/missing credentials: missing/blank secret, runtime not configured, unexpected zero, command failure propagation and stale diagnostic removal (10 focused tests). Regression reproduced before the fix: 3 failed / 7 passed; after fix: 10 passed.
+- Offline suite: 1436 passed, 128 skipped (live smoke disabled and Gemini credential removed from the test process); Ruff clean and mypy clean on 264 source files. No live model/API, secret lookup/change, deployment, or gate weakening.
+- Existing shell version tests and PR baseline comparison passed (12/12 rules); those planning gates do not measure live retrieval/generation.
+- Next: draft PR CI/review. #152 remains OPEN: runtime wiring, whole-corpus/recording and live Gemini acceptance evidence are not provided by this change; the existing preflight intentionally fails even with a nonempty secret.
+
 Current work (Issue #133: [Orchestration] 계획 v2(steps[])와 닫힌 도구: resolve·search·similar·nearby·facts):
 - Issue: [#133](https://github.com/YRootLab/onmaru-ai-engine/issues/133), branch `feature/133-orchestration-plan-v2-steps` from `develop`.
 - Goal: Execute multi-clause complex queries via deterministic closed tool plan steps (max 4 steps), support intent templates (`SIMILAR_PLACES`, `ITINERARY`), provide seamless backward compatibility for v1 plans on the v2 engine path, enforce step count and candidate bounds, and gate behind feature flag.
