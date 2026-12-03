@@ -29,7 +29,7 @@ def offline_runtime() -> Iterator[E2ERunner]:
 
     root = Path(__file__).resolve().parents[1] / "fixtures/offline"
     data = GenerationInput.model_validate(
-        json.loads((root / "runtime.json").read_text())["inputs"]["public-generation"]
+        json.loads((root / "dialog-unit-generation.json").read_text())
     )
     yield E2ERunner(
         request_versions=data.current_versions,

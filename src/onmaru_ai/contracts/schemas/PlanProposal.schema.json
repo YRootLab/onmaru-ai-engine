@@ -211,6 +211,15 @@
       "title": "ConceptCode",
       "type": "string"
     },
+    "ContextTransition": {
+      "description": "Resolver decision for a successfully built answer plan with context.",
+      "enum": [
+        "CONTINUE",
+        "RESET"
+      ],
+      "title": "ContextTransition",
+      "type": "string"
+    },
     "FailureReasonCode": {
       "description": "Standardized failure reason codes for plan/execute diagnostic summaries.",
       "enum": [
@@ -1028,6 +1037,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/FailureReasonCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "contextTransition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ContextTransition"
         },
         {
           "type": "null"
