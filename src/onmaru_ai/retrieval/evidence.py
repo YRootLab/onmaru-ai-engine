@@ -71,7 +71,8 @@ class EvidenceSelector:
                     continue
             elif snapshot is not None:
                 try:
-                    rows = snapshot.connection.execute(
+                    rows = _optional_rows(
+                        snapshot,
                         """SELECT f.start_offset, f.end_offset, f.fact_text, d.normalized_text
                          FROM ai.reviewed_facts f
                          JOIN ai.chunks c USING (revision_id, chunk_id)
@@ -91,7 +92,7 @@ class EvidenceSelector:
                             str(cand["place_id"]),
                             str(cand["source_revision"]),
                         ),
-                    ).fetchall()
+                    )
                 except Exception:
                     logger.warning("Reviewed fact lookup unavailable; evidence selection skipped")
                     continue
@@ -122,22 +123,21 @@ class EvidenceSelector:
                     # Grounding Tier B: raw document chunk span
                     chunk_row = None
                     try:
-                        chunk_rows = snapshot.connection.execute(
+                        chunk_rows = _optional_rows(
+                            snapshot,
                             """SELECT c.start_offset, c.end_offset, c.chunk_text, d.normalized_text
                              FROM ai.chunks c
                              JOIN ai.documents d USING (revision_id, document_id)
                             WHERE c.revision_id=%s AND c.chunk_id=%s
-                              AND c.place_id=%s AND d.source_id=c.place_id
                               AND d.source_id=%s AND d.source_revision=%s
                               AND d.eligibility_status='PUBLIC'""",
                             (
                                 snapshot.versions.corpus_revision,
                                 chunk_id,
                                 str(cand["place_id"]),
-                                str(cand["place_id"]),
                                 str(cand["source_revision"]),
                             ),
-                        ).fetchall()
+                        )
                         def _matches_chunk(c_row: Mapping[str, Any]) -> bool:
                             s_off = int(c_row["start_offset"])
                             e_off = int(c_row["end_offset"])
@@ -301,18 +301,19 @@ class EvidenceSelector:
         missing_places = [p for p in requested if p not in places_with_evidence]
         if missing_places:
             try:
-                chunk_rows = snapshot.connection.execute(
-                    """SELECT c.chunk_id, c.place_id, c.start_offset, c.end_offset,
+                chunk_rows = _optional_rows(
+                    snapshot,
+                    """SELECT c.chunk_id, d.source_id AS place_id, c.start_offset, c.end_offset,
                               c.chunk_text, d.place_id AS corpus_place_uuid, d.source_id,
                               d.source_revision, d.source_type, d.region_code, d.category_code,
                               d.eligibility_status, d.normalized_text
                          FROM ai.chunks c
                          JOIN ai.documents d USING (revision_id, document_id)
-                        WHERE c.revision_id=%s AND c.place_id = ANY(%s)
-                          AND d.source_id=c.place_id AND d.eligibility_status='PUBLIC'
-                        ORDER BY c.place_id, c.ordinal""",
+                        WHERE c.revision_id=%s AND d.source_id = ANY(%s)
+                          AND d.eligibility_status='PUBLIC'
+                        ORDER BY d.source_id, c.ordinal""",
                     (snapshot.versions.corpus_revision, list(missing_places)),
-                ).fetchall()
+                )
                 for crow in chunk_rows:
                     pid = str(crow["place_id"])
                     cid = str(crow["chunk_id"])
@@ -393,6 +394,15 @@ class EvidenceSelector:
             selected_chunks.add(cat_chunk_id)
 
         return _evidence_set(plan, snapshot, tuple(selected))
+
+
+def _optional_rows(
+    snapshot: CorpusSnapshot, query: str, params: tuple[Any, ...],
+) -> list[dict[str, Any]]:
+    # The snapshot already owns a transaction. A nested transaction is a savepoint:
+    # roll back an optional SQL failure before its caller catches it and continues.
+    with snapshot.connection.transaction():
+        return snapshot.connection.execute(query, params).fetchall()
 
 
 def _evidence_set(

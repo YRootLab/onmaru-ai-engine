@@ -3,6 +3,7 @@
 ## 2026-12-03
 
 - #152: pin all five public A2 files and account for 200 user cases / 146 generation-eligible cases through a snapshot-only offline batch command; preserve provenance, deterministic results and explicit failures/missing dependent turns without claiming whole production corpus quality.
+- #152: Tier B evidence queries resolve public place IDs through documents.source_id; savepoints isolate caught optional SQL failures so required evidence retrieval can continue in the same snapshot. Real PostgreSQL regressions cover both selectors and failure recovery.
 
 - #152: offline dialog evaluation can assert actual generated place IDs and grounding after execution; incorrect expectations fail without changing retrieval, generation or confirmed conversation state, including the disposable PostgreSQL path.
 

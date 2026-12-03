@@ -12,10 +12,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 import psycopg
 import pytest
+from psycopg.abc import Params
 
 from onmaru_ai.contracts.models import ApprovedQueryPlan, HardFilters
 from onmaru_ai.embedding import EmbeddingProfile, EmbeddingService
@@ -892,6 +894,95 @@ def _approved_plan(snapshot: CorpusSnapshot, mode: str) -> ApprovedQueryPlan:
 def _vector_searcher(*, output_dimensions: int = 384) -> VectorSearcher:
     service = EmbeddingService(FixedBackend(output_dimensions=output_dimensions), profile=PROFILE)
     return VectorSearcher(service)
+
+
+@pytest.mark.parametrize(("selector_path", "optional_error"), [
+    ("ranked", None), ("places", None),
+    ("ranked", "chunks"), ("places", "chunks"), ("ranked", "reviewed"),
+])
+def test_tier_b_schema_and_optional_failure_recovery(
+    search_case: SearchCase, dsn: str, monkeypatch: pytest.MonkeyPatch,
+    selector_path: str, optional_error: str | None,
+) -> None:
+    """Public IDs live on documents; a failed optional span must preserve the snapshot."""
+    from onmaru_ai.contracts.models import CandidateSet
+    from onmaru_ai.retrieval.evidence import EvidenceSelector
+
+    _, documents, chunks, _ = _bundle()
+    with psycopg.connect(dsn, autocommit=True) as db:
+        db.execute((ROOT / "migrations/ai/003_reviewed_facts.sql").read_text())
+        doc, chunk = documents[1], chunks[1]
+        db.execute(
+            """INSERT INTO ai.reviewed_facts
+               (revision_id, fact_id, chunk_id, place_id, start_offset, end_offset,
+                fact_text, kind, support_type, time_scope, review_status, approved_by, approved_at)
+               VALUES (%s, 'required-fact', %s, %s, 0, %s, %s, 'FACT', 'HISTORICAL_FACT',
+                       'TIMELESS', 'APPROVED', 'synthetic-reviewer', now())""",
+            ("pg-search-route-integration", chunk.chunk_id, doc.source_id,
+             chunk.end_offset, chunk.chunk_text),
+        )
+
+    original_execute = psycopg.Connection.execute
+    injected = False
+
+    def execute_with_optional_failure(
+        self: psycopg.Connection[Any], query: Any, params: Params | None = None,
+        **kwargs: Any,
+    ) -> psycopg.Cursor[Any]:
+        nonlocal injected
+        target = "FROM ai.reviewed_facts f" if optional_error == "reviewed" else "FROM ai.chunks c"
+        if optional_error and not injected and target in str(query):
+            injected = True
+            # A real server-side error, so catching it alone leaves PostgreSQL INERROR.
+            return original_execute(self, "SELECT 1 / 0")
+        return original_execute(self, query, params, **kwargs)
+
+    monkeypatch.setattr(psycopg.Connection, "execute", execute_with_optional_failure)
+    selector = EvidenceSelector()
+    with search_case.store.snapshot() as snapshot:
+        plan = _approved_plan(snapshot, "HYBRID").model_copy(
+            update={"approved_route": "SQL_PLUS_RETRIEVAL"}
+        )
+        first_doc, first_chunk = documents[0], chunks[0]
+        if selector_path == "ranked":
+            candidates = CandidateSet.model_validate({
+                "schemaVersion": "ai-candidate-set.v1", "runId": str(plan.run_id),
+                "planHash": plan.approved_plan_hash, "versions": snapshot.versions,
+                "stage": "RERANK", "retrievalStatus": "COMPLETE", "latencyMs": 0,
+                "candidates": [],
+            })
+            evidence = selector.select_evidence(candidates, [{
+                "place_id": first_doc.source_id, "chunk_id": str(first_chunk.chunk_id),
+                "source_id": first_doc.source_id, "source_revision": first_doc.source_revision,
+                "corpus_place_uuid": str(first_doc.place_id),
+            }], snapshot=snapshot)
+        else:
+            evidence = selector.select_for_places(plan, [first_doc.source_id], snapshot=snapshot)
+
+        if optional_error == "reviewed":
+            assert not evidence.evidence  # Existing skip-on-review-lookup-failure behavior.
+        else:
+            assert len(evidence.evidence) == 1
+            item = evidence.evidence[0]
+            assert item.place_id == "p-tourapi-bukchon"
+            assert item.tier == ("A" if optional_error else "B")
+        if optional_error is None:
+            assert item.chunk_id == "20000000-0000-0000-0000-000000000001"
+            assert (item.start_offset, item.end_offset) == (0, len(first_doc.normalized_text))
+            assert item.source_revision == "fixture-r1"
+
+        # This required reviewed-fact query must still succeed in the same read-only snapshot.
+        required = selector.select_for_places(plan, ["p-tourapi-jeonju"], snapshot=snapshot)
+        assert [(ev.place_id, ev.tier) for ev in required.evidence] == [
+            ("p-tourapi-jeonju", "C")
+        ]
+        assert snapshot.connection.execute("SHOW transaction_isolation").fetchone() == {
+            "transaction_isolation": "repeatable read"
+        }
+        assert snapshot.connection.execute("SHOW transaction_read_only").fetchone() == {
+            "transaction_read_only": "on"
+        }
+    assert injected == (optional_error is not None)
 
 
 def test_pg_search_lexical_korean_filters_and_topk_order(search_case: SearchCase) -> None:

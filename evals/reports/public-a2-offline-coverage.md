@@ -43,10 +43,16 @@ mypy268 source files, 원본 dataset integrity/PII/leakage, shell version tests,
 [draft PR #172](https://github.com/YRootLab/onmaru-ai-engine/pull/172)이며 exact-head
 GitHub CI와 외부 리뷰는 PR에서 별도로 확인한다.
 
+PR #173 merge `37ddce6637ffbc24d51ef635cbe062b2adba02fb`를 통합한 재검증은
+focused evaluator/dialog/evidence/grounding **84 passed**, disposable strict DB
+**95 passed/0 skipped**, Ruff/mypy268 files 및 diff check 통과다. 기존 A2 회귀 6건과
+새 Tier B/savepoint 회귀 5건을 모두 보존했다. 전체 A2 두 실행의 동일성과 위 계수는
+유지되며, SQL/savepoint 수정에 따른 오류 관측 변경 때문에 아래 result hash는 갱신했다.
+
 - 공개 A2 manifest hash:
   `sha256:8e2e089523f0226cd817a45e3cb5fc8ffb21075ee5e3a5a3798dc45fc6bfa3ac`
 - 동일 두 실행의 result hash:
-  `sha256:1ea9b8ac1958212d97396371a41620d0c8a324329b8fd5389db6a3e7629dbd08`
+  `sha256:af177c09359a024ae9b6e397edc40a727c48521624b38c2aa15e8022bfe85ac6`
 - snapshot corpus revision: `pg-search-route-integration`, documentCount3,
   reviewedFactsCount0, profile `integration-e5-384` (고정 합성 vector).
 - snapshot manifest hash:
@@ -65,14 +71,18 @@ import를 거쳐 EvidenceSelector→GenerationInput→EvidenceGenerator/GeminiAd
 입력까지 조립한 뒤 실패하며 HTTP fallback은 없다. 원문 hash 변조와 실행 중
 cassette bytes 변경도 실패한다. 이 좁은 성공을 위 A2 결과에 대입하지 않는다.
 
-기존 production evidence fallback의 오류도 드러났다. 전체 실행의 97개 retrieval
-시도는 최종 `generationError=InFailedSqlTransaction`이고 22개 실행은
-`UNSUPPORTED_OPERATION`이다. 현재 `EvidenceSelector`의 검토 fact가 없는 Tier B
-fallback SQL은 `ai.chunks`에 없는 `c.place_id`를 참조한다. 해당 예외를 내부에서
-삼킨 뒤 같은 transaction으로 후속 SQL을 실행하는 구조가 관측된 aborted transaction과
-일치한다. 이는 코드·schema 대조에 따른 원인 추정이며, 모든 실패를 데이터 부재만으로
-분류하지 않는다. 이번 승인 범위에서는 production evidence policy/SQL을 수정하지
-않았고 아래 #152 잔여 조건과 `improvements.md`에 연결했다.
+통합 전에는 97개 retrieval 시도의 최종 오류가 `InFailedSqlTransaction`이었다.
+Tier B의 없는 column 참조와 optional 조회의 transaction poisoning은 PR #173에서
+수정됐다. 두 query는 `documents.source_id`를 사용하고, 잡아서 계속하는 optional
+조회는 savepoint로 격리한다. 이 구현은 최신 develop과 파일 hash가 동일하며
+이번 통합에서 추가 수정하지 않았다. 기존 evidence/claim 정책도 유지한다.
+
+통합 후 전체 A2에서는 `InFailedSqlTransaction`이 **0건**이며, 검토 fact가 없는
+생성 입력 경계에서 `generationError=ValueError`가 97건이다. 별도로 미지원
+operation은 `UNSUPPORTED_OPERATION` 22건이다. raw Tier B span이 동작하더라도
+이 strict 생성 loader에는 승인 fact가 필요하므로 현재 fact0 snapshot의 생성
+입력0/grounded0/146/exit1은 유지된다. SQL 오류 해결을 전체 corpus 완료나 생성
+성공으로 승격하지 않는다.
 
 ## 전체 corpus 완료를 막는 정확한 잔여 조건
 
@@ -93,8 +103,7 @@ bundle이 존재하는지는 확인하지 않았다. private 경로를 찾거나
 3. 공급된 전체 활성 corpus를 원본 migrations에 stage/activate하고 모든 eligible에
    실제 retrieval/evidence/generation, grounding/관련도 및 다회대화 품질을 측정해야 한다.
    현재 146/146 grounding 누락과 9개 미실행 의존 턴을 해소하고 재실행 증거가 필요하다.
-   Tier B의 잘못된 column 참조·예외 뒤 transaction 처리도 별도 production 회귀로
-   확인·수정해야 하며, 그 오류를 missing-cassette나 품질 실패로 치환하지 않는다.
+   Tier B SQL/savepoint 문제는 PR #173으로 해결·통합됐으며 현재 잔여 AC에 넣지 않는다.
 4. 실제 Gemini 2.5 Flash nightly 녹화 갱신·지표 변화 및 권한 있는 담당자의 Actions
    secret 설정/접근 인수 증거는 별도 승인 작업이다. nightly는 계속 preflight만 수행한다.
 
