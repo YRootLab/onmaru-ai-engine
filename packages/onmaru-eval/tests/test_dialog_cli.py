@@ -56,6 +56,47 @@ def test_public_dialog_cli_is_deterministic_and_phased(public_bundle: tuple[Path
     assert all("latencyMs" not in turn["observed"] for turn in case["turns"])
 
 
+@pytest.mark.parametrize("expected", [
+    {"resultPlaceIds": ["wrong-place"], "grounded": True},
+    {"resultPlaceIds": ["p-tourapi-bukchon"], "grounded": False},
+])
+def test_generated_expectations_only_judge_actual_results(
+    public_bundle: tuple[Path, Path], expected: dict[str, Any],
+) -> None:
+    output = public_bundle[0].parent / "result-report.json"
+    assert main(arguments(public_bundle, output)) == 0
+    baseline = json.loads(output.read_text())["cases"][0]
+    payload = json.loads(public_bundle[0].read_text())
+    payload["cases"][0]["turns"][0]["expected"] = expected
+    public_bundle[0].write_text(json.dumps(payload))
+    assert main(arguments(public_bundle, output)) == 1
+    failed = json.loads(output.read_text())["cases"][0]
+    assert failed["error"] == "EXPECTATION_MISMATCH"
+    assert failed["context"] == baseline["context"]
+    assert failed["grounded_generation_turns"] == baseline["grounded_generation_turns"] == 2
+    for before, after in zip(baseline["turns"], failed["turns"], strict=True):
+        assert before["observed"] == after["observed"]
+        assert before["context_after"] == after["context_after"]
+    assert failed["turns"][0]["expectation_matched"] is False
+
+
+@pytest.mark.parametrize("places", [["p-tourapi-jeonju"], []])
+def test_plan_only_cannot_satisfy_generated_place_expectation(
+    public_bundle: tuple[Path, Path], places: list[str],
+) -> None:
+    output = public_bundle[0].parent / "plan-report.json"
+    payload = json.loads(public_bundle[0].read_text())
+    payload["cases"][0]["turns"][2]["expected"] = {
+        "resultPlaceIds": places,
+    }
+    public_bundle[0].write_text(json.dumps(payload))
+    assert main(arguments(public_bundle, output)) == 1
+    report = json.loads(output.read_text())["cases"][0]
+    assert report["error"] == "EXPECTATION_MISMATCH"
+    assert report["turns"][2]["expectation_matched"] is False
+    assert report["grounded_generation_turns"] == 2
+
+
 @pytest.mark.parametrize(
     "fault",
     [
@@ -171,11 +212,17 @@ def test_dialog_cli_failure_is_nonzero(
         assert report["cases"][0]["context"]["last_results"][0]["place_id"] == "p-tourapi-jeonju"
 
 
-@pytest.mark.parametrize("fault", ["normal", "bound", "missing", "revoked", "schema", "version"])
+@pytest.mark.parametrize("fault", [
+    "normal", "bound", "missing", "revoked", "schema", "version", "result-expectation",
+])
 def test_subprocess_cli_exit_and_network_zero(
     public_bundle: tuple[Path, Path],
     fault: str,
 ) -> None:
+    if fault == "result-expectation":
+        payload = json.loads(public_bundle[0].read_text())
+        payload["cases"][0]["turns"][0]["expected"] = {"resultPlaceIds": ["wrong-place"]}
+        public_bundle[0].write_text(json.dumps(payload))
     if fault == "schema":
         public_bundle[0].write_text('{"schemaVersion":"unknown"}')
     if fault == "version":
@@ -208,6 +255,10 @@ def test_subprocess_cli_exit_and_network_zero(
     assert result.returncode == (0 if fault == "normal" else 1), result.stderr
     assert not marker.exists()
     assert json.loads(output.read_text())["passed"] == (fault == "normal")
+    if fault == "result-expectation":
+        report = json.loads(output.read_text())["cases"][0]
+        assert report["error"] == "EXPECTATION_MISMATCH"
+        assert report["grounded_generation_turns"] == 2
 
 
 def test_dialog_command_fails_closed_on_invalid_scenario(tmp_path: Path) -> None:
