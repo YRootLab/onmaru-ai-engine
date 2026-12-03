@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- #152: pin all five public A2 files and account for 200 user cases / 146 generation-eligible cases through a snapshot-only offline batch command; preserve provenance, deterministic results and explicit failures/missing dependent turns without claiming whole production corpus quality.
+
 - #152: offline dialog evaluation can assert actual generated place IDs and grounding after execution; incorrect expectations fail without changing retrieval, generation or confirmed conversation state, including the disposable PostgreSQL path.
 
 - #152: nightly preflight removes a prior diagnostic before execution and rejects unexpected exit 0 while preserving command failures; local Bash workflow tests cover these paths without credentials or live APIs.

@@ -659,6 +659,169 @@ def _bundle() -> tuple[
     return revision, document_tuple, tuple(chunks), tuple(embeddings)
 
 
+def test_entire_public_a2_reports_missing_generation_without_shrinking_denominator(
+    search_case: SearchCase, db: psycopg.Connection[tuple[object, ...]],
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    from collections.abc import Iterator
+    from contextlib import contextmanager
+
+    import httpx
+    from onmaru_eval.cli import main
+    from onmaru_eval.corpus_runtime import SnapshotCorpusRuntime, run_public_a2
+    from onmaru_eval.whole_corpus import load_public_a2
+
+    from onmaru_ai.query.dictionary import CatalogEntry
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        pytest.fail("Whole public corpus replay must not dispatch HTTP")
+
+    monkeypatch.setattr(httpx.Client, "send", forbidden)
+    monkeypatch.setattr(httpx.AsyncClient, "send", forbidden)
+    db.execute((ROOT / "migrations/ai/003_reviewed_facts.sql").read_text())
+    _, documents, _, _ = _bundle()
+    catalog = tuple(CatalogEntry(
+        code=d.source_id, kind="PLACE", display_label=d.title,
+        region_code=d.region_code, category_code=d.category_code,
+    ) for d in documents)
+    corpus = load_public_a2(ROOT / "evals/datasets")
+
+    @contextmanager
+    def factory() -> Iterator[SnapshotCorpusRuntime]:
+        with search_case.store.snapshot() as snapshot:
+            yield SnapshotCorpusRuntime(
+                snapshot, catalog=catalog,
+                coordinator=HybridRetrievalCoordinator(
+                    lexical_searcher=LexicalSearchAdapter(PostgresLexicalChunkRepository()),
+                    dense_searcher=_vector_searcher(),
+                ),
+                cassette=ROOT / "packages/onmaru-eval/fixtures/offline/database-cassette.json",
+            )
+
+    output = tmp_path / "whole-public-a2.json"
+    assert main([
+        "corpus", "--datasets", str(ROOT / "evals/datasets"), "--output", str(output),
+    ], corpus_factory=factory) == 1
+    first = json.loads(output.read_text())
+    second = run_public_a2(corpus, factory)
+    assert first == second  # Reports retain all observations except nondeterministic latency.
+    assert first["exitCode"] == 1
+    assert first["totalCases"] == 200
+    assert first["generationEligible"] == 146
+    assert first["groundedEligible"] == 0
+    assert first["assistantTurnsExcluded"] == 20
+    assert set(first["results"]) | set(first["notRunIds"]) == set(corpus.case_ids)
+    assert not (set(first["results"]) & set(first["notRunIds"]))
+    assert len(first["results"]) >= 190  # 180 singles and first user turn in every scenario.
+    assert first["notRunIds"]  # Dependent turns after failure stay explicitly unexecuted.
+    assert first["traces"]  # Actual approved DB retrieval, not a catalog-scoring substitute.
+    assert any(trace["retrievalAttempted"] for trace in first["traces"])
+    assert all(trace["retrievalAttempted"] == (trace["route"] in {
+        "LEXICAL_ONLY", "DENSE_ONLY", "HYBRID",
+    }) for trace in first["traces"])
+    assert first["runtime"]["documentCount"] == 3
+    assert first["runtime"]["manifestHash"] == _bundle()[0].manifest_hash
+    assert first["runtime"]["versions"]["corpusRevision"] == "pg-search-route-integration"
+    assert len(first["runtime"]["cassetteHash"]) == 71
+
+
+@pytest.mark.parametrize("fault", [
+    "none", "missing-recording", "source", "cassette-change", "unsupported-operation",
+])
+def test_corpus_snapshot_runtime_generates_and_fails_closed(
+    search_case: SearchCase, db: psycopg.Connection[tuple[object, ...]], dsn: str,
+    fault: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from collections.abc import Iterator
+    from contextlib import contextmanager
+
+    import httpx
+    from onmaru_eval.corpus_runtime import SnapshotCorpusRuntime, run_public_a2
+    from onmaru_eval.models import CaseExpected, EvaluationCase
+    from onmaru_eval.whole_corpus import load_public_a2
+    from psycopg.rows import dict_row
+
+    from onmaru_ai.corpus.reviewed_facts import (
+        ReviewedFactImport,
+        validate_and_import_reviewed_facts,
+    )
+    from onmaru_ai.query.dictionary import CatalogEntry
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        pytest.fail("Snapshot corpus replay must never dispatch HTTP")
+
+    monkeypatch.setattr(httpx.Client, "send", forbidden)
+    monkeypatch.setattr(httpx.AsyncClient, "send", forbidden)
+    db.execute((ROOT / "migrations/ai/003_reviewed_facts.sql").read_text())
+    revision, documents, chunks, _ = _bundle()
+    document, chunk = documents[0], chunks[0]
+    with psycopg.connect(dsn, autocommit=True, row_factory=dict_row) as connection:
+        fact = ReviewedFactImport.model_validate({
+            "revisionId": revision.revision_id, "factId": "db-fact-1",
+            "chunkId": str(chunk.chunk_id), "placeId": document.source_id,
+            "startOffset": chunk.start_offset, "endOffset": chunk.end_offset,
+            "factText": chunk.chunk_text, "kind": "FACT", "supportType": "HISTORICAL_FACT",
+            "timeScope": "TIMELESS", "relation": None, "reviewStatus": "APPROVED",
+            "approvedBy": "public-synthetic-reviewer", "approvedAt": "2026-11-20T00:00:00Z",
+        })
+        assert validate_and_import_reviewed_facts(connection, (fact,), apply=True) == 1
+        if fault == "source":
+            connection.execute("UPDATE ai.documents SET normalized_text='changed'")
+    catalog = (CatalogEntry(
+        code=document.source_id, kind="PLACE", display_label=document.title,
+    ),)
+    cassette = tmp_path / "cassette.json"
+    original = ROOT / "packages/onmaru-eval/fixtures/offline/database-cassette.json"
+    cassette.write_bytes(b'{"recordings": {}}' if fault == "missing-recording"
+                         else original.read_bytes())
+    count = 0
+
+    @contextmanager
+    def factory() -> Iterator[SnapshotCorpusRuntime]:
+        nonlocal count
+        count += 1
+        if fault == "cassette-change" and count == 2:
+            cassette.write_bytes(cassette.read_bytes() + b"\n")
+        with search_case.store.snapshot() as snapshot:
+            yield SnapshotCorpusRuntime(
+                snapshot, catalog=catalog,
+                coordinator=HybridRetrievalCoordinator(
+                    lexical_searcher=LexicalSearchAdapter(PostgresLexicalChunkRepository()),
+                    dense_searcher=_vector_searcher(),
+                ), cassette=cassette,
+            )
+
+    if fault == "cassette-change":
+        report = run_public_a2(load_public_a2(ROOT / "evals/datasets"), factory)
+        assert report["exitCode"] == 1
+        assert report["results"]["journey-gold-002"]["error"] == "CORPUS_RUNTIME_PROVENANCE_CHANGED"
+        return
+    if fault == "source":
+        with pytest.raises(ValueError, match="corrupt snapshot source bytes"), factory():
+            pass
+        return
+    with factory() as runtime:
+        case = EvaluationCase(
+            id="db-bukchon", expected=CaseExpected(),
+            query=("북촌 한옥마을 설명" if fault == "unsupported-operation"
+                   else "북촌 한옥마을 추천"),
+        )
+        result = runtime.runner.run_case(case, recommendation_only=True)
+        assert result.passed == (fault == "none"), result.model_dump()
+        assert result.observed["grounded"] == (fault == "none")
+        if fault == "unsupported-operation":
+            assert result.observed["generationError"] == "UNSUPPORTED_OPERATION"
+            assert runtime.traces == []
+            return
+        assert runtime.traces[0]["generationInputBuilt"] is True
+        assert runtime.traces[0]["retrievalAttempted"] is True
+        assert runtime.traces[0]["evidenceIds"]
+        assert runtime.provenance["reviewedFactsCount"] == 1
+        assert runtime.provenance["sourceHashes"][0]["source_id"] == "p-tourapi-bukchon"
+        assert runtime.provenance["sourceHashes"][0]["content_hash"] == document.content_hash
+        assert len(runtime.traces[0]["inputHash"]) == 71
+
+
 @pytest.fixture
 def search_case(
     db: psycopg.Connection[tuple[object, ...]], dsn: str

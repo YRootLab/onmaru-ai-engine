@@ -41,3 +41,50 @@
 ```bash
 uv run python scripts/validate_eval_datasets.py
 ```
+
+## 전체 공개 A2의 strict DB offline 실행 (#152)
+
+[`public-a2-manifest.json`](public-a2-manifest.json)은 위 다섯 파일의 정확한 bytes
+SHA256과 실행 분모를 고정합니다. `load_public_a2`는 180개 단일 질의와 10개 대화의
+user 턴 20개를 모두 읽습니다. assistant 예시 20개는 계수만 하고 입력으로 쓰지
+않으며 fixture `contextState`도 실행 맥락으로 쓰지 않습니다. 생성 대상은 라벨의
+`answerable && !clarificationNeeded`로 정한 **146개**입니다. 지원 route나 검색/fact/
+cassette의 존재에 따라 분모를 줄이지 않습니다. 누락·hash 변경·중복·빈 입력·symlink와
+등록되지 않은 추가 JSON dataset은 실패합니다. corpus를 변경하면 manifest도
+의도적으로 갱신하고 리뷰해야 합니다.
+
+`onmaru-eval corpus --datasets evals/datasets --output /path/to/report.json`은
+**Python typed disposable snapshot factory가 필요한 명령**입니다. 일반 OS 명령만으로는
+runtime을 만들지 않으며 exit1입니다. 기존 `dialog --offline-runtime`의 materialized
+입력을 이 경로의 DB 실행 증거로 사용하지 않습니다. trusted Python 하네스는
+`onmaru_eval.cli.main(argv, corpus_factory=factory)`로
+`SnapshotCorpusRuntime` context manager를 전달합니다. CLI/env DSN, live provider,
+model/credential factory 또는 `--no-gate` 설정은 없습니다.
+
+실행 가능한 공개 하네스와 회귀는 다음 명령에 포함됩니다. `--basetemp`는 pytest가
+관리·정리할 **전용 임시 디렉터리**를 지정하며, 기존 작업 파일이 있는 곳을 쓰지 않습니다.
+
+```bash
+bash scripts/test/eval-postgres.sh --basetemp /private/tmp/onmaru152-strict-public-a2
+```
+
+Linux/CI에서는 `/private/tmp/...` 대신 별도의 `/tmp/...` 경로를 사용합니다. 전체
+보고서는 그 디렉터리의
+`test_entire_public_a2_reports_0/whole-public-a2.json`에 생성됩니다. 이 회귀는 현재의
+**불충분한 3-document 합성 snapshot**에서 A2 명령 exit1과 결정적인 실패 보고를
+assert하므로 pytest 자체는 성공합니다. 이를 A2 평가 통과로 해석하지 않습니다.
+지원 공개 사례의 실제 생성 성공과 무기록/원문 변경/provenance 변경 실패는 별도
+strict 회귀로 검증합니다.
+
+batch는 모든 단일 질의와 시나리오를 시도합니다. 실제 대화 실패 뒤 의존 턴은
+`notRunIds`로 명시하며 인위적인 맥락으로 이어가지 않습니다. 보고서는
+`results + notRunIds = 200`, `generationEligible=146`을 보존하고 corpus/source/
+fact/catalog/cassette provenance와 실제 retrieval/input trace를 담습니다. latency만
+제외한 보고서와 `resultHash`는 동일 버전의 두 실행에서 같아야 합니다. 실패·누락·
+eligible grounding 누락·provenance 변경은 nonzero입니다. 기존 품질 gate와 구분하며
+`qualityEvaluated=false`, `scope=PUBLIC_A2_ONLY`로 표시합니다.
+
+측정 결과와 정확한 잔여 AC는
+[`public-a2-offline-coverage.md`](../reports/public-a2-offline-coverage.md)에 기록합니다.
+전체 활성 운영 corpus, 다른 Journey/RAG gold 계약, E5 품질, live Gemini nightly와
+BE/staging 검증은 이 공개 A2 실행의 증거 범위에 포함하지 않습니다.
