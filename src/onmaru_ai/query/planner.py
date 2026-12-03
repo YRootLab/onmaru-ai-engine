@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from onmaru_ai.contracts import (
+    ContextTransition,
     ContractViolation,
     FailureReasonCode,
     PlanProposal,
@@ -210,6 +211,9 @@ class QueryPlanner:
             "semanticQuery": frame.text if mode != "NONE" else None, "clarification": None,
             "stepSummary": summary,
             "failureCode": None,
+            "contextTransition": (
+                ContextTransition.RESET if ref_match.is_topic_shift else ContextTransition.CONTINUE
+            ) if ref_match is not None else None,
         })
 
     def _clarify(

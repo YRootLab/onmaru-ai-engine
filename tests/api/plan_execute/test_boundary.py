@@ -170,6 +170,44 @@ def test_unplanned_execute_has_zero_executor_side_effects() -> None:
     assert h.effects == []
 
 
+@pytest.mark.parametrize("query,with_context,expected", [
+    ("부산 여행지 추천해줘", True, "RESET"),
+    ("그거 말고 다른 데 추천해줘", True, "CONTINUE"),
+    ("세 번째 곳 설명해줘", True, None),
+    ("경복궁 설명해줘", False, None),
+])
+def test_http_context_transition_uses_actual_planner(
+    query: str, with_context: bool, expected: str | None,
+) -> None:
+    from onmaru_ai.query.planner import QueryPlanner
+    from tests.query.test_references import _make_catalog, _make_context, _make_request
+
+    h = Harness()
+    req = _make_request(query, _make_context() if with_context else None)
+    h.data["context"]["request"] = req.model_dump(mode="json", by_alias=True)
+
+    async def plan(request: SafeQueryRequest) -> PlanProposal:
+        return QueryPlanner(catalog=_make_catalog()).plan(request)
+
+    h.service.planner = plan
+    response = h.post_plan()
+    assert response.status_code == 200
+    if expected is None:
+        assert "contextTransition" not in response.json()
+    else:
+        assert response.json()["contextTransition"] == expected
+    assert h.effects == []
+
+
+def test_failed_plan_http_omits_context_transition() -> None:
+    h = Harness()
+    h.fail_plan = True
+    response = h.post_plan()
+    assert response.status_code == 503
+    assert "contextTransition" not in response.json()
+    assert set(response.json()) == {"schemaVersion", "code"}
+
+
 @pytest.mark.parametrize(
     "field,value,code",
     [

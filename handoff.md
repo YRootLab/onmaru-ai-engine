@@ -1056,3 +1056,13 @@ Continuation checkpoint (2026-11-24, production execution):
 - Gemini 2.5 Flash 정책을 유지한 녹화 갱신은 별도 승인 작업이다. credential이 없으면 실행 완료로 처리하지 않으며, 실패 전파·무기록·비밀 없는 로그·artifact provenance를 먼저 검증한다.
 - `BE893` 운영 알림, `BE894/896` 대화 상태·되묻기, 한글 참조 순서 차이는 각각 별도 담당/needs-triage로 유지하고 query policy를 이 작업에서 수정하지 않는다.
 - 각 후속 PR은 최신 develop/외부 PR/담당을 재확인하고, 계획·AC·충돌파일 보고 → 회귀/full/strict/필수CI → 한국어 부분PR·외부리뷰 → merge 전 보고 순서를 지킨다.
+
+# #152 / BE #917 contextTransition 계약
+
+- 요청: https://github.com/YRootLab/onmaru-ai-engine/issues/152 및 https://github.com/YRootLab/OnMaru-backend/issues/917 AI 부분 구현.
+- origin/develop 기반 `feature/152-context-transition`; 기존 ReferenceMatch.is_topic_shift만 CONTINUE/RESET으로 전달. context 있는 성공 answer plan만 emit, clarify/error/failed/맥락 없음은 omit, legacy hash 유지 및 필드 존재 시 승인 hash binding.
+- Schema/docs/공개 synthetic fixture 및 회귀·CI 검증 후 draft PR. Paired BE consumer PR 전 merge 대기; credentials/live model/deployment 없음. #152 전체 AC 및 BE #917 완료로 취급하지 않음.
+- 구현: closed ContextTransition enum + null 직렬화 생략, 기존 resolver 결과만 성공 answer plan에 전달. present 필드는 canonical hash에 포함되며 변경/삭제/이전 승인 재사용을 거부한다. 실패·ASK·clarify에 transition을 붙인 payload도 거부한다.
+- 공개 contract fixture 7개 및 HTTP/단위 회귀 추가. 기존 맥락 없는 fixture/hash 유지; dialog 승인·evidence hash 갱신, cassette 응답 변경/재녹화 없음. storage 회귀는 context 추가에 따른 hash 차이를 검증한다.
+- 검증: focused359 passed + legacy null/hash 회귀1 passed(transition suite16), 전체1463 passed/128 skipped, strict DB82 passed/0 skipped, Ruff 및 mypy265files, shell eval re-exec, PR gate128cases/12rules, held-out100 및 schema cmp 통과. Container image build/smoke 결과는 PR 검증 기록에 추가.
+- PR 전 branch/log/improvements/Issue/열린PR 대조 완료. #152 OPEN, BE #917 OPEN, paired BE consumer PR는 아직 없음; 이번 부분 구현으로 이슈 자동종료/merge하지 않음.

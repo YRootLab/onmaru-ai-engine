@@ -5,6 +5,13 @@ from enum import StrEnum
 from types import MappingProxyType
 
 
+class ContextTransition(StrEnum):
+    """Resolver decision for a successfully built answer plan with context."""
+
+    CONTINUE = "CONTINUE"
+    RESET = "RESET"
+
+
 class ConceptCode(StrEnum):
     """Searchable concepts from question-understanding.md's initial code table."""
 

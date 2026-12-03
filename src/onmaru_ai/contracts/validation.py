@@ -44,6 +44,8 @@ class ContractViolation(ValueError):
 
 def compute_plan_hash(plan: PlanProposal) -> str:
     """Canonical UTF-8 JSON hash. See README for the cross-language wire algorithm."""
+    # contextTransition is included when present; None is omitted by the field serializer
+    # so legacy plans retain their canonical hashes. Never exclude a transition here.
     body = plan.model_dump(
         mode="json",
         by_alias=True,
