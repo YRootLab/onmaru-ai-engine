@@ -35,6 +35,14 @@ UNNECESSARY_CLARIFICATION21이다. 대화 user 턴 11개에는 실제 관측이 
 임시 디렉터리의 `test_entire_public_a2_reports_0/whole-public-a2.json`에서 재생성한다.
 기존 PR gate는 planner/qu gate이며 이 전체 A2의 생성 성공을 의미하지 않는다.
 
+구현 commit `2664765`의 로컬 검증은 focused18 passed,
+offline1487 passed/136 skipped, 별도 strict90 passed/0 skipped이다. Ruff,
+mypy268 source files, 원본 dataset integrity/PII/leakage, shell version tests,
+기존 PR baseline12 gate와 diff check도 통과했다. Offline의 DB skip을 strict 결과와
+합쳐 성공 수를 부풀리지 않는다. 제출은
+[draft PR #172](https://github.com/YRootLab/onmaru-ai-engine/pull/172)이며 exact-head
+GitHub CI와 외부 리뷰는 PR에서 별도로 확인한다.
+
 - 공개 A2 manifest hash:
   `sha256:8e2e089523f0226cd817a45e3cb5fc8ffb21075ee5e3a5a3798dc45fc6bfa3ac`
 - 동일 두 실행의 result hash:

@@ -88,7 +88,8 @@ Files: `evals/datasets/README.md`, `handoff.md`, `changelog.md`, scoped report d
 - [x] Record actual attempted/grounded/missing/failure counts, source/cassette hashes and
       result digest; state separately that the regression passed and corpus evaluation failed.
 - [x] Review final diff against the approved spec and scan local logs/Issue/PR state.
-- [ ] Commit, push only feature/152-whole-corpus-eval, create draft PR with `Refs #152`.
+- [x] Commit, push only feature/152-whole-corpus-eval, create draft PR with `Refs #152`:
+      https://github.com/YRootLab/onmaru-ai-engine/pull/172 (implementation2664765).
 - [ ] Update #152 with measured evidence, exact head/checks and unchanged residual AC;
       report once to the coordinator with worker_done, without merge or issue close.
 
