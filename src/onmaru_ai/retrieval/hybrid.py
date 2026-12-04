@@ -241,11 +241,25 @@ class HybridRetrievalCoordinator:
             )
 
         # Both succeeded: run RRF
+        raw_lex = len(lexical_set.candidates) if lexical_set else 0
+        raw_dense = len(dense_set.candidates) if dense_set else 0
         lexical_candidates = self._post_filter(
             lexical_set.candidates if lexical_set else (), plan, snapshot
         )
         dense_candidates = self._post_filter(
             dense_set.candidates if dense_set else (), plan, snapshot
+        )
+        logger.info(
+            "HybridRetrieval run_id=%s raw_lex=%d raw_dense=%d post_lex=%d post_dense=%d "
+            "place_ids=%s regions=%s categories=%s",
+            plan.run_id,
+            raw_lex,
+            raw_dense,
+            len(lexical_candidates),
+            len(dense_candidates),
+            plan.approved_filters.place_ids,
+            plan.approved_filters.region_codes,
+            plan.approved_filters.category_codes,
         )
         lex_items = [
             {
@@ -339,7 +353,7 @@ class HybridRetrievalCoordinator:
         f = plan.approved_filters
         place = str(candidate.place_id)
         return (
-            (f.place_ids is None or place in f.place_ids)
+            (not f.place_ids or place in f.place_ids)
             and place not in f.excluded_place_ids
         )
 
@@ -411,15 +425,15 @@ class HybridRetrievalCoordinator:
         assert self._dense_searcher is not None
         from onmaru_ai.retrieval.vector import VectorSearchFilters
         filters = plan.approved_filters
-        region_codes = None if filters.region_codes is None else frozenset(
+        region_codes = None if not filters.region_codes else frozenset(
             _corpus_region(code) for code in filters.region_codes
         )
         expanded_categories = _expand_category_codes(filters.category_codes)
         vector_filters = VectorSearchFilters(
-            place_ids=None if filters.place_ids is None else frozenset(filters.place_ids),
+            place_ids=None if not filters.place_ids else frozenset(filters.place_ids),
             region_codes=region_codes,
             category_codes=(
-                None if expanded_categories is None else frozenset(expanded_categories)
+                None if not expanded_categories else frozenset(expanded_categories)
             ),
             excluded_place_ids=frozenset(filters.excluded_place_ids),
         )

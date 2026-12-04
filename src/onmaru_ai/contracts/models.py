@@ -217,7 +217,13 @@ class QueryFrame(ClosedModel):
 
         what_slot = self.get_slot("WHAT")
         if what_slot and what_slot.status == "FILLED" and what_slot.source in allowed_sources:
-            place_ids.extend(what_slot.values)
+            from onmaru_ai.corpus.categories import APPROVED_CANONICAL_CATEGORIES
+
+            for val in what_slot.values:
+                if val.strip().upper() in APPROVED_CANONICAL_CATEGORIES:
+                    category_codes.append(val.strip().upper())
+                else:
+                    place_ids.append(val)
 
         not_slot = self.get_slot("NOT")
         if not_slot and not_slot.status == "FILLED" and not_slot.source in allowed_sources:

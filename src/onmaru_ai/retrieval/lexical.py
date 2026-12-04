@@ -106,12 +106,12 @@ class PostgresLexicalChunkRepository:
 
         filters = request.filters
         region_codes = (
-            None if filters.region_codes is None else [c.lower() for c in filters.region_codes]
+            None if not filters.region_codes else [c.lower() for c in filters.region_codes]
         )
         category_codes = (
-            None if filters.category_codes is None else [c.lower() for c in filters.category_codes]
+            None if not filters.category_codes else [c.lower() for c in filters.category_codes]
         )
-        place_ids = None if filters.place_ids is None else list(filters.place_ids)
+        place_ids = None if not filters.place_ids else list(filters.place_ids)
         rows = snapshot.connection.execute(
             """SELECT c.chunk_id, d.source_id AS place_id, d.place_id AS corpus_place_id,
                       d.source_type, d.source_id, d.source_revision,
