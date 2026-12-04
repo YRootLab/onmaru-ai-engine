@@ -184,7 +184,7 @@ class QueryPlanner:
         summary = StepSummary(
             interpretation_status=interpretation_status,
             filled_slots=filled_slots,
-            llm_used=True,
+            llm_used=not llm_result.is_fallback,
             llm_fallback=llm_result.is_fallback,
             decision="ANSWER",
             decision_reason=str(reason),

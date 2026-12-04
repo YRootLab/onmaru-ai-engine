@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from collections.abc import Callable, Mapping
@@ -384,12 +385,64 @@ def create_production_plan_execute_service(
         generator=generator,
     )
 
+    query_llm_model = (
+        source_env.get("ONMARU_QUERY_LLM_MODEL_NAME")
+        or source_env.get("ONMARU_GEMINI_MODEL_NAME")
+        or "gemini-3.5-flash-lite"
+    )
+    query_llm_enabled = source_env.get("ONMARU_QUERY_LLM_ENABLED", "true").strip().lower() != "false"
+
+    # The full-catalog query is ~10s on production data; cache it per corpus version.
+    catalog_cache: dict[Versions, tuple[CatalogEntry, ...]] = {}
+
     async def planner_func(request: SafeQueryRequest) -> PlanProposal:
-        with store.snapshot() as snapshot:
-            if request.versions != snapshot.versions:
-                raise ValueError("VERSION_MISMATCH")
-            selected_catalog = catalog if catalog is not None else load_catalog(snapshot)
-            return QueryPlanner(catalog=selected_catalog).plan(request)
+        from onmaru_ai.query.llm_parser import LLMQueryParser, LLMQueryParserConfig
+        from onmaru_ai.query.llm_slots import extract_slots
+
+        # LLM query understanding runs before the (synchronous, network-free) planner,
+        # concurrently with the catalog load.
+        slots_task = (
+            asyncio.create_task(
+                extract_slots(
+                    request.safe_query,
+                    api_key=gemini_key,
+                    model_name=query_llm_model,
+                    http_client=http_client,
+                )
+            )
+            if query_llm_enabled
+            else None
+        )
+
+        try:
+            with store.snapshot() as snapshot:
+                if request.versions != snapshot.versions:
+                    raise ValueError("VERSION_MISMATCH")
+                selected_catalog = catalog
+                if selected_catalog is None:
+                    cached = catalog_cache.get(snapshot.versions)
+                    if cached is None:
+                        cached = await asyncio.to_thread(load_catalog, snapshot)
+                        catalog_cache.clear()
+                        catalog_cache[snapshot.versions] = cached
+                    selected_catalog = cached
+        except BaseException:
+            if slots_task is not None:
+                slots_task.cancel()
+            raise
+        slots = await slots_task if slots_task is not None else None
+
+        def llm_caller(**_: Any) -> dict[str, Any]:
+            if slots is None:
+                raise RuntimeError("query slot LLM unavailable")
+            return slots
+
+        parser = LLMQueryParser(
+            catalog=selected_catalog,
+            config=LLMQueryParserConfig(model_alias=query_llm_model, shadow_mode=False),
+            llm_caller=llm_caller,
+        )
+        return QueryPlanner(catalog=selected_catalog, llm_parser=parser).plan(request)
 
     async def executor_func(
         body: ApprovedQueryPlan,
