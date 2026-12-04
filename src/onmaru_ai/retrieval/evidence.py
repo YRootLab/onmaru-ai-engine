@@ -38,10 +38,13 @@ class EvidenceSelector:
         chunk_lookup: ChunkSpanLookup | None = None,
         max_total: int = 12,
         max_per_place: int = 2,
+        max_places: int = 5,
     ) -> None:
         self._chunk_lookup = chunk_lookup
         self._max_total = max_total
         self._max_per_place = max_per_place
+        # EvidenceSet.allowedPlaceIds is bounded by PlaceIds (max 5 distinct places).
+        self._max_places = max_places
 
     def select_evidence(
         self,
@@ -60,6 +63,8 @@ class EvidenceSelector:
 
             place_id = str(cand["place_id"])
             if place_counts[place_id] >= self._max_per_place:
+                continue
+            if place_id not in place_counts and len(place_counts) >= self._max_places:
                 continue
 
             chunk_id = str(cand["chunk_id"])
