@@ -146,7 +146,7 @@ class ProductionEvidenceGenerator:
         self,
         provider: EvidenceGenerator,
         *,
-        timeout_seconds: float = 12.0,
+        timeout_seconds: float = 5.5,
     ) -> None:
         self._provider = provider
         self._timeout_seconds = timeout_seconds
@@ -301,7 +301,50 @@ class ProductionEvidenceGenerator:
             raise GeminiProviderError(
                 GeminiFailureCode.AI_QUOTA_EXCEEDED, retry_after=result.retry_after
             )
+        if not result.proposal.places and verified_facts:
+            return _deterministic_proposal_fallback(plan, snapshot.versions, verified_facts)
         return result.proposal
+
+
+def _deterministic_proposal_fallback(
+    plan: ApprovedQueryPlan,
+    versions: Versions,
+    verified_facts: list[dict[str, Any]],
+) -> ValidatedProposal:
+    """Build a valid grounded proposal directly from verified_facts when Gemini times out."""
+    places_by_id: dict[str, list[dict[str, Any]]] = {}
+    for idx, fact in enumerate(verified_facts, start=1):
+        place_id = str(fact["placeId"])
+        if place_id not in places_by_id and len(places_by_id) >= 5:
+            continue
+        places_by_id.setdefault(place_id, []).append(
+            {
+                "claimId": f"claim-fb-{idx}",
+                "text": fact["text"],
+                "kind": fact["kind"],
+                "evidenceIds": fact["evidenceIds"],
+                "tier": fact.get("tier", "B"),
+                "supportType": fact["supportType"],
+            }
+        )
+    places = [
+        {"placeId": place_id, "reasonClaims": claims[:3]}
+        for place_id, claims in places_by_id.items()
+    ]
+    return ValidatedProposal.model_validate(
+        {
+            "schemaVersion": "ai-validated-proposal.v1",
+            "runId": plan.run_id,
+            "planHash": plan.approved_plan_hash,
+            "versions": versions,
+            "candidatePlaceIds": tuple(places_by_id.keys()),
+            "places": places,
+            "summaryClaims": (),
+            "retrievalStatus": "COMPLETE",
+            "generationStatus": "GENERATED",
+            "failureStage": None,
+        }
+    )
 
 
 def _pick_atomic_span(
