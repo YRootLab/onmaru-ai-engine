@@ -21,7 +21,12 @@ RUN uv sync --frozen --no-dev --group embedding-export --no-editable \
 FROM cgr.dev/chainguard/wolfi-base@sha256:6ab86c5e059da41ff1454b6f69ecd7422b94af41969f4e231aa23244e47d4a81 AS runner
 WORKDIR /app
 
-RUN apk add --no-cache python-3.12 ca-certificates libstdc++ libgomp \
+RUN apk update \
+    && apk upgrade --no-cache \
+    && apk add --no-cache \
+        'openssl-4.0-libssl=4.0.4-r0' \
+        'openssl-4.0-libcrypto=4.0.4-r0' \
+        python-3.12 ca-certificates libstdc++ libgomp \
     && mkdir -p /usr/local/bin \
     && ln -s /usr/bin/python3.12 /usr/local/bin/python3.12 \
     && ln -s /usr/bin/python3.12 /usr/local/bin/python \
