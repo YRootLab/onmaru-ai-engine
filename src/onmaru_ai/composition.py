@@ -207,6 +207,7 @@ class ProductionEvidenceGenerator:
             logger.warning("Reviewed fact registry unavailable; Gemini generation skipped")
             return None
         verified_facts = []
+        covered_place_ids: set[str] = set()
         for row in fact_rows:
             evidence = evidence_by_chunk.get(str(row["chunk_id"]))
             if (
@@ -229,26 +230,145 @@ class ProductionEvidenceGenerator:
                     "relation": row["relation"],
                 }
             )
+            covered_place_ids.add(row["place_id"])
+
+        # Fallback: synthesize Tier B raw-span facts for places lacking reviewed_facts
+        doc_text_by_source = {
+            (doc["sourceId"], doc["sourceRevision"]): doc["text"] for doc in documents
+        }
+        adjusted_evidence_items = []
+        for item in evidence_set.evidence:
+            if item.place_id in covered_place_ids:
+                adjusted_evidence_items.append(item)
+                continue
+            full_text = doc_text_by_source.get((item.source_id, item.source_revision))
+            span_pick = (
+                _pick_atomic_span(full_text, item.start_offset, item.end_offset)
+                if full_text is not None
+                else None
+            )
+            if span_pick is None:
+                adjusted_evidence_items.append(item)
+                continue
+            sub_start, sub_end, sub_text = span_pick
+            adjusted_evidence_items.append(
+                item.model_copy(
+                    update={"start_offset": sub_start, "end_offset": sub_end, "tier": "B"}
+                )
+            )
+            verified_facts.append(
+                {
+                    "factId": f"span-{item.evidence_id}",
+                    "placeId": item.place_id,
+                    "text": sub_text,
+                    "kind": "FACT",
+                    "evidenceIds": [item.evidence_id],
+                    "supportType": "CANONICAL_VALUE",
+                    "timeScope": "TIMELESS",
+                    "relation": None,
+                    "tier": "B",
+                }
+            )
+            covered_place_ids.add(item.place_id)
+
+        adjusted_evidence_set = evidence_set.model_copy(
+            update={"evidence": tuple(adjusted_evidence_items)}
+        )
         data = GenerationInput.model_validate(
             {
                 "operation": operation,
                 "approvedPlan": plan,
-                "evidenceSet": evidence_set,
+                "evidenceSet": adjusted_evidence_set,
                 "currentVersions": snapshot.versions,
                 "revokedSources": [
                     {"sourceId": source_id, "sourceRevision": source_revision}
                     for _source_type, source_id, source_revision in snapshot.revoked_sources
                 ],
                 "documents": documents,
-                "verifiedFacts": verified_facts,
+                "verifiedFacts": verified_facts[:24],
             }
         )
         result = await self._provider.generate(data, timeout_seconds=self._timeout_seconds)
+        if result.fallback is not None:
+            logger.warning(
+                "EvidenceGenerator fallback=%s run_id=%s evidence=%d facts=%d",
+                result.fallback.value,
+                plan.run_id,
+                len(adjusted_evidence_set.evidence),
+                len(verified_facts),
+            )
         if result.fallback == GenerationFallback.PROVIDER_RATE_LIMITED:
             raise GeminiProviderError(
                 GeminiFailureCode.AI_QUOTA_EXCEEDED, retry_after=result.retry_after
             )
         return result.proposal
+
+
+def _pick_atomic_span(
+    full_text: str, start_offset: int, end_offset: int
+) -> tuple[int, int, str] | None:
+    """Pick the best single-sentence safe span inside [start_offset, end_offset]."""
+    from onmaru_ai.generation.validation import _safe_atomic_text
+
+    safe_end = min(end_offset, len(full_text))
+    if start_offset < 0 or start_offset >= safe_end:
+        return None
+    chunk = full_text[start_offset:safe_end]
+    candidates: list[tuple[int, int, int, str]] = []
+    pos = 0
+    for line_idx, raw_line in enumerate(chunk.splitlines(keepends=True)):
+        line_start = start_offset + pos
+        pos += len(raw_line)
+        line = raw_line.rstrip("\r\n")
+        if not line.strip():
+            continue
+        # Split line into sentence-like segments while preserving exact offsets
+        seg_start = 0
+        for match in re.finditer(r"(?<=[.!?。！？])\s+", line):
+            seg_end = match.start()
+            _collect_span_candidate(
+                full_text, line_start + seg_start, line_start + seg_end, line_idx, candidates
+            )
+            seg_start = match.end()
+        _collect_span_candidate(
+            full_text, line_start + seg_start, line_start + len(line), line_idx, candidates
+        )
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: (-item[0], item[1]))
+    _, s, e, txt = candidates[0]
+    if _safe_atomic_text(txt):
+        return (s, e, txt)
+    return None
+
+
+def _collect_span_candidate(
+    full_text: str,
+    abs_start: int,
+    abs_end: int,
+    line_idx: int,
+    out: list[tuple[int, int, int, str]],
+) -> None:
+    from onmaru_ai.generation.validation import _safe_atomic_text
+
+    raw = full_text[abs_start:abs_end]
+    stripped = raw.strip()
+    if not stripped or len(stripped) > 400:
+        return
+    lead = len(raw) - len(raw.lstrip())
+    s = abs_start + lead
+    e = s + len(stripped)
+    if full_text[s:e] != stripped or not _safe_atomic_text(stripped):
+        return
+    # Prefer descriptive sentences (line >= 2, length >= 15) over address/title lines
+    score = 0
+    if line_idx >= 2 and len(stripped) >= 15:
+        score = 30
+    elif stripped.startswith("위치:"):
+        score = 20
+    elif len(stripped) >= 4:
+        score = 10
+    out.append((score, s, e, stripped))
 
 
 def create_production_plan_execute_service(

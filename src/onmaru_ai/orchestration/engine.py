@@ -327,6 +327,15 @@ class OrchestrationEngine:
                         corpus_revision=_extract_corpus_revision(snapshot),
                     ),
                 )
+                logger.info(
+                    "execute_run completed run_id=%s route=%s reason=NO_CANDIDATES "
+                    "regions=%s categories=%s latencies_ms=%s",
+                    plan.run_id,
+                    route,
+                    plan.approved_filters.region_codes,
+                    plan.approved_filters.category_codes,
+                    latencies_ms,
+                )
                 return OrchestrationExecutionResult(
                     route=route,
                     status="SUCCESS",
@@ -449,6 +458,19 @@ class OrchestrationEngine:
                 ),
             )
 
+            logger.info(
+                "execute_run completed run_id=%s route=%s reason=%s candidates=%d "
+                "evidence=%d places=%d regions=%s categories=%s latencies_ms=%s",
+                plan.run_id,
+                route,
+                result_reason or "OK",
+                cand_count,
+                ev_count,
+                len(getattr(proposal, "places", ()) or ()),
+                plan.approved_filters.region_codes,
+                plan.approved_filters.category_codes,
+                latencies_ms,
+            )
             return OrchestrationExecutionResult(
                 route=route,
                 status="SUCCESS",

@@ -7,6 +7,7 @@ deterministic rule frame.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import Any
@@ -65,7 +66,7 @@ async def extract_slots(
     api_key: str,
     model_name: str,
     http_client: httpx.AsyncClient,
-    timeout_seconds: float = 4.0,
+    timeout_seconds: float = 6.0,
     endpoint: str = GEMINI_ENDPOINT,
 ) -> dict[str, Any] | None:
     """Return validated slot dict, or ``None`` on any provider/parse failure."""
@@ -87,24 +88,44 @@ async def extract_slots(
             "responseJsonSchema": RESPONSE_SCHEMA,
         },
     }
-    try:
-        response = await http_client.post(
-            f"{endpoint.rstrip('/')}/v1beta/models/{model_name}:generateContent",
-            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-            json=body,
-            timeout=timeout_seconds,
-        )
-        if response.status_code != 200:
-            logger.warning("query slot LLM returned status %s; using rule fallback",
-                           response.status_code)
+    url = f"{endpoint.rstrip('/')}/v1beta/models/{model_name}:generateContent"
+    headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
+    for attempt in range(2):
+        try:
+            response = await http_client.post(
+                url,
+                headers=headers,
+                json=body,
+                timeout=timeout_seconds,
+            )
+            if response.status_code in (429, 503) and attempt == 0:
+                logger.warning(
+                    "query slot LLM returned status %s; retrying once",
+                    response.status_code,
+                )
+                await asyncio.sleep(0.3)
+                continue
+            if response.status_code != 200:
+                logger.warning(
+                    "query slot LLM returned status %s; using rule fallback",
+                    response.status_code,
+                )
+                return None
+            payload = response.json()
+            text = "".join(
+                part.get("text", "")
+                for part in payload["candidates"][0]["content"]["parts"]
+                if isinstance(part, dict)
+            )
+            return ParsedTravelSlots.model_validate(json.loads(text)).model_dump()
+        except httpx.TimeoutException:
+            if attempt == 0:
+                logger.warning("query slot LLM timed out; retrying once")
+                await asyncio.sleep(0.3)
+                continue
+            logger.warning("query slot LLM timed out on retry; using rule fallback")
             return None
-        payload = response.json()
-        text = "".join(
-            part.get("text", "")
-            for part in payload["candidates"][0]["content"]["parts"]
-            if isinstance(part, dict)
-        )
-        return ParsedTravelSlots.model_validate(json.loads(text)).model_dump()
-    except Exception as error:  # noqa: BLE001 - any failure degrades to the rule frame
-        logger.warning("query slot LLM failed (%s); using rule fallback", type(error).__name__)
-        return None
+        except Exception as error:  # noqa: BLE001 - any failure degrades to the rule frame
+            logger.warning("query slot LLM failed (%s); using rule fallback", type(error).__name__)
+            return None
+    return None
