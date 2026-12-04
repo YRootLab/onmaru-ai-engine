@@ -105,9 +105,11 @@ class PostgresLexicalChunkRepository:
             raise LexicalIndexError("BM25_INDEX_UNAVAILABLE_OR_MISCONFIGURED")
 
         filters = request.filters
-        region_codes = None if filters.region_codes is None else list(filters.region_codes)
+        region_codes = (
+            None if filters.region_codes is None else [c.lower() for c in filters.region_codes]
+        )
         category_codes = (
-            None if filters.category_codes is None else list(filters.category_codes)
+            None if filters.category_codes is None else [c.lower() for c in filters.category_codes]
         )
         place_ids = None if filters.place_ids is None else list(filters.place_ids)
         rows = snapshot.connection.execute(
@@ -119,8 +121,8 @@ class PostgresLexicalChunkRepository:
                  JOIN ai.documents d USING (revision_id, document_id)
                 WHERE c.revision_id=%s AND d.eligibility_status='PUBLIC'
                   AND c.search_text @@@ pdb.parse(%s)
-                  AND (%s::text[] IS NULL OR d.region_code=ANY(%s::text[]))
-                  AND (%s::text[] IS NULL OR d.category_code=ANY(%s::text[]))
+                  AND (%s::text[] IS NULL OR lower(d.region_code)=ANY(%s::text[]))
+                  AND (%s::text[] IS NULL OR lower(d.category_code)=ANY(%s::text[]))
                   AND (%s::text[] IS NULL OR d.source_id=ANY(%s::text[]))
                   AND d.source_id <> ALL(%s::text[])
                   AND NOT EXISTS (

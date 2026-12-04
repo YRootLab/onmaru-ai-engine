@@ -168,7 +168,10 @@ class HybridRetrievalCoordinator:
                     region_codes = None if filters.region_codes is None else tuple(
                         _corpus_region(code) for code in filters.region_codes
                     )
-                    lexical_filters = filters.model_copy(update={"region_codes": region_codes})
+                    category_codes = _expand_category_codes(filters.category_codes)
+                    lexical_filters = filters.model_copy(
+                        update={"region_codes": region_codes, "category_codes": category_codes}
+                    )
                     lexical_set = self._lexical_searcher.search(
                         LexicalRequest.model_validate({
                             "runId": plan.run_id, "planHash": plan.approved_plan_hash,
@@ -288,17 +291,36 @@ class HybridRetrievalCoordinator:
         status: RetrievalStatus = "COMPLETE" if candidates else "NO_EVIDENCE"
 
         # 1-turn relaxation re-search if no evidence and relaxation is permitted
-        if not candidates and request.allow_relaxation and request.preference_tags:
-            relaxed_tags = request.preference_tags[:-1]
-            relaxed_req = HybridSearchRequest(
-                plan=plan,
-                clock_ns=request.clock_ns,
-                keywords=request.keywords,
-                rewritten_query=request.rewritten_query,
-                preference_tags=relaxed_tags,
-                allow_relaxation=False,
-            )
-            return self.execute(relaxed_req, snapshot)
+        if not candidates and request.allow_relaxation:
+            if request.preference_tags:
+                relaxed_tags = request.preference_tags[:-1]
+                relaxed_req = HybridSearchRequest(
+                    plan=plan,
+                    clock_ns=request.clock_ns,
+                    keywords=request.keywords,
+                    rewritten_query=request.rewritten_query,
+                    preference_tags=relaxed_tags,
+                    allow_relaxation=False,
+                )
+                return self.execute(relaxed_req, snapshot)
+            if plan.approved_filters.category_codes:
+                logger.info(
+                    "Hybrid retrieval returned 0 candidates; relaxing category_codes=%s "
+                    "while keeping region_codes=%s",
+                    plan.approved_filters.category_codes,
+                    plan.approved_filters.region_codes,
+                )
+                relaxed_filters = plan.approved_filters.model_copy(update={"category_codes": None})
+                relaxed_plan = plan.model_copy(update={"approved_filters": relaxed_filters})
+                relaxed_req = HybridSearchRequest(
+                    plan=relaxed_plan,
+                    clock_ns=request.clock_ns,
+                    keywords=request.keywords,
+                    rewritten_query=request.rewritten_query,
+                    preference_tags=request.preference_tags,
+                    allow_relaxation=False,
+                )
+                return self.execute(relaxed_req, snapshot)
 
         return CandidateSet.model_validate(
             {
@@ -392,11 +414,12 @@ class HybridRetrievalCoordinator:
         region_codes = None if filters.region_codes is None else frozenset(
             _corpus_region(code) for code in filters.region_codes
         )
+        expanded_categories = _expand_category_codes(filters.category_codes)
         vector_filters = VectorSearchFilters(
             place_ids=None if filters.place_ids is None else frozenset(filters.place_ids),
             region_codes=region_codes,
             category_codes=(
-                None if filters.category_codes is None else frozenset(filters.category_codes)
+                None if expanded_categories is None else frozenset(expanded_categories)
             ),
             excluded_place_ids=frozenset(filters.excluded_place_ids),
         )
@@ -489,3 +512,21 @@ def _corpus_region(code: str) -> str:
         return normalized
     corpus_prefix = "42" if prefix == "51" else prefix
     return f"KR-{corpus_prefix}"
+
+
+_HANOK_FAMILY = ("HANOK", "HANOK_CAFE", "HANOK_STAY", "HANOK_EXPERIENCE")
+
+
+def _expand_category_codes(category_codes: tuple[str, ...] | None) -> tuple[str, ...] | None:
+    if category_codes is None:
+        return None
+    expanded: list[str] = []
+    for code in category_codes:
+        upper = code.strip().upper()
+        if upper == "HANOK":
+            for member in _HANOK_FAMILY:
+                if member not in expanded:
+                    expanded.append(member)
+        elif upper and upper not in expanded:
+            expanded.append(upper)
+    return tuple(expanded)
