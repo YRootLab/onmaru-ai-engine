@@ -120,13 +120,35 @@ values such as `RETRIEVING` and `GENERATING` are rejected in this field. Keeping
 these vocabularies distinct does not authorize FastAPI to perform Spring-owned
 request/quota/delivery actions.
 
+## Context transition (AI #152 / BE #917)
+
+`PlanProposal.contextTransition` is optional and closed: `CONTINUE` or `RESET`.
+The planner emits it only after building and validating an answer plan when the
+request has `conversationContext`. `RESET` means exactly that the existing
+internal `ReferenceMatch.is_topic_shift` is true; otherwise it emits `CONTINUE`.
+Alternative recommendations and refinements remain `CONTINUE` when the resolver
+does not classify them as topic shifts. No new query heuristics are introduced.
+
+Clarification, out-of-scope, error and failed plans omit the field, as do requests
+without conversation context. Legacy omission remains valid; null is accepted as
+absent and omitted on serialization. Unknown values are rejected. This field
+contains no raw query, conversation, need-state payload or resolver matched text.
+
+This is a planning signal, not permission to persist state on plan-only or failed
+execution. Spring's paired BE #917 consumer must bind it to the approved plan and
+apply reset/update rules only at its successful validated-result boundary. Merge
+waits for that paired BE consumer PR; this AI change does not complete either issue.
+
 ## Canonical `planHash` algorithm
 
 Spring and AI must implement these exact steps; accepted fixtures pin literal
 expected hash values independently of the Python hash implementation.
 
 1. Take the complete PlanProposal wire object with all required nullable fields.
-2. Remove `planHash` and `semanticQuery`. Add `semanticQueryHash`, whose value is
+2. Omit absent/null optional `contextTransition`, `steps`, `stepSummary`, and
+   `failureCode`; remove diagnostic `stepSummary` and `failureCode` when present.
+   Preserve a present `contextTransition` and `steps`. Remove `planHash` and
+   `semanticQuery`. Add `semanticQueryHash`, whose value is
    `null` for a null query, otherwise `sha256:` plus lowercase SHA-256 hexadecimal
    of the exact UTF-8 query bytes. Do not trim or normalize Unicode.
 3. Serialize this object recursively with keys sorted lexicographically, no
@@ -139,8 +161,10 @@ expected hash values independently of the Python hash implementation.
 Equivalent Python serialization is `json.dumps(body, ensure_ascii=False,
 sort_keys=True, separators=(",", ":"))`. The hash binds the schema/plan versions,
 run, route/mode, reason/clarification codes, frame/expression, fields, filters,
-limits, all version echoes and the semantic query digest. It is an integrity
-binding, not a signature or bearer authority.
+limits, all version echoes, any present context transition, and the semantic query
+digest. Changing, adding or removing `contextTransition` changes the hash and
+invalidates an existing approval. Legacy omitted-field fixture hashes remain unchanged.
+It is an integrity binding, not a signature or bearer authority.
 
 ## Shared fixtures and schema regeneration
 
@@ -149,6 +173,13 @@ objects containing `name`, `model`, full `payload`, `schemaValid`, `expected`,
 and, for contextual validation, a full `context`. `context` supplies `request`,
 `proposal`, `approved`, `currentVersions`, `revokedSources`, and `evidence`.
 These wrappers are test artifacts, not additional runtime DTOs.
+
+Context-transition fixtures include accepted `CONTINUE`/`RESET`, unknown-value
+rejection, non-answer rejection and changed/removed-field hash rejection.
+The public offline dialog approval/evidence fixtures have been rehashed to include
+`CONTINUE`; their cassette responses are unchanged and require no provider calls.
+`dialog-unit-generation.json` pins the contextual unit-test input separately from
+the legacy context-free `runtime.json` input.
 
 The expected stages are:
 

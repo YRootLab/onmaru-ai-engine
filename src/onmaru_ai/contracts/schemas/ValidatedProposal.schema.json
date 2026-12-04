@@ -31,6 +31,35 @@
           "title": "Evidenceids",
           "type": "array",
           "uniqueItems": true
+        },
+        "tier": {
+          "default": "C",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "supportType": {
+          "anyOf": [
+            {
+              "enum": [
+                "CANONICAL_VALUE",
+                "HISTORICAL_FACT",
+                "VERIFIED_RELATION",
+                "CONDITIONAL_PREFERENCE",
+                "INTERPRETATION"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supporttype"
         }
       },
       "required": [
@@ -213,6 +242,40 @@
           "type": "null"
         }
       ]
+    },
+    "unverifiedConditionsStatus": {
+      "anyOf": [
+        {
+          "enum": [
+            "NOT_REPORTED",
+            "REPORTED"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Unverifiedconditionsstatus"
+    },
+    "unverifiedConditions": {
+      "anyOf": [
+        {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Unverifiedconditions"
     }
   },
   "required": [

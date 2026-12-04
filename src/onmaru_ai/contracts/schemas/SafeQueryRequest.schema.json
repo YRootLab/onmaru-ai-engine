@@ -92,6 +92,108 @@
       "title": "ConfirmedContext",
       "type": "object"
     },
+    "ConversationContext": {
+      "additionalProperties": false,
+      "properties": {
+        "needState": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Needstate",
+          "type": "object"
+        },
+        "recentTurns": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DialogTurnSummary"
+          },
+          "title": "Recentturns",
+          "type": "array"
+        },
+        "lastResults": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LastResultPlace"
+          },
+          "title": "Lastresults",
+          "type": "array"
+        },
+        "shownPlaceIds": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Shownplaceids",
+          "type": "array"
+        },
+        "loop": {
+          "default": 0,
+          "title": "Loop",
+          "type": "integer"
+        }
+      },
+      "title": "ConversationContext",
+      "type": "object"
+    },
+    "DialogTurnSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "turn": {
+          "title": "Turn",
+          "type": "integer"
+        },
+        "userQuery": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Userquery"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operation"
+        },
+        "targetPlaces": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Targetplaces",
+          "type": "array"
+        },
+        "slots": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Slots",
+          "type": "object"
+        }
+      },
+      "required": [
+        "turn"
+      ],
+      "title": "DialogTurnSummary",
+      "type": "object"
+    },
     "HardFilters": {
       "additionalProperties": false,
       "properties": {
@@ -197,6 +299,56 @@
         "excludedPlaceIds"
       ],
       "title": "HardFilters",
+      "type": "object"
+    },
+    "LastResultPlace": {
+      "additionalProperties": false,
+      "properties": {
+        "placeId": {
+          "title": "Placeid",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "regionCode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Regioncode"
+        },
+        "categoryCode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Categorycode"
+        }
+      },
+      "required": [
+        "placeId"
+      ],
+      "title": "LastResultPlace",
       "type": "object"
     },
     "RetrievalLimits": {
@@ -305,6 +457,17 @@
     },
     "limits": {
       "$ref": "#/$defs/RetrievalLimits"
+    },
+    "conversationContext": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConversationContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

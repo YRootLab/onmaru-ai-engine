@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "llm-cassette.v1",
+  "recordCount": 1,
+  "recordings": {
+    "7cee44e26a18e7c45b3ab09c7a35e32d76a364899cfc5ca701fcc338ede6a7ae": {
+      "key": "7cee44e26a18e7c45b3ab09c7a35e32d76a364899cfc5ca701fcc338ede6a7ae",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"place-1\", \"reasonClaims\": [{\"claimId\": \"claim-1\", \"factId\": \"fact-1\", \"text\": \"\\uc774 \\ud55c\\uc625\\uc740 1920\\ub144\\uc5d0 \\uac74\\ub9bd\\ub418\\uc5c8\\uc2b5\\ub2c8\\ub2e4.\", \"kind\": \"FACT\", \"evidenceIds\": [\"evidence-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    }
+  }
+}

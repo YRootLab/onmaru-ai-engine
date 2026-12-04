@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "eval-offline-runtime.v1",
+  "publicFixture": true,
+  "cassette": "cassette.json",
+  "inputs": {
+    "public-generation": {
+      "operation": "RECOMMEND",
+      "approvedPlan": {
+        "schemaVersion": "ai-approved-plan.v1",
+        "planVersion": "ai-query-plan.v1",
+        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+        "approvedPlanHash": "sha256:3525f31b2a83d9d10bde1038512516133c5701166df8bb92474ae535fb09cf2f",
+        "approvedRoute": "HYBRID",
+        "approvedRetrievalMode": "HYBRID",
+        "approvedFilters": {
+          "filterHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publicOnly": true,
+          "placeIds": null,
+          "regionCodes": null,
+          "categoryCodes": null,
+          "pinnedPlaceIds": [],
+          "excludedPlaceIds": []
+        },
+        "approvedCanonicalFields": [],
+        "semanticQuery": "조용한 한옥 추천",
+        "versions": {
+          "corpusRevision": "corpus-1",
+          "configHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "questionDictionaryVersion": "questions-1",
+          "sourceRevocationSequence": 7
+        },
+        "queryGrantId": null,
+        "steps": null
+      },
+      "evidenceSet": {
+        "runId": "45e6a7f5-31bc-469d-9e30-6f510a1dc497",
+        "planHash": "sha256:3525f31b2a83d9d10bde1038512516133c5701166df8bb92474ae535fb09cf2f",
+        "versions": {
+          "corpusRevision": "corpus-1",
+          "configHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "questionDictionaryVersion": "questions-1",
+          "sourceRevocationSequence": 7
+        },
+        "schemaVersion": "ai-evidence-set.v1",
+        "allowedPlaceIds": [
+          "place-1"
+        ],
+        "evidence": [
+          {
+            "sourceId": "source-1",
+            "sourceRevision": "source-r1",
+            "evidenceId": "evidence-1",
+            "chunkId": "chunk-1",
+            "placeId": "place-1",
+            "startOffset": 0,
+            "endOffset": 21,
+            "tier": "C"
+          }
+        ]
+      },
+      "currentVersions": {
+        "corpusRevision": "corpus-1",
+        "configHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "questionDictionaryVersion": "questions-1",
+        "sourceRevocationSequence": 7
+      },
+      "revokedSources": [],
+      "documents": [
+        {
+          "sourceId": "source-1",
+          "sourceRevision": "source-r1",
+          "corpusRevision": "corpus-1",
+          "text": "이 한옥은 1920년에 건립되었습니다."
+        }
+      ],
+      "verifiedFacts": [
+        {
+          "text": "이 한옥은 1920년에 건립되었습니다.",
+          "kind": "FACT",
+          "evidenceIds": [
+            "evidence-1"
+          ],
+          "factId": "fact-1",
+          "placeId": "place-1",
+          "supportType": "HISTORICAL_FACT",
+          "timeScope": "1920",
+          "relation": null,
+          "tier": "C"
+        }
+      ]
+    }
+  }
+}

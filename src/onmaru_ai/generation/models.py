@@ -16,7 +16,7 @@ from onmaru_ai.contracts import (
     ValidatedProposal,
     Versions,
 )
-from onmaru_ai.contracts.models import Claim, ClosedModel, Identifier
+from onmaru_ai.contracts.models import ClosedModel, Identifier
 
 
 class SourceDocument(SourceRevision):
@@ -53,6 +53,7 @@ class VerifiedFact(ClosedModel):
     ]
     time_scope: Annotated[str, Field(min_length=1, max_length=100)]
     relation: VerifiedRelation | None
+    tier: Literal["A", "B", "C"] = "C"
 
 
 class GenerationInput(ClosedModel):
@@ -65,7 +66,15 @@ class GenerationInput(ClosedModel):
     verified_facts: Annotated[tuple[VerifiedFact, ...], Field(max_length=24)]
 
 
-class ProposedClaim(Claim):
+class ProposedClaim(ClosedModel):
+    claim_id: Identifier
+    text: Annotated[str, Field(min_length=1, max_length=1000)]
+    kind: ClaimKind
+    evidence_ids: Annotated[
+        tuple[Identifier, ...],
+        Field(min_length=1, max_length=3, json_schema_extra={"uniqueItems": True}),
+    ]
+    tier: Literal["A", "B", "C"] = "C"
     fact_id: Identifier
 
 

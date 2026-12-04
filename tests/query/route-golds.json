@@ -321,33 +321,43 @@
   {
     "name": "adjective-negation",
     "query": "한옥 말고 조용하지 않은 곳",
-    "route": "CLARIFY_OR_SCOPE",
-    "mode": "NONE",
-    "reason": "SEMANTIC_LOSS",
+    "route": "HYBRID",
+    "mode": "HYBRID",
+    "operation": "REFINE",
+    "negative": [
+      "HANOK",
+      "QUIET"
+    ],
     "context": {}
   },
   {
     "name": "unknown-history",
     "query": "삼국시대 역사 알려줘",
-    "route": "CLARIFY_OR_SCOPE",
-    "mode": "NONE",
-    "reason": "SEMANTIC_LOSS",
+    "route": "HYBRID",
+    "mode": "HYBRID",
+    "operation": "EXPLAIN",
+    "positive": [
+      "HISTORY"
+    ],
     "context": {}
   },
   {
     "name": "unknown-condition",
     "query": "한옥 중 반려동물 가능한 곳",
-    "route": "CLARIFY_OR_SCOPE",
-    "mode": "NONE",
-    "reason": "SEMANTIC_LOSS",
+    "route": "HYBRID",
+    "mode": "HYBRID",
+    "operation": "RECOMMEND",
+    "positive": [
+      "HANOK"
+    ],
     "context": {}
   },
   {
     "name": "embedded-word",
     "query": "한옥마을맛집 추천",
-    "route": "CLARIFY_OR_SCOPE",
-    "mode": "NONE",
-    "reason": "SEMANTIC_LOSS",
+    "route": "DENSE_ONLY",
+    "mode": "DENSE_ONLY",
+    "operation": "RECOMMEND",
     "context": {}
   },
   {

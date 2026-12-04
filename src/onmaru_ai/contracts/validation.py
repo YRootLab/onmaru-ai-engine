@@ -44,7 +44,18 @@ class ContractViolation(ValueError):
 
 def compute_plan_hash(plan: PlanProposal) -> str:
     """Canonical UTF-8 JSON hash. See README for the cross-language wire algorithm."""
-    body = plan.model_dump(mode="json", by_alias=True, exclude={"plan_hash", "semantic_query"})
+    # contextTransition is included when present; None is omitted by the field serializer
+    # so legacy plans retain their canonical hashes. Never exclude a transition here.
+    body = plan.model_dump(
+        mode="json",
+        by_alias=True,
+        exclude={"plan_hash", "semantic_query", "step_summary", "failure_code"},
+    )
+    if body.get("clarification") is not None:
+        body["clarification"] = {
+            "reason": body["clarification"]["reason"],
+            "questionCode": body["clarification"]["questionCode"],
+        }
     body["semanticQueryHash"] = (
         "sha256:" + hashlib.sha256(plan.semantic_query.encode("utf-8")).hexdigest()
         if plan.semantic_query is not None
@@ -109,6 +120,12 @@ def validate_plan(
         != set(plan.retrieval_expression.positive_concept_codes)
     ):
         raise ContractViolation("INVALID_PLAN")
+    if plan.steps is not None:
+        if len(plan.steps) > 4:
+            raise ContractViolation("INVALID_PLAN")
+        for step in plan.steps:
+            if step.max_candidates > 50:
+                raise ContractViolation("INVALID_PLAN")
     if compute_plan_hash(plan) != plan.plan_hash:
         raise ContractViolation("PLAN_HASH_MISMATCH")
 
@@ -135,6 +152,7 @@ def validate_approval(
         or approved.approved_retrieval_mode != plan.retrieval_mode
         or approved.approved_canonical_fields != plan.requested_canonical_fields
         or approved.semantic_query != plan.semantic_query
+        or approved.steps != plan.steps
     ):
         raise ContractViolation("INVALID_PLAN")
 

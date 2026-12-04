@@ -5,6 +5,13 @@ from enum import StrEnum
 from types import MappingProxyType
 
 
+class ContextTransition(StrEnum):
+    """Resolver decision for a successfully built answer plan with context."""
+
+    CONTINUE = "CONTINUE"
+    RESET = "RESET"
+
+
 class ConceptCode(StrEnum):
     """Searchable concepts from question-understanding.md's initial code table."""
 
@@ -91,3 +98,47 @@ class FailureStage(StrEnum):
     GENERATION = "GENERATION"
     VALIDATION = "VALIDATION"
     DELIVERY = "DELIVERY"
+
+
+class StepKey(StrEnum):
+    """Client timeline step keys for progress callback."""
+
+    UNDERSTAND = "UNDERSTAND"
+    SEARCH = "SEARCH"
+    SELECT = "SELECT"
+    WRITE = "WRITE"
+    CHECK = "CHECK"
+
+
+class StepStatus(StrEnum):
+    """Step execution status for client timeline."""
+
+    STARTED = "STARTED"
+    DONE = "DONE"
+    SKIPPED = "SKIPPED"
+
+
+STAGE_TO_STEP_KEY: dict[str, StepKey] = {
+    "PREPARING_INPUT": StepKey.UNDERSTAND,
+    "RETRIEVING": StepKey.SEARCH,
+    "SELECTING_EVIDENCE": StepKey.SELECT,
+    "GENERATING": StepKey.WRITE,
+    "CHECKING_OUTPUT": StepKey.CHECK,
+}
+
+
+class FailureReasonCode(StrEnum):
+    """Standardized failure reason codes for plan/execute diagnostic summaries."""
+
+    SAFETY_BLOCKED = "SAFETY_BLOCKED"
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
+    CLARIFY_NEEDED = "CLARIFY_NEEDED"
+    QU_REJECTED = "QU_REJECTED"
+    QU_FALLBACK = "QU_FALLBACK"
+    NO_CANDIDATES = "NO_CANDIDATES"
+    EVIDENCE_DROPPED = "EVIDENCE_DROPPED"
+    GENERATION_SKIPPED = "GENERATION_SKIPPED"
+    AI_TIMEOUT = "AI_TIMEOUT"
+    PROVIDER_ERROR = "PROVIDER_ERROR"
+
+

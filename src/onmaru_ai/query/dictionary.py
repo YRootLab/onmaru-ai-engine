@@ -36,12 +36,12 @@ class CatalogEntry(BaseModel):
 # Longest spans win. Family suitability intentionally maps to one concept instead
 # of spending the bounded wire concept slots on duplicate companion/focus labels.
 CONCEPT_ALIASES: dict[ConceptCode, tuple[str, ...]] = {
-    ConceptCode.HISTORY: ("역사", "유래"),
+    ConceptCode.HISTORY: ("역사", "유래", "역사적"),
     ConceptCode.HISTORICAL_SIGNIFICANCE: ("역사적 의미", "역사적 관련"),
     ConceptCode.ARCHITECTURE: ("건축", "구조"),
-    ConceptCode.CULTURAL_PRACTICE: ("전통", "체험"),
+    ConceptCode.CULTURAL_PRACTICE: ("전통", "체험", "민속"),
     ConceptCode.VISIT_POINT: ("볼거리", "방문 포인트"),
-    ConceptCode.FAMILY_SUITABILITY: ("아이와", "가족", "아이와 갈"),
+    ConceptCode.FAMILY_SUITABILITY: ("아이와", "가족", "가족과", "가족끼리", "아이와 갈", "아이랑"),
     ConceptCode.QUIETNESS: ("고요함",),
     ConceptCode.ACCESSIBILITY: ("접근성", "무장애", "휠체어"),
     ConceptCode.INDEPENDENCE_MOVEMENT: ("독립운동", "독립운동가"),
@@ -52,9 +52,12 @@ CONCEPT_ALIASES: dict[ConceptCode, tuple[str, ...]] = {
     ConceptCode.SOLO: ("혼자",),
     ConceptCode.COUPLE: ("연인", "둘이"),
     ConceptCode.FRIENDS: ("친구와",),
-    ConceptCode.QUIET: ("조용한", "한적한"),
-    ConceptCode.LIVELY: ("활기찬", "북적이는"),
-    ConceptCode.WALKABLE: ("걷기 좋은", "산책", "걷고 싶어"),
+    ConceptCode.QUIET: (
+        "조용한", "한적한", "조용하게", "조용히", "한적하게",
+        "조용하지", "한적하지", "조용", "한적",
+    ),
+    ConceptCode.LIVELY: ("활기찬", "북적이는", "활기차고", "활기차지", "북적북적"),
+    ConceptCode.WALKABLE: ("걷기 좋은", "산책", "걷고 싶어", "산책하기", "산책할", "걷기"),
 }
 EXACT_CONCEPTS = frozenset({
     ConceptCode.INDEPENDENCE_MOVEMENT, ConceptCode.JOSEON_PERIOD,
@@ -62,7 +65,11 @@ EXACT_CONCEPTS = frozenset({
 })
 
 # A suffix must consume the rest of its word, preventing 한옥마을맛집 -> 한옥.
-PARTICLES = r"(?:에서|으로|에게|은|는|을|를|의|과|와|이|가|도|만|에|로|은요|는요)*"
+PARTICLES = (
+    r"(?:에서|으로|에게|은|는|을|를|의|과|와|이|가|도|만|에|로|은요|는요|"
+    r"끼리|이랑|랑|하고|하며|하여|하게|하기|하고싶은|하고싶어|할|"
+    r"코스|투어|길|거리|곳|여행|들|적)*"
+)
 BOUNDARY = r"(?=$|[\s\"'.,!?，。·()])"
 
 

@@ -1,0 +1,51 @@
+name: AI Engine Nightly Evaluation
+
+on:
+  schedule:
+    # 03:00 KST (18:00 UTC) every night
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-engine-nightly-eval
+  cancel-in-progress: true
+
+jobs:
+  nightly-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ONMARU_SECRET_GEMINI_API_KEY_CURRENT: ${{ secrets.ONMARU_SECRET_GEMINI_API_KEY_CURRENT }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Run fail-closed nightly preflight
+        id: preflight
+        run: |
+          # Never publish a diagnostic left by an earlier invocation.
+          rm -f "$RUNNER_TEMP/nightly-diagnostic.json"
+          set +e
+          python scripts/nightly_preflight.py \
+            --status "$RUNNER_TEMP/nightly-diagnostic.json" \
+            > "$RUNNER_TEMP/nightly-preflight.stdout"
+          code=$?
+          case "$code" in
+            0) echo "Nightly preflight unexpectedly succeeded; runtime is not configured."; code=1 ;;
+            2) echo "Nightly preflight: required secret is unavailable." ;;
+            3) echo "Nightly runtime is not configured; no evaluation was run." ;;
+            *) echo "Nightly preflight returned an unrecognized status." ;;
+          esac
+          exit "$code"
+
+      - name: Upload safe nightly diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onmaru-nightly-diagnostic-${{ github.run_id }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/nightly-diagnostic.json

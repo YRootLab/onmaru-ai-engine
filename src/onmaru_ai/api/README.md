@@ -27,6 +27,12 @@ wrapper `ai-execute-result.v1` has required `runId`, `planHash`, `versions`,
 `proposal: ValidatedProposal | null`, and `evidence: EvidenceSet | null`. Returning
 artifacts does not publish them; Spring retains final validation and persistence.
 Artifact run/hash/version/filter/evidence bindings are validated before response.
+Successful answer plans with conversation context also return the optional closed
+`contextTransition` (`CONTINUE`/`RESET`) described in the
+[contract semantics](../contracts/README.md#context-transition-ai-152--be-917).
+It is bound into `planHash`; clarify/error/failed plans and absent context omit it.
+State persistence still requires a successful validated execution in the paired
+BE #917 consumer; a plan-only response cannot update conversation state.
 The injected current-version provider must supply an authoritative, fresh corpus,
 config, dictionary, and revocation watermark. It must fail when freshness cannot
 be established. A changed watermark rejects execution and stale results.

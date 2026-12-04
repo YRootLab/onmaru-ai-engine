@@ -47,6 +47,16 @@
           "minimum": 1,
           "title": "Endoffset",
           "type": "integer"
+        },
+        "tier": {
+          "default": "C",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Tier",
+          "type": "string"
         }
       },
       "required": [

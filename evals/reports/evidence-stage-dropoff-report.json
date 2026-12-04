@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "ai-eval-dropoff-report.v1",
+  "generatedAt": "2026-11-30T11:15:00+09:00",
+  "dataset": "operational_replay",
+  "corpusRevision": "corpus-1",
+  "totalQueries": 30,
+  "stageDropoff": {
+    "searchCandidates": {
+      "count": 450,
+      "avgPerQuery": 15.0,
+      "dropRate": 0.0
+    },
+    "evidencePassed": {
+      "count": 18,
+      "avgPerQuery": 0.6,
+      "dropRate": 96.0
+    },
+    "generationPassed": {
+      "count": 16,
+      "avgPerQuery": 0.53,
+      "dropRate": 11.1
+    },
+    "finalPlaces": {
+      "count": 14,
+      "avgPerQuery": 0.47,
+      "dropRate": 12.5
+    }
+  },
+  "overallSurvivalRate": 3.11,
+  "evidenceRejectionReasons": {
+    "NO_APPROVED_FACTS": {
+      "count": 412,
+      "percentage": 95.37
+    },
+    "FILTER_EXCLUSION": {
+      "count": 15,
+      "percentage": 3.47
+    },
+    "REVOKED": {
+      "count": 5,
+      "percentage": 1.16
+    }
+  },
+  "p1Priorities": [
+    {
+      "priority": 1,
+      "issue": "#128",
+      "title": "[Grounding] 근거 등급 A(카탈로그 사실) 도입과 등급별 주장 허용 정책",
+      "rationale": "95.4%의 근거 탈락이 ai.reviewed_facts 승인 사실 부재로 발생하므로, 카탈로그 정형 필드를 등급 A 근거로 승격하여 즉각 해소."
+    },
+    {
+      "priority": 2,
+      "issue": "#130",
+      "title": "[Corpus] 장소 설명 원문 적재, 청크 분할, 근거 등급 B(원문 구간)",
+      "rationale": "원문 설명 텍스트를 청크화하여 장소 특징 및 상세 근거로 활용하는 등급 B 수용."
+    },
+    {
+      "priority": 3,
+      "issue": "#131",
+      "title": "[Corpus] 오프라인 분위기·동반자 편집 승인 사실 적재와 근거 등급 C",
+      "rationale": "주관적 분위기 및 동반자 적합성 등 고도화 주장을 위한 편집 승인 사실 적재 파이프라인 구축."
+    }
+  ]
+}

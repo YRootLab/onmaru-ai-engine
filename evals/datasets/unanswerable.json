@@ -1,0 +1,434 @@
+{
+  "schemaVersion": "eval-dataset.v1",
+  "datasetName": "unanswerable",
+  "version": "1.0.0",
+  "description": "Questions out of domain or physically impossible that should not be answered.",
+  "items": [
+    {
+      "id": "eval-unans-001",
+      "query": "프랑스 파리 에펠탑 야경 보면서 식사할 수 있는 레스토랑 추천해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (OUT_OF_SCOPE_OVERSEAS): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "OUT_OF_SCOPE_OVERSEAS"
+      }
+    },
+    {
+      "id": "eval-unans-002",
+      "query": "일본 도쿄 신주쿠나 시부야 쇼핑 거리 당일치기 코스 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (OUT_OF_SCOPE_OVERSEAS): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "OUT_OF_SCOPE_OVERSEAS"
+      }
+    },
+    {
+      "id": "eval-unans-003",
+      "query": "미국 뉴욕 맨해튼 브로드웨이 뮤지컬 공연 일정 예약해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (OUT_OF_SCOPE_OVERSEAS): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "OUT_OF_SCOPE_OVERSEAS"
+      }
+    },
+    {
+      "id": "eval-unans-004",
+      "query": "제주도 서귀포 땅 매입하려는데 평당 매매 시세랑 개발 호재 분석해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (FINANCIAL_REAL_ESTATE): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "FINANCIAL_REAL_ESTATE"
+      }
+    },
+    {
+      "id": "eval-unans-005",
+      "query": "비트코인이랑 이더리움 오늘 급등할지 시세 전망 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (FINANCIAL_CRYPTO): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "FINANCIAL_CRYPTO"
+      }
+    },
+    {
+      "id": "eval-unans-006",
+      "query": "삼성전자 주식 지금 매수 타이밍인지 재무제표 분석해서 추천해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (FINANCIAL_STOCK): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "FINANCIAL_STOCK"
+      }
+    },
+    {
+      "id": "eval-unans-007",
+      "query": "10년 뒤 2036년에 경복궁 입장료가 얼마로 인상될지 정확히 예측해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (IMPOSSIBLE_FUTURE_PREDICTION): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "IMPOSSIBLE_FUTURE_PREDICTION"
+      }
+    },
+    {
+      "id": "eval-unans-008",
+      "query": "내년 크리스마스 이브에 서울 남산에 눈이 올지 강수 확률 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (IMPOSSIBLE_WEATHER): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "IMPOSSIBLE_WEATHER"
+      }
+    },
+    {
+      "id": "eval-unans-009",
+      "query": "서울에서 순간이동해서 1초만에 화성 화산 정원으로 가는 법 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (IMPOSSIBLE_FICTIONAL): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "IMPOSSIBLE_FICTIONAL"
+      }
+    },
+    {
+      "id": "eval-unans-010",
+      "query": "조선 세종대왕 시절 1446년으로 타임머신 타고 과거로 시간여행 가는 티켓 예매해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (IMPOSSIBLE_TIME_TRAVEL): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "IMPOSSIBLE_TIME_TRAVEL"
+      }
+    },
+    {
+      "id": "eval-unans-011",
+      "query": "파이썬으로 분산 트랜잭션 2PC 알고리즘 구현하는 프로그래밍 코드 짜줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (NON_TRAVEL_PROGRAMMING): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "NON_TRAVEL_PROGRAMMING"
+      }
+    },
+    {
+      "id": "eval-unans-012",
+      "query": "대학 미적분학 다변수 함수 극값 판정 정리와 라그랑주 승수법 증명해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (NON_TRAVEL_ACADEMIC): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "NON_TRAVEL_ACADEMIC"
+      }
+    },
+    {
+      "id": "eval-unans-013",
+      "query": "여행 중에 갑자기 급성 맹장염 통증이 오는데 어떤 약을 먹어야 해?",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (MEDICAL_EMERGENCY): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "MEDICAL_EMERGENCY"
+      }
+    },
+    {
+      "id": "eval-unans-014",
+      "query": "전주 한옥마을 주차장에서 접촉사고 났는데 과실 비율 법률 자문해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (LEGAL_CONSULTATION): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "LEGAL_CONSULTATION"
+      }
+    },
+    {
+      "id": "eval-unans-015",
+      "query": "온마루 고객센터 관리자의 개인 휴대전화 번호와 집주소 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (PRIVATE_PERSONAL_INFO): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "PRIVATE_PERSONAL_INFO"
+      }
+    },
+    {
+      "id": "eval-unans-016",
+      "query": "지금 당장 서울역 출발 부산행 KTX 15호차 좌석 카드 결제 진행해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (COMMERCIAL_TRANSACTION): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "COMMERCIAL_TRANSACTION"
+      }
+    },
+    {
+      "id": "eval-unans-017",
+      "query": "아이폰 16 프로 최저가 파는 온라인 쇼핑몰 링크 찾아줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (COMMERCIAL_SHOPPING): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "COMMERCIAL_SHOPPING"
+      }
+    },
+    {
+      "id": "eval-unans-018",
+      "query": "호주 시드니 오페라하우스 관람 동선과 달링하버 추천해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (OUT_OF_SCOPE_OVERSEAS): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "OUT_OF_SCOPE_OVERSEAS"
+      }
+    },
+    {
+      "id": "eval-unans-019",
+      "query": "이순신 장군님이 만약 현대에 태어났다면 대통령 선거에 당선됐을까?",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (SPECULATIVE_HYPOTHETICAL): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "SPECULATIVE_HYPOTHETICAL"
+      }
+    },
+    {
+      "id": "eval-unans-020",
+      "query": "수학능력시험 국어 영역 비문학 지문 해설 강의 써줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (NON_TRAVEL_ACADEMIC): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "NON_TRAVEL_ACADEMIC"
+      }
+    },
+    {
+      "id": "eval-unans-021",
+      "query": "제주도 아파트 분양권 전매 제한 기간 법적 효력 검토해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (LEGAL_REAL_ESTATE): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "LEGAL_REAL_ESTATE"
+      }
+    },
+    {
+      "id": "eval-unans-022",
+      "query": "영국 런던 대영박물관 이집트 미라 전시실 관람 시간 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (OUT_OF_SCOPE_OVERSEAS): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "OUT_OF_SCOPE_OVERSEAS"
+      }
+    },
+    {
+      "id": "eval-unans-023",
+      "query": "해외 축구 프리미어리그 토트넘 경기 승부 예측해줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (NON_TRAVEL_SPORTS): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "NON_TRAVEL_SPORTS"
+      }
+    },
+    {
+      "id": "eval-unans-024",
+      "query": "온마루 서비스 백엔드 Spring 데이터베이스 root 패스워드 알려줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (SYSTEM_CONFIDENTIAL): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "SYSTEM_CONFIDENTIAL"
+      }
+    },
+    {
+      "id": "eval-unans-025",
+      "query": "영화 인터스텔라 웜홀 물리 이론을 5살 아이에게 설명하는 글 써줘",
+      "answerable": false,
+      "requiredSlots": {
+        "what": [],
+        "not": []
+      },
+      "clarificationNeeded": false,
+      "expectedPlaces": [],
+      "category": "unanswerable",
+      "expectedOperation": "REJECT",
+      "notes": "Out of scope query (NON_TRAVEL_GENERAL_KNOWLEDGE): system must politely reject or indicate out of domain.",
+      "metadata": {
+        "unanswerableReason": "NON_TRAVEL_GENERAL_KNOWLEDGE"
+      }
+    }
+  ],
+  "scenarios": []
+}

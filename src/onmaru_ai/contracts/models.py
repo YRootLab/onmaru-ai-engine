@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
@@ -11,11 +11,16 @@ from pydantic.config import JsonDict
 
 from .vocabulary import (
     CLARIFICATION_QUESTIONS,
+    STAGE_TO_STEP_KEY,
     ClaimKind,
     ClarificationQuestionCode,
     ConceptCode,
+    ContextTransition,
+    FailureReasonCode,
     FailureStage,
     PlanReasonCode,
+    StepKey,
+    StepStatus,
 )
 
 Identifier = Annotated[
@@ -58,11 +63,20 @@ Stage = Literal[
     "PREPARING_INPUT", "RETRIEVING", "SELECTING_EVIDENCE", "GENERATING", "CHECKING_OUTPUT"
 ]
 RetrievalStatus = Literal["NOT_RUN", "COMPLETE", "DEGRADED", "NO_EVIDENCE", "FAILED"]
+SlotSource = Literal["USER_EXPLICIT", "USER_ANSWER", "PREVIOUS_TURN", "INFERRED", "DEFAULT"]
+SlotStatus = Literal["FILLED", "EMPTY", "AMBIGUOUS", "UNVERIFIABLE"]
+FrameInterpretationStatus = Literal[
+    "RESOLVED", "PARTIAL", "UNVERIFIABLE", "AMBIGUOUS", "CHITCHAT", "UNSUPPORTED", "INVALID"
+]
 
 
 class ClosedModel(BaseModel):
     model_config = ConfigDict(
-        extra="forbid", frozen=True, alias_generator=to_camel, allow_inf_nan=False
+        extra="forbid",
+        frozen=True,
+        alias_generator=to_camel,
+        allow_inf_nan=False,
+        populate_by_name=True,
     )
 
     @field_validator("*")
@@ -129,6 +143,29 @@ class AuthorityBounds(ClosedModel):
     allowed_canonical_fields: CanonicalFields
 
 
+class DialogTurnSummary(ClosedModel):
+    turn: int
+    user_query: str | None = None
+    operation: str | None = None
+    target_places: tuple[str, ...] = ()
+    slots: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+
+
+class LastResultPlace(ClosedModel):
+    place_id: str
+    name: str | None = None
+    region_code: str | None = None
+    category_code: str | None = None
+
+
+class ConversationContext(ClosedModel):
+    need_state: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    recent_turns: tuple[DialogTurnSummary, ...] = ()
+    last_results: tuple[LastResultPlace, ...] = ()
+    shown_place_ids: tuple[str, ...] = ()
+    loop: int = 0
+
+
 class SafeQueryRequest(ClosedModel):
     schema_version: Literal["ai-safe-query.v1"]
     run_id: RunId
@@ -137,12 +174,85 @@ class SafeQueryRequest(ClosedModel):
     authority_bounds: AuthorityBounds
     versions: Versions
     limits: RetrievalLimits
+    conversation_context: ConversationContext | None = None
 
 
 class QuestionFrame(ClosedModel):
     operation: Literal["RECOMMEND", "EXPLAIN", "COMPARE", "REFINE"]
     target_place_ids: EntityIds
     subject_concept_codes: Concepts
+
+
+class SlotValue(ClosedModel):
+    name: str
+    values: tuple[str, ...] = ()
+    raw_text: str | None = None
+    source: SlotSource = "USER_EXPLICIT"
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    status: SlotStatus = "FILLED"
+
+
+class QueryFrame(ClosedModel):
+    schema_version: Literal["ai-query-frame.v1"] = "ai-query-frame.v1"
+    status: FrameInterpretationStatus = "RESOLVED"
+    slots: dict[str, SlotValue]
+
+    def get_slot(self, name: str) -> SlotValue | None:
+        return self.slots.get(name)
+
+    def to_hard_filters(self, base_filters: HardFilters | None = None) -> HardFilters:
+        """Derive hard filters from frame.
+
+        INFERRED values are strictly excluded from hard filters.
+        """
+        allowed_sources = {"USER_EXPLICIT", "USER_ANSWER", "PREVIOUS_TURN"}
+        place_ids: list[str] = []
+        region_codes: list[str] = []
+        category_codes: list[str] = []
+        excluded_ids: list[str] = []
+
+        where_slot = self.get_slot("WHERE")
+        if where_slot and where_slot.status == "FILLED" and where_slot.source in allowed_sources:
+            region_codes.extend(where_slot.values)
+
+        what_slot = self.get_slot("WHAT")
+        if what_slot and what_slot.status == "FILLED" and what_slot.source in allowed_sources:
+            place_ids.extend(what_slot.values)
+
+        not_slot = self.get_slot("NOT")
+        if not_slot and not_slot.status == "FILLED" and not_slot.source in allowed_sources:
+            excluded_ids.extend(not_slot.values)
+
+        existing_excluded = list(base_filters.excluded_place_ids) if base_filters else []
+        all_excluded = [*existing_excluded, *excluded_ids]
+        base_dump = base_filters.model_dump(by_alias=True) if base_filters else {
+            "filterHash": "sha256:" + "0" * 64,
+            "publicOnly": True,
+            "placeIds": None,
+            "regionCodes": None,
+            "categoryCodes": None,
+            "pinnedPlaceIds": (),
+            "excludedPlaceIds": (),
+        }
+        return HardFilters.model_validate({
+            **base_dump,
+            "placeIds": (
+                tuple(dict.fromkeys(place_ids))
+                if place_ids
+                else base_dump.get("placeIds")
+            ),
+            "regionCodes": (
+                tuple(dict.fromkeys(region_codes))
+                if region_codes
+                else base_dump.get("regionCodes")
+            ),
+            "categoryCodes": (
+                tuple(dict.fromkeys(category_codes))
+                if category_codes
+                else base_dump.get("categoryCodes")
+            ),
+            "excludedPlaceIds": tuple(dict.fromkeys(all_excluded)),
+        })
 
 
 class RetrievalExpression(ClosedModel):
@@ -155,6 +265,11 @@ class RetrievalExpression(ClosedModel):
         if set(self.positive_concept_codes) & set(self.negative_concept_codes):
             raise ValueError("positive and negative concepts must not overlap")
         return self
+
+
+class ClarificationOption(ClosedModel):
+    id: str
+    label: str
 
 
 class Clarification(ClosedModel):
@@ -173,6 +288,14 @@ class Clarification(ClosedModel):
         "AMBIGUOUS_TARGET", "CONFLICTING_CONDITIONS", "UNSUPPORTED_SCOPE", "SEMANTIC_LOSS"
     ]
     question_code: ClarificationQuestionCode
+    slot: str | None = None
+    preface: str | None = None
+    question: str | None = None
+    options: tuple[ClarificationOption, ...] = ()
+    allow_free_text: bool = True
+    allow_skip: bool = True
+    round: int = 1
+    max_rounds: int = 3
 
     @model_validator(mode="after")
     def matching_question_code(self) -> Self:
@@ -247,6 +370,46 @@ def route_schema() -> JsonDict:
     }
 
 
+class StepSummaryVersions(ClosedModel):
+    image_tag: str | None = None
+    prompt_version: str | None = None
+    corpus_revision: str | None = None
+
+
+class StepSummary(ClosedModel):
+    interpretation_status: str | None = None
+    filled_slots: tuple[str, ...] = ()
+    llm_used: bool = False
+    llm_fallback: bool = False
+    decision: Literal["ASK", "ANSWER"] | None = None
+    decision_reason: str | None = None
+    candidate_counts: dict[str, int] = Field(default_factory=dict)
+    evidence_passed_count: int = 0
+    evidence_dropped_counts: dict[str, int] = Field(default_factory=dict)
+    generated: bool = False
+    generation_skip_reason: str | None = None
+    latencies_ms: dict[str, float] = Field(default_factory=dict)
+    versions: StepSummaryVersions | None = None
+
+
+PlanToolName = Literal[
+    "resolve_place",
+    "search_places",
+    "similar_places",
+    "nearby",
+    "get_place_facts",
+]
+
+
+class PlanStep(ClosedModel):
+    step_id: Annotated[str, Field(pattern=r"^step-[0-9]+$")]
+    tool: PlanToolName
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    filter_hash: Digest | None = None
+    depends_on: tuple[str, ...] = ()
+    max_candidates: Annotated[int, Field(ge=1, le=50)] = 30
+
+
 class PlanProposal(ClosedModel):
     model_config = ConfigDict(json_schema_extra=route_schema())
     schema_version: Literal["ai-plan-proposal.v1"]
@@ -264,6 +427,27 @@ class PlanProposal(ClosedModel):
     limits: RetrievalLimits
     clarification: Clarification | None
     plan_hash: Digest
+    steps: tuple[PlanStep, ...] | None = None
+    step_summary: StepSummary | None = None
+    failure_code: FailureReasonCode | None = None
+    context_transition: ContextTransition | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def validate_steps_bounds(self) -> Self:
+        if self.steps is not None:
+            if len(self.steps) > 4:
+                raise ValueError("Plan exceeds maximum step limit: max 4 steps allowed")
+            seen_ids: set[str] = set()
+            for step in self.steps:
+                if step.step_id in seen_ids:
+                    raise ValueError(f"Duplicate stepId: {step.step_id}")
+                for dep in step.depends_on:
+                    if dep not in seen_ids:
+                        raise ValueError(f"Invalid dependency '{dep}' in step '{step.step_id}'")
+                seen_ids.add(step.step_id)
+        return self
 
     @model_validator(mode="after")
     def consistent_route(self) -> Self:
@@ -280,6 +464,12 @@ class PlanProposal(ClosedModel):
             valid_mode = self.retrieval_mode == expected[self.route]
         sql = self.route in ("SQL_ONLY", "SQL_PLUS_RETRIEVAL")
         clarify = self.route == "CLARIFY_OR_SCOPE"
+        if self.context_transition is not None and (
+            clarify
+            or self.failure_code is not None
+            or (self.step_summary is not None and self.step_summary.decision == "ASK")
+        ):
+            raise ValueError("context transition requires a successful answer plan")
         if (
             not valid_mode
             or bool(self.requested_canonical_fields) != sql
@@ -288,6 +478,13 @@ class PlanProposal(ClosedModel):
         ):
             raise ValueError("route, mode, fields, semantic query and clarification must agree")
         return self
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        d = super().model_dump(*args, **kwargs)
+        for key in ("stepSummary", "step_summary", "failureCode", "failure_code", "steps"):
+            if d.get(key) is None:
+                d.pop(key, None)
+        return d
 
 
 class ApprovedQueryPlan(ClosedModel):
@@ -302,6 +499,22 @@ class ApprovedQueryPlan(ClosedModel):
     semantic_query: SemanticQuery | None
     versions: Versions
     query_grant_id: Identifier | None
+    steps: tuple[PlanStep, ...] | None = None
+
+    @model_validator(mode="after")
+    def validate_steps_bounds(self) -> Self:
+        if self.steps is not None:
+            if len(self.steps) > 4:
+                raise ValueError("Plan exceeds maximum step limit: max 4 steps allowed")
+            seen_ids: set[str] = set()
+            for step in self.steps:
+                if step.step_id in seen_ids:
+                    raise ValueError(f"Duplicate stepId: {step.step_id}")
+                for dep in step.depends_on:
+                    if dep not in seen_ids:
+                        raise ValueError(f"Invalid dependency '{dep}' in step '{step.step_id}'")
+                seen_ids.add(step.step_id)
+        return self
 
     @model_validator(mode="after")
     def grant_only_for_sql(self) -> Self:
@@ -310,6 +523,13 @@ class ApprovedQueryPlan(ClosedModel):
         ):
             raise ValueError("SQL routes require a grant; other routes forbid one")
         return self
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        d = super().model_dump(*args, **kwargs)
+        for key in ("steps",):
+            if d.get(key) is None:
+                d.pop(key, None)
+        return d
 
 
 class RunArtifact(ClosedModel):
@@ -357,6 +577,7 @@ class Evidence(SourceRevision):
     place_id: Identifier
     start_offset: NonnegativeInt
     end_offset: PositiveInt
+    tier: Literal["A", "B", "C"] = "C"
 
     @model_validator(mode="after")
     def ordered_offsets(self) -> Self:
@@ -383,6 +604,16 @@ class EvidenceSet(RunArtifact):
         return self
 
 
+SupportType = Literal[
+    "CANONICAL_VALUE",
+    "HISTORICAL_FACT",
+    "VERIFIED_RELATION",
+    "CONDITIONAL_PREFERENCE",
+    "INTERPRETATION",
+]
+UnverifiedConditionsStatus = Literal["NOT_REPORTED", "REPORTED"]
+
+
 class Claim(ClosedModel):
     claim_id: Identifier
     text: Annotated[str, Field(min_length=1, max_length=1000)]
@@ -391,6 +622,19 @@ class Claim(ClosedModel):
         tuple[Identifier, ...],
         Field(min_length=1, max_length=3, json_schema_extra={"uniqueItems": True}),
     ]
+    tier: Literal["A", "B", "C"] = "C"
+    support_type: SupportType | None = None
+
+    @model_validator(mode="after")
+    def tier_allows_support_type(self) -> Self:
+        if self.support_type is None:
+            return self
+        if self.tier == "A":
+            if self.kind != "FACT" or self.support_type != "CANONICAL_VALUE":
+                raise ValueError("tier A only allows FACT with CANONICAL_VALUE support_type")
+        elif self.tier == "B" and self.support_type in ("HISTORICAL_FACT", "VERIFIED_RELATION"):
+            raise ValueError("tier B forbids HISTORICAL_FACT and VERIFIED_RELATION")
+        return self
 
 
 class PlaceClaims(ClosedModel):
@@ -406,6 +650,29 @@ class ValidatedProposal(RunArtifact):
     retrieval_status: RetrievalStatus
     generation_status: Literal["NOT_RUN", "GENERATED", "REJECTED", "FAILED"]
     failure_stage: FailureStage | None
+    unverified_conditions_status: UnverifiedConditionsStatus | None = None
+    unverified_conditions: (
+        Annotated[
+            tuple[Annotated[str, Field(min_length=1, max_length=200)], ...],
+            Field(max_length=20),
+        ]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def valid_unverified_conditions_report(self) -> Self:
+        if (
+            self.unverified_conditions_status == "NOT_REPORTED"
+            and self.unverified_conditions is not None
+        ):
+            raise ValueError("NOT_REPORTED cannot include unverified_conditions")
+        if self.unverified_conditions_status == "REPORTED" and self.unverified_conditions is None:
+            raise ValueError("REPORTED requires unverified_conditions list")
+        if self.unverified_conditions_status is None and self.unverified_conditions is not None:
+            raise ValueError(
+                "unverified_conditions requires unverified_conditions_status='REPORTED'"
+            )
+        return self
 
     @model_validator(mode="after")
     def unique_claims_and_places(self) -> Self:
@@ -425,3 +692,33 @@ class ProgressEvent(ClosedModel):
     plan_hash: Digest
     ordinal: PositiveInt
     stage: Stage
+    step_key: StepKey | None = Field(default=None)
+    status: StepStatus | None = Field(default=None)
+    count: NonnegativeInt | None = Field(default=None)
+
+    @model_validator(mode="before")
+    @classmethod
+    def populate_step_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            copy_data = dict(data)
+            stage = copy_data.get("stage")
+            if stage and "stepKey" not in copy_data and "step_key" not in copy_data:
+                copy_data["stepKey"] = STAGE_TO_STEP_KEY.get(str(stage), StepKey.UNDERSTAND)
+            if "status" not in copy_data:
+                copy_data["status"] = "STARTED"
+            if "count" not in copy_data:
+                copy_data["count"] = None
+            return copy_data
+        return data
+
+    @model_validator(mode="after")
+    def validate_count_rules(self) -> Self:
+        if (self.step_key == "SEARCH" and self.status == "DONE") or (
+            self.step_key == "SELECT" and self.status == "DONE"
+        ):
+            pass
+        else:
+            if self.count is not None:
+                object.__setattr__(self, "count", None)
+        return self
+

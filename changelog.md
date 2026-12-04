@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-03
+
+- #152: pin all five public A2 files and account for 200 user cases / 146 generation-eligible cases through a snapshot-only offline batch command; preserve provenance, deterministic results and explicit failures/missing dependent turns without claiming whole production corpus quality.
+- #152: Tier B evidence queries resolve public place IDs through documents.source_id; savepoints isolate caught optional SQL failures so required evidence retrieval can continue in the same snapshot. Real PostgreSQL regressions cover both selectors and failure recovery.
+
+- #152: offline dialog evaluation can assert actual generated place IDs and grounding after execution; incorrect expectations fail without changing retrieval, generation or confirmed conversation state, including the disposable PostgreSQL path.
+
+- #152: nightly preflight removes a prior diagnostic before execution and rejects unexpected exit 0 while preserving command failures; local Bash workflow tests cover these paths without credentials or live APIs.
+
+## 2026-12-01
+
+- #152: opt-in `onmaru-eval dialog`에서 실제 validated 대화 runtime을 실행하고 공개 offline 재생과 격리 DB Python hook 검증 경로를 구분한다. 기존 CLI/gate 기본과 production 배포 경계는 유지한다.
+
 Lightweight human-readable summary of meaningful repository changes. Newest dates go first.
 
 ## 2026-11-18

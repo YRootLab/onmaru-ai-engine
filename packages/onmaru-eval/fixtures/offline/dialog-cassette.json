@@ -1,0 +1,256 @@
+{
+  "schemaVersion": "llm-cassette.v1",
+  "recordCount": 10,
+  "recordings": {
+    "da175dd2a5a499e586cbe258fd2f4ee549de4c7ee6bfae8c5da45cd73a391406": {
+      "key": "da175dd2a5a499e586cbe258fd2f4ee549de4c7ee6bfae8c5da45cd73a391406",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "a454e436f7eac6977e9c3c5e042fc8c0b5003fcba8fbf8a475b935ec0a164e01": {
+      "key": "a454e436f7eac6977e9c3c5e042fc8c0b5003fcba8fbf8a475b935ec0a164e01",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-jeonju\", \"reasonClaims\": [{\"claimId\": \"db-claim-2\", \"factId\": \"db-fact-2\", \"text\": \"전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "33748f106c39b276b5826e966825aece7a76befe5b9bb63cee8ddeb9783eb154": {
+      "key": "33748f106c39b276b5826e966825aece7a76befe5b9bb63cee8ddeb9783eb154",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "7963fb69a00c0b9c9772296afdc630de07650b1546aa2392d5ec32e63c63e782": {
+      "key": "7963fb69a00c0b9c9772296afdc630de07650b1546aa2392d5ec32e63c63e782",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-jeonju\", \"reasonClaims\": [{\"claimId\": \"db-claim-2\", \"factId\": \"db-fact-2\", \"text\": \"전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "b9050feea890b3b860f5a25cd9334dd2a95a83a106698b1af3f30a293b683394": {
+      "key": "b9050feea890b3b860f5a25cd9334dd2a95a83a106698b1af3f30a293b683394",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "63f128d55d3a6b611f8cd0b397d19ccbe64fcba580826b02dd2fb8690127247b": {
+      "key": "63f128d55d3a6b611f8cd0b397d19ccbe64fcba580826b02dd2fb8690127247b",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "e9be7adcbbb61507c17c1935fe989ab32cddedf79fb2b7031d629776012f0eb7": {
+      "key": "e9be7adcbbb61507c17c1935fe989ab32cddedf79fb2b7031d629776012f0eb7",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "0330d3fbd20730489e73b68992adef47cb106d1436a9d2b296b36626a0e3f48c": {
+      "key": "0330d3fbd20730489e73b68992adef47cb106d1436a9d2b296b36626a0e3f48c",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}, {\"placeId\": \"p-tourapi-jeonju\", \"reasonClaims\": [{\"claimId\": \"db-claim-2\", \"factId\": \"db-fact-2\", \"text\": \"전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-2\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "d63b1ff43b0009e0e0d5db54938852b0d40498de51bf6415c05a2f8166225799": {
+      "key": "d63b1ff43b0009e0e0d5db54938852b0d40498de51bf6415c05a2f8166225799",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-bukchon\", \"reasonClaims\": [{\"claimId\": \"db-claim-1\", \"factId\": \"db-fact-1\", \"text\": \"북촌 한옥마을은 서울 도심의 한옥과 전통 주거 문화를 볼 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    },
+    "327bbb233c919c34c33ad5e4a92553dbb7d1a36b62ed2c8240b80b1486810a1c": {
+      "key": "327bbb233c919c34c33ad5e4a92553dbb7d1a36b62ed2c8240b80b1486810a1c",
+      "promptVersion": "gemini-wire.v1",
+      "model": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "schemaVersion": "gemini-response.v1",
+      "response": {
+        "status": 200,
+        "body": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"places\": [{\"placeId\": \"p-tourapi-jeonju\", \"reasonClaims\": [{\"claimId\": \"db-claim-2\", \"factId\": \"db-fact-2\", \"text\": \"전주 한옥마을에서 전통 한옥과 문화를 즐길 수 있습니다.\", \"kind\": \"FACT\", \"evidenceIds\": [\"ev-1\"]}]}], \"summaryClaims\": []}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        },
+        "headers": {}
+      },
+      "metadata": {}
+    }
+  }
+}
