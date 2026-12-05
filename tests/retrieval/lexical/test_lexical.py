@@ -333,8 +333,8 @@ def test_postgres_repository_uses_bm25_topk_and_pushes_filters_into_sql() -> Non
     query = connection.statements[-1]
     assert "c.search_text @@@" in query
     assert "pdb.score(c.search_key)" in query
-    assert "d.region_code=ANY" in query
-    assert "d.category_code=ANY" in query
+    assert "lower(d.region_code)=ANY" in query
+    assert "lower(d.category_code)=ANY" in query
     assert "d.source_id <> ALL" in query
     assert "NOT EXISTS" in query
     assert "LIMIT" in query

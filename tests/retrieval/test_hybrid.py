@@ -84,6 +84,7 @@ def _mock_snapshot(
     revoked_places: set[Any] | None = None, revoked_sources: set[Any] | None = None
 ) -> CorpusSnapshot:
     snapshot = MagicMock(spec=CorpusSnapshot)
+    snapshot.versions = _load_sample_plan().versions
     snapshot.revoked_places = revoked_places or set()
     snapshot.revoked_sources = revoked_sources or set()
     snapshot.connection = None
