@@ -6,6 +6,8 @@ return the whole province (안동, 영주...). When the approved region is a cit
 ("% 경주시 %") that lexical and dense SQL both apply. If the scoped search finds nothing, the caller
 retries without it.
 """
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import re

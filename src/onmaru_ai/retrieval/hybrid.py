@@ -1,5 +1,7 @@
 """W10: Hybrid retrieval combining lexical (BM25) and dense (vector) candidates via RRF."""
 
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import logging

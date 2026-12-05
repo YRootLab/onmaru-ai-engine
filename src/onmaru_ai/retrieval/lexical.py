@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from onmaru_ai.retrieval.city_scope import CITY_SCOPE
-
 import re
 import time
 import unicodedata
@@ -24,6 +22,7 @@ from onmaru_ai.contracts.models import (
     Versions,
 )
 from onmaru_ai.corpus.bm25 import KoreanBm25, KoreanTokenizer
+from onmaru_ai.retrieval.city_scope import CITY_SCOPE
 from onmaru_ai.storage.postgres import CorpusSnapshot
 
 BM25_LIMIT = 20

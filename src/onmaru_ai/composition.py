@@ -1,5 +1,7 @@
 """Production composition root for OnMaru AI Engine (W13/W0)."""
 
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import asyncio

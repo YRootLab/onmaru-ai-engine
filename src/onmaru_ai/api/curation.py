@@ -9,6 +9,8 @@ Safety: the model may only use the provided place material; output place IDs mus
 input IDs, text is length-bounded and stripped of URLs/markup. Nothing here changes which places
 were recommended.
 """
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import asyncio
@@ -255,7 +257,7 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
             asyncio.gather(*[_blog_reviews(p, http_client) for p in body.places]),
         )
         result = _sanitize(raw, body) if isinstance(raw, dict) else _fallback(body)
-        result["reviews"] = {p.place_id: r for p, r in zip(body.places, reviews) if r}
+        result["reviews"] = {p.place_id: r for p, r in zip(body.places, reviews, strict=True) if r}
         result["generated"] = bool(result["places"])
         logger.info("curation run_id=%s generated=%s places=%d reviews=%d", body.run_id, result["generated"],
                     len(result["places"]), sum(len(r) for r in result["reviews"].values()))
