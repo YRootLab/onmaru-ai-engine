@@ -79,9 +79,7 @@ class PostgresLexicalChunkRepository:
             raise ValueError("index_version must not be blank")
         self._index_version = index_version
 
-    def load(
-        self, snapshot: CorpusSnapshot, request: LexicalRequest
-    ) -> tuple[LexicalChunk, ...]:
+    def load(self, snapshot: CorpusSnapshot, request: LexicalRequest) -> tuple[LexicalChunk, ...]:
         self._assert_extension(snapshot)
         if request.index_version != self._index_version:
             raise LexicalIndexError("BM25_INDEX_VERSION_MISMATCH")
@@ -252,9 +250,7 @@ class LexicalSearchAdapter:
         )
 
     @staticmethod
-    def _eligible(
-        chunk: LexicalChunk, request: LexicalRequest, snapshot: CorpusSnapshot
-    ) -> bool:
+    def _eligible(chunk: LexicalChunk, request: LexicalRequest, snapshot: CorpusSnapshot) -> bool:
         filters = request.filters
         try:
             place_uuid = UUID(chunk.corpus_place_id or chunk.place_id)
@@ -274,8 +270,7 @@ class LexicalSearchAdapter:
             )
             and (
                 filters.category_codes is None
-                or chunk.category_code.lower()
-                in {code.lower() for code in filters.category_codes}
+                or chunk.category_code.lower() in {code.lower() for code in filters.category_codes}
             )
         )
 

@@ -182,8 +182,7 @@ def test_malformed_runtime_place_id_is_excluded_without_failing_search() -> None
 
 def test_ties_are_deterministic_by_chunk_id() -> None:
     documents = tuple(
-        replace(chunk(index), chunk_id=value)
-        for index, value in enumerate(("z", "a", "m"))
+        replace(chunk(index), chunk_id=value) for index, value in enumerate(("z", "a", "m"))
     )
     adapter = LexicalSearchAdapter(Repository(documents), clock_ns=lambda: 0)
 
