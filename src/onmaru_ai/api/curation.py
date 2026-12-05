@@ -177,7 +177,7 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
     for attempt in range(2):
         try:
             response = await client.post(
-                url, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=body, timeout=12.0,
+                url, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=body, timeout=20.0,
             )
             if response.status_code in (429, 503) and attempt == 0:
                 await asyncio.sleep(0.5)
@@ -190,8 +190,6 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
             parsed = json.loads(text)
             return parsed if isinstance(parsed, dict) else None
         except httpx.TimeoutException:
-            if attempt == 0:
-                continue
             logger.warning("curation LLM timed out")
             return None
         except Exception as error:  # noqa: BLE001
