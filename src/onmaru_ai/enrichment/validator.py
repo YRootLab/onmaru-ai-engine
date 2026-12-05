@@ -3,7 +3,10 @@ from typing import Final
 from onmaru_ai.enrichment.schema import (
     EnrichmentCoverageStatus,
     EnrichmentPayload,
+    ExperienceMomentItem,
+    PracticalTipItem,
     ResourceRef,
+    VisitTipItem,
 )
 
 ALLOWED_SOURCE_PREFIXES: Final[tuple[str, ...]] = (
@@ -59,8 +62,13 @@ def validate_enrichment_payload(payload: EnrichmentPayload) -> EnrichmentPayload
                 "방문 팁에 유효한 출처가 누락되었거나 허용되지 않은 출처가 포함되어 있습니다.",
             )
 
-    for item in [*payload.experienceMoments, *payload.practicalTips, *payload.nearbySuggestions]:
-        if not validate_evidence_refs(item.evidenceRefs):
+    enrichment_items: tuple[ExperienceMomentItem | PracticalTipItem | VisitTipItem, ...] = (
+        *payload.experienceMoments,
+        *payload.practicalTips,
+        *payload.nearbySuggestions,
+    )
+    for enrichment_item in enrichment_items:
+        if not validate_evidence_refs(enrichment_item.evidenceRefs):
             return create_insufficient_evidence_fallback(
                 payload.resourceRef,
                 "경험·방문 정보에 유효한 출처가 누락되었거나 "

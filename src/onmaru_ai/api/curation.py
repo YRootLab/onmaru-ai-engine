@@ -176,7 +176,8 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
                 return None
             payload = response.json()
             text = "".join(part.get("text", "") for part in payload["candidates"][0]["content"]["parts"] if isinstance(part, dict))
-            return json.loads(text)
+            parsed = json.loads(text)
+            return parsed if isinstance(parsed, dict) else None
         except httpx.TimeoutException:
             if attempt == 0:
                 continue
