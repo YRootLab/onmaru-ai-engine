@@ -59,6 +59,13 @@ def validate_enrichment_payload(payload: EnrichmentPayload) -> EnrichmentPayload
                 "방문 팁에 유효한 출처가 누락되었거나 허용되지 않은 출처가 포함되어 있습니다.",
             )
 
+    for item in [*payload.experienceMoments, *payload.practicalTips, *payload.nearbySuggestions]:
+        if not validate_evidence_refs(item.evidenceRefs):
+            return create_insufficient_evidence_fallback(
+                payload.resourceRef,
+                "경험·방문 정보에 유효한 출처가 누락되었거나 허용되지 않은 출처가 포함되어 있습니다.",
+            )
+
     # Validate hanokHighlights
     for highlight in payload.hanokHighlights:
         if not validate_evidence_refs(highlight.evidenceRefs):
@@ -83,13 +90,16 @@ def create_insufficient_evidence_fallback(
     resource_ref: ResourceRef, reason: str
 ) -> EnrichmentPayload:
     return EnrichmentPayload(
-        schemaVersion="1.2",
+        schemaVersion="1.3",
         resourceRef=resource_ref,
         coverageStatus=EnrichmentCoverageStatus.INSUFFICIENT_EVIDENCE,
         summary=None,
         whyRecommended=[],
         bestFor=[],
         visitTips=[],
+        experienceMoments=[],
+        practicalTips=[],
+        nearbySuggestions=[],
         hanokHighlights=[],
         reviewSummary=None,
         tags=[],
