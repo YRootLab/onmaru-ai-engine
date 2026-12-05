@@ -3,7 +3,24 @@
 - 기준: 2026-12-06, AI Engine `6a885f7`, Spring BE `ca448eb5`, FE `origin/master` `696c7092`.
 - 작업 Issue: [AI #196](https://github.com/YRootLab/onmaru-ai-engine/issues/196).
 - 범위: 코드와 계약 감사 및 설계. 런타임 코드는 수정하지 않았다. AI [#195](https://github.com/YRootLab/onmaru-ai-engine/pull/195), BE [#971](https://github.com/YRootLab/OnMaru-backend/pull/971), FE [#517](https://github.com/YRootLab/OnMaru-Frontend/pull/517)은 이 감사 시점에 병합되지 않은 작업이다.
-- 표기: **VERIFIED** 코드/공식 문서 확인, **INFERRED** 코드에 근거한 해석, **PROPOSED** 제안, **MEASUREMENT REQUIRED** 실측 필요, **UNKNOWN** 미확인.
+- 표기: **VERIFIED** 코드/공식 문서 확인, **INFERRED** 코드에 근거한 해석, **PROPOSED** 제안, **MEASUREMENT REQUIRED** 실측 필요, **UNKNOWN** 미확인, **IMPLEMENTED** 이번 개정에서 구현됨.
+- 개정(2026-12-06): 초판은 설계만 다뤘다. 개정판은 0장(기존 답변이 짧았던 이유)과 21장(구현 반영 내역)을 추가하고, 3장 원인표에 FE·프롬프트 원인을 보강했다. 런타임 변경은 AI `feature/196-rich-curation`, BE `feature/ai196-rich-curation` 로컬 브랜치에 있다.
+
+## 0. 기존 답변은 왜 짧고 얕았나
+
+같은 장소 "앙니드 공이안"을 두고 현재 답변은 "조용한 골목의 프라이빗한 휴식"이라는 제목, 한 문장 소개, 한 문장 포인트로 끝났다. 목표로 한 답변은 질문("관광보다 머무는 시간")에 직접 답하는 도입, 공간 구성의 의미를 풀어 쓴 문단, "이곳에서 즐겨볼 만한 경험" 목록, "예약 전에 알아두면 좋은 점"까지 담고 있다. 이 차이는 모델 성능 문제가 아니라 파이프라인이 짧은 답을 만들도록 짜여 있었기 때문에 생겼다. **VERIFIED** 원인은 다섯 겹이다.
+
+첫째, 프롬프트가 지식의 범위를 "제공된 장소 자료에 있는 내용만"으로 묶었다. 받는 자료는 이름·주소·한 줄짜리 catalog 소개·추천 근거 한 개 정도였다. 그래서 모델은 경복궁 옆 화동이라는 동네의 맥락, 한옥 공간 구성의 의미, 온돌과 대청에서 보내는 시간처럼 잘 알고 있고 바뀌지도 않는 지식조차 쓰지 못했다. 할루시네이션을 막으려던 규칙이 결과적으로 깊이 자체를 막았다.
+
+둘째, 리서치 단계가 없었다. 네이버 블로그 검색은 생성과 병렬로 돌기만 하고 결과는 링크로만 붙었다. 모델 입력에는 들어가지 않았다. 이 구조를 바꿔 스니펫을 모델에 넣는 방법은 NAVER Search API 약관(2.3, AI 입력 금지) 때문에 쓸 수 없다. 결국 "LLM이 조사한다"는 경로가 아예 없었다.
+
+셋째, 입력과 출력을 이중으로 잘랐다. Spring은 소개를 4,000자까지 보내는데 AI는 다시 1,500자와 근거 4개로 줄였다. 출력은 `storyParagraphs`를 2문단·문단당 500자로, `whyForYou`를 400자로, `closing`을 600자로 잘랐다. 프롬프트도 "근거가 부족하면 빈 배열"을 지시해서, 자료가 얇은 장소는 이야기 문단이 통째로 비었다.
+
+넷째, FE가 이미 그릴 준비가 된 필드를 AI가 만들지 않았다. FE `JourneyStoryResult`는 `narrative`(이 장소에서 경험하는 것), `experienceMoments`(걸으며 발견할 장면), `practicalTips`(방문 전에 알아둘 점), `nearbySuggestions`(함께 살펴보면 좋은 곳)를 렌더링한다. 하지만 AI 응답 스키마에 이 필드가 없었고 sanitizer도 버렸다. 목표 화면의 "즐겨볼 만한 경험"과 "예약 전 확인할 점" 섹션이 비어 있던 직접적인 이유다.
+
+다섯째, 다섯 곳을 한 번의 호출로 한 번에 썼다. 출력 토큰 4,096개를 다섯 장소와 도입·맺음말이 나눠 썼기 때문에, 길게 쓰라고 하더라도 장소당 쓸 수 있는 분량에 물리적 한계가 있었다. 한 장소에서 생성이 실패하면 전체가 비었다.
+
+정리하면 기존 코드는 경계 설계(승인 placeId만 허용, untrusted-data 격리, 스키마 강제, 실패 시 보드 유지)가 견고했다. 문제는 "틀린 말을 하지 않는다"는 목표가 "풍부하게 답한다"는 제품 목표보다 지나치게 앞서 있었다는 점이다. 개정 구현은 경계를 그대로 두고 지식 범위, 리서치, 분량, 호출 구조만 바꿨다(21장).
 
 ## 1. Executive Summary
 
@@ -26,13 +43,16 @@
 | 원인 | 상태 및 증거 | 영향 |
 |---|---|---|
 | 근거 전달 손실 | **VERIFIED** Spring `ExplorationCurationController.placesFrom`은 `summary`·`reasons`만 보낸다. `EvidenceSet`, source ID, 문서 날짜, confidence가 없다. | 모델이 출처별 사실·후기·추론을 구분하지 못함 |
-| 입력 재절단 | **VERIFIED** `api/curation.py::_generate`는 summary 1,500자, reasons 4개로 줄인다. | 자세한 설명이 있더라도 일부 누락 |
-| 출력 정형화 | **VERIFIED** 프롬프트가 모든 장소에 title/tags/why/highlight/bestFor를 요구하고 sanitizer가 본문 2문단·문단당 500자로 자른다. | 반복과 얕은 서술 유도 |
-| 추가 검색의 비연결 | **VERIFIED** `_generate`와 `_blog_reviews`는 `asyncio.gather`로 병렬이며 reviews는 결과에만 부착된다. | 검색이 생성 품질에 기여하지 않음. 단, 약관상 네이버 결과를 AI 입력으로 연결해서도 안 됨 |
+| 입력 재절단 | **VERIFIED** `api/curation.py::_generate`는 summary 1,500자, reasons 4개로 줄인다. **IMPLEMENTED** 절단 제거(Spring이 보낸 4,000자·근거 전부 전달) | 자세한 설명이 있더라도 일부 누락 |
+| 출력 정형화 | **VERIFIED** 프롬프트가 모든 장소에 title/tags/why/highlight/bestFor를 요구하고 sanitizer가 본문 2문단·문단당 500자로 자른다. **IMPLEMENTED** 서술 필드 길이·문단 수 제한 제거, 칩형 필드(제목 40자·태그 3개)만 유지 | 반복과 얕은 서술 유도 |
+| 추가 검색의 비연결 | **VERIFIED** `_generate`와 `_blog_reviews`는 `asyncio.gather`로 병렬이며 reviews는 결과에만 부착된다. **IMPLEMENTED** 네이버 결과는 표시 전용으로 유지하고, 리서치는 선택적 Google Search grounding으로 분리 | 검색이 생성 품질에 기여하지 않음. 단, 약관상 네이버 결과를 AI 입력으로 연결해서도 안 됨 |
 | 충분성 평가 부재 | **VERIFIED** curation endpoint에는 질문별 필요한 근거 평가나 재탐색 분기가 없다. 검색 단계에는 별도 근거 선택/검증이 존재한다. | “조용함”의 근거가 없는데 주소/시설만으로 추천 가능 |
 | 주장 검증 부재 | **VERIFIED** `_sanitize`는 place ID 중복·허용 집합, 길이, URL/markup만 검사한다. 문장과 evidence의 의미적 일치는 검사하지 않는다. | 인용이 없는 생성 사실이 통과 가능 |
 | BE 상세정보 축약 | **VERIFIED** `ExplorationSnapshotHydrator`는 canonical description을 board summary로 옮기고 highlights는 옮기지 않는다. `TourApiFallbackPlaceDetailStore`는 기존 상세/이미지 조합에 따라 API 상세 재조회가 생략될 수 있다. | 보유 정보가 LLM까지 도달하지 않을 수 있음 |
 | FE 노출 손실 | **VERIFIED** FE `JourneyStoryResult`는 curation 성공 시 짧은 정형 필드를 우선 렌더링하고 긴 원문은 별도 펼침 동작에 있다. 순차 노출은 클라이언트 타이머이며 장소별 서버 스트리밍이 아니다. | 생성량과 별개로 화면이 빈약해 보일 수 있음 |
+| 지식 범위 과잉 제한 | **VERIFIED** 프롬프트 1번 규칙이 "제공된 장소 자료에 있는 내용만 사용"을 요구해 안정적인 역사·건축·동네 지식까지 금지했다. **IMPLEMENTED** 안정 지식 허용·동적 사실 금지로 분리 | 자료가 얇으면 서술도 얇아짐 |
+| FE 렌더 필드 미생성 | **VERIFIED** FE는 `narrative`·`experienceMoments`·`practicalTips`·`nearbySuggestions`를 렌더링하지만 AI 스키마/ sanitizer에 없었다. **IMPLEMENTED** 스키마·sanitizer에 추가 | 경험·방문 전 확인 섹션이 항상 비어 있음 |
+| 단일 호출 구조 | **VERIFIED** 5곳+도입/맺음을 출력 4,096 토큰 한 호출로 생성. **IMPLEMENTED** 장소별 병렬 호출 + 도입/맺음 별도 호출 | 장소당 분량 상한, 부분 실패가 전체 실패로 번짐 |
 | 문서/구현 불일치 | **VERIFIED** presentation contract는 `whyRecommended`, `visitTips`, `experienceMoments`, `evidenceRefs`를 필수처럼 기술하지만 실제 응답은 `whyForYou`, `highlight`, `editorialLead`, `storyParagraphs` 중심이고 `evidenceRefs`가 없다. | 계약을 믿고 FE/BE를 구현하면 오류 발생 |
 
 **MEASUREMENT REQUIRED** 각 원인의 실제 기여도는 동일한 질문·장소 집합의 입력/출력 샘플과 단계별 trace로 측정해야 한다. 길이 제한만 풀어도 품질이 좋아진다는 가정은 검증되지 않았다.
@@ -219,3 +239,25 @@ flowchart LR
 - **UNKNOWN** 모든 추천 장소의 원본 corpus 품질 및 공식 출처 커버리지. 단일 서울 한옥 요청의 화면 관찰만으로 전체 품질을 일반화할 수 없다.
 - **MEASUREMENT REQUIRED** BE hydrate·AI generation·FE rendering 각각의 유효 본문 길이, prompt token, p95, citation correctness, 유저 만족도.
 - **VERIFIED** 이 감사는 코드 정적 분석과 공개 이용약관 확인이다. 운영 데이터에 대한 실측/재현 평가가 아니라는 한계가 있다.
+
+## 21. 구현 반영 내역 (개정)
+
+**IMPLEMENTED — AI `src/onmaru_ai/api/curation.py`.** 큐레이션 생성을 "도입/맺음 1회 + 장소별 1회"의 병렬 호출로 바꿨다. 장소별 호출은 사용자 질문과 그 장소 한 곳의 전체 자료를 받아, 질문 속 조건을 하나씩 짚으면서 깊이 있는 꼭지를 쓴다. 출력 토큰은 호출당 8,192개다. 한 장소가 실패해도 나머지 장소와 도입/맺음은 그대로 응답하고, 실패한 장소는 FE가 기존 보드 설명으로 대체한다.
+
+지식 정책은 두 층으로 나눴다. 허용하는 것은 제공 자료, 그 장소에 대해 널리 확립된 안정적 사실(문화유산 지정, 건립 시기, 건축 양식), 동네·지역의 역사와 문화 맥락, 한옥 생활 일반 지식이다. 금지하는 것은 영업시간·가격·예약 가능 여부·거리 수치·수상 이력 같은 동적 사실의 단정, 확실하지 않은 내용을 이 장소의 사실처럼 쓰는 것, 후기를 지어내는 것이다. 장소에 대해 확실하지 않으면 "이 일대는", "한옥스테이에서는 보통"처럼 지역이나 유형의 맥락으로 구분해 쓰게 했다.
+
+응답 스키마에는 FE가 이미 렌더링하는 `narrative`, `experienceMoments`, `practicalTips`, `nearbySuggestions`를 추가했다. 기존 필드(`tasteTitle`, `vibeTags`, `whyForYou`, `highlight`, `bestFor`, `editorialLead`, `storyParagraphs`)는 그대로 둬서 FE·BE 계약 호환을 유지한다. 서술 필드는 길이와 개수를 자르지 않고 중복만 제거한다. URL·마크업 제거와 승인 placeId·순위 고정은 유지한다.
+
+**IMPLEMENTED — 선택적 리서치(Google Search grounding).** `ONMARU_CURATION_SEARCH_GROUNDING=true`이면 장소별 호출에 `google_search` 도구를 붙여 모델이 그 장소를 직접 조사한다. 응답에는 장소별 `sources`(https 출처 제목·URL, 중복 제거)와 `searchEntryPoint`(Google 검색 추천 HTML)가 붙는다. grounding 호출이 실패하면(모델 미지원, 쿼터 등) 같은 장소를 grounding 없이 다시 생성한다. 기본값은 꺼짐이다. [Grounding 조건](https://aistudio.google.com/docs/terms#grounding-with-google-search)은 grounded 결과를 사용자에게 보여 줄 때 검색 추천(Search Suggestions) 표시와 출처 표시를 요구한다. 따라서 FE가 `searchEntryPoint`와 `sources`를 렌더링하기 전에는 운영에서 켜면 안 된다. 같은 코드베이스의 `screenhanok`이 이미 `google_search`와 구조화 출력을 함께 쓰고 있어 같은 방식을 따랐다.
+
+**IMPLEMENTED — 기타 설정.** `ONMARU_CURATION_TIMEOUT_SECONDS`(기본 20초, 호출 단위)로 시간 예산을 조정한다. Spring 요청 제한 25초, FE 30초 안에 들어가도록 모든 호출을 병렬로 실행한다. 네이버 블로그 결과는 표시 전용 링크로만 유지하고 어떤 프롬프트에도 넣지 않는다.
+
+**IMPLEMENTED — BE `ExplorationCurationController`.** 장소별 서술이 길어지고 grounding 메타데이터가 붙으면 응답이 커진다. 그래서 AI 응답 허용 크기를 256KB에서 1MB로 올렸다. 기존에는 이 제한을 넘으면 큐레이션 전체가 조용히 빈 응답으로 바뀌었다.
+
+**검증.** AI `tests/api/test_curation.py` 6건(절단 없음, 필드 추가, 장소별 호출, grounding 출처 부착·중복/비https 제거, grounding 실패 시 폴백, 부분 실패 격리, URL/마크업 제거)과 전체 스위트 1,493건이 통과했고 ruff·mypy도 통과했다. BE는 `compileJava`와 `*Exploration*` 테스트가 통과했다. **MEASUREMENT REQUIRED** 실제 Gemini 호출의 품질·지연·비용은 로컬에 키가 없어 아직 측정하지 못했다. 16장의 고정 질문 세트로 개정 전후를 비교하고, 장소별 호출 p95와 grounding 사용 시 비용(검색 쿼리 과금)을 확인해야 한다.
+
+**남은 작업.**
+1. FE: grounding을 켜기 전에 `sources`와 `searchEntryPoint`를 표시하는 영역을 추가한다(약관 조건). 길어진 `storyParagraphs`를 접기/펼치기로 보여 줄지 정한다.
+2. 평가: 동일 run 응답 샘플로 사실성(특히 소규모 한옥스테이의 동명이소 혼동), 동적 사실 누출, 반복을 사람이 점검한다.
+3. 비용·지연: 장소 리서치 결과는 사용자와 무관하므로, placeId 단위 리서치 도시에(dossier)를 캐시하거나 사전 생성하는 방안을 다음 단계로 둔다. 질문별 개인화 서술만 요청 시점에 생성하면 grounding을 켜도 지연과 비용을 줄일 수 있다.
+4. presentation contract 문서를 실제 응답 스키마(추가 필드 포함)에 맞게 고친다.

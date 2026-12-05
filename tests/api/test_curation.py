@@ -1,0 +1,186 @@
+# ruff: noqa: E501
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+
+from onmaru_ai.api.curation import PLACE_PROMPT, install_curation
+from onmaru_ai.config.secrets import FakeSecretProvider
+from onmaru_ai.security.internal_auth import create_internal_token
+
+LONG_SUMMARY = "본채와 별채, 온돌룸, 정원으로 구성된 한옥스테이입니다. " * 80  # ~2,700 chars
+LONG_PARAGRAPH = "정원과 대청을 사이에 두고 하루의 빛이 천천히 옮겨 갑니다. " * 40
+
+
+def _token() -> str:
+    now = datetime.now(UTC) - timedelta(seconds=10)
+    return create_internal_token(
+        secret="fake-internal-ai-service-token-current", issuer="onmaru-spring", subject="spring-api",
+        audience="onmaru-ai", scope="journey.plan:write", jti="550e8400-e29b-41d4-a716-446655440000",
+        issued_at=now, expires_at=now + timedelta(seconds=60),
+    )
+
+
+def _place_output(name: str) -> dict[str, Any]:
+    return {
+        "tasteTitle": "관광보다 머무는 시간 자체를 즐기고 싶다면",
+        "vibeTags": ["고즈넉함", "정원 산책", "온돌", "넷째태그"],
+        "whyForYou": f"{name}은 조용히 머물고 싶다는 질문에 맞춰 골랐어요.",
+        "editorialLead": "본채와 별채가 정원을 감싸는 집이에요.",
+        "storyParagraphs": [LONG_PARAGRAPH, "두 번째 문단이에요.", "세 번째 문단이에요.", "두 번째 문단이에요."],
+        "narrative": "도착해 짐을 풀고 정원을 바라보다 보면 하루가 천천히 흘러가요.",
+        "experienceMoments": ["온돌룸에서 한옥의 생활 방식 느껴보기", "정원에서 여유롭게 시간 보내기", "주방과 거실을 활용해 숙소 중심으로 계획하기"],
+        "practicalTips": ["조용한 휴식이 중요하다면 실제 방문 후기에서 주변 소음과 공간의 독립성을 확인해 보세요."],
+        "highlight": "정원을 품은 본채와 별채 구성이 매력이에요.",
+        "bestFor": "부모님과 조용히 하룻밤 보내고 싶은 분",
+        "nearbySuggestions": ["창덕궁", "북촌 한옥마을"],
+    }
+
+
+def _gemini(payload: dict[str, Any], grounding: dict[str, Any] | None = None) -> httpx.Response:
+    candidate: dict[str, Any] = {"content": {"parts": [{"text": json.dumps(payload, ensure_ascii=False)}]}}
+    if grounding:
+        candidate["groundingMetadata"] = grounding
+    return httpx.Response(200, json={"candidates": [candidate]})
+
+
+class FakeGemini:
+    def __init__(self, *, reject_grounding: bool = False, fail_place: str | None = None,
+                 grounding: dict[str, Any] | None = None) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self.reject_grounding = reject_grounding
+        self.fail_place = fail_place
+        self.grounding = grounding
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.requests.append(body)
+        if self.reject_grounding and "tools" in body:
+            return httpx.Response(400, json={"error": "tools unsupported"})
+        material = json.loads(body["contents"][0]["parts"][0]["text"].split("\n", 1)[1].rsplit("\n", 1)[0])
+        if "place" not in material:
+            return _gemini({"intro": "질문을 다시 짚어 볼게요. " * 60, "closing": "조건별로 고르는 법이에요. " * 60})
+        name = material["place"]["name"]
+        if name == self.fail_place:
+            return httpx.Response(500)
+        return _gemini(_place_output(name), self.grounding if "tools" in body else None)
+
+
+def _body() -> dict[str, Any]:
+    return {
+        "runId": "run-196",
+        "query": "서울에서 부모님과 조용히 머물 한옥",
+        "places": [
+            {"placeId": "p-1", "title": "앙니드 공이안", "category": "한옥스테이", "address": "서울 종로구 화동",
+             "summary": LONG_SUMMARY, "reasons": ["정원", "온돌", "거실", "주방", "별채"]},
+            {"placeId": "p-2", "title": "두번째 한옥", "category": "한옥스테이", "address": "서울 종로구 계동",
+             "summary": "짧은 소개", "reasons": []},
+        ],
+    }
+
+
+async def _post(fake: FakeGemini, body: dict[str, Any] | None = None) -> httpx.Response:
+    app = FastAPI()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fake)) as upstream:
+        install_curation(app, FakeSecretProvider(), upstream)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ai") as client:
+            return await client.post(
+                "/internal/v1/journey/curate", json=body or _body(), headers={"Authorization": f"Bearer {_token()}"},
+            )
+
+
+def test_rich_fields_are_returned_without_truncation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
+    fake = FakeGemini()
+    response = asyncio.run(_post(fake))
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["generated"] is True
+    assert len(data["intro"]) > 400 and len(data["closing"]) > 600
+    first = data["places"][0]
+    assert first["placeId"] == "p-1" and first["rank"] == 1
+    # No 2-paragraph / 500-char cap any more; duplicates are still removed.
+    assert len(first["storyParagraphs"]) == 3
+    assert len(first["storyParagraphs"][0]) > 1000
+    assert first["narrative"]
+    assert len(first["experienceMoments"]) == 3
+    assert first["practicalTips"] and first["nearbySuggestions"] == ["창덕궁", "북촌 한옥마을"]
+    assert len(first["vibeTags"]) == 3
+    assert "sources" not in first
+
+    # Overview + one call per place, and the full summary/evidence reach the model (no 1,500-char cut).
+    assert len(fake.requests) == 3
+    place_materials = [r["contents"][0]["parts"][0]["text"] for r in fake.requests if '"place"' in r["contents"][0]["parts"][0]["text"]]
+    assert any(LONG_SUMMARY.strip() in text for text in place_materials)
+    assert any('"별채"' in text for text in place_materials)
+    assert all("tools" not in r for r in fake.requests)
+
+
+def test_prompt_allows_stable_knowledge_but_forbids_dynamic_facts() -> None:
+    assert "널리 확립되어 바뀌지 않는 사실" in PLACE_PROMPT
+    assert "영업시간" in PLACE_PROMPT and "단정하지 않습니다" in PLACE_PROMPT
+    assert "분량 제한은 없습니다" in PLACE_PROMPT
+
+
+def test_search_grounding_attaches_sources(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ONMARU_CURATION_SEARCH_GROUNDING", "true")
+    grounding = {
+        "groundingChunks": [
+            {"web": {"uri": "https://example.org/a", "title": "공식 소개"}},
+            {"web": {"uri": "https://example.org/a", "title": "중복"}},
+            {"web": {"uri": "javascript:alert(1)", "title": "bad"}},
+        ],
+        "searchEntryPoint": {"renderedContent": "<div>suggestions</div>"},
+    }
+    fake = FakeGemini(grounding=grounding)
+    data = asyncio.run(_post(fake)).json()
+
+    place = data["places"][0]
+    assert place["sources"] == [{"title": "공식 소개", "url": "https://example.org/a"}]
+    assert place["searchEntryPoint"] == "<div>suggestions</div>"
+    place_requests = [r for r in fake.requests if "tools" in r]
+    assert len(place_requests) == 2  # only place calls research; the overview does not
+
+
+def test_grounding_failure_falls_back_to_ungrounded_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ONMARU_CURATION_SEARCH_GROUNDING", "1")
+    fake = FakeGemini(reject_grounding=True)
+    data = asyncio.run(_post(fake)).json()
+
+    assert data["generated"] is True and len(data["places"]) == 2
+    assert all("sources" not in p for p in data["places"])
+
+
+def test_one_failed_place_does_not_blank_the_others(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
+    data = asyncio.run(_post(FakeGemini(fail_place="앙니드 공이안"))).json()
+
+    assert data["generated"] is True
+    assert [p["placeId"] for p in data["places"]] == ["p-2"]
+    assert data["places"][0]["rank"] == 2
+
+
+def test_output_strips_urls_and_markup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
+
+    class Dirty(FakeGemini):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            if '"place"' not in body["contents"][0]["parts"][0]["text"]:
+                return _gemini({"intro": "<b>안녕</b> https://evil.example", "closing": "**끝**"})
+            out = _place_output("x")
+            out["whyForYou"] = "자세히는 https://evil.example 를 보세요 <script>x</script>"
+            return _gemini(out)
+
+    data = asyncio.run(_post(Dirty())).json()
+    assert data["intro"] == "안녕"
+    assert data["closing"] == "끝"
+    assert "http" not in data["places"][0]["whyForYou"] and "<" not in data["places"][0]["whyForYou"]
