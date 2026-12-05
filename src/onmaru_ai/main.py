@@ -10,6 +10,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from onmaru_ai.api.curation import install_curation
 from onmaru_ai.api.plan_execute import PlanExecuteService, install_plan_execute
 from onmaru_ai.composition import (
     create_production_plan_execute_service,
@@ -207,6 +208,7 @@ def create_app(
         journey_llm=_journey_llm(provider, environ, http_client=client),
     )
     install_plan_execute(app, provider, plan_execute_service)
+    install_curation(app, provider, client)
     install_corpus_rest(
         app,
         provider,
