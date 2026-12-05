@@ -58,6 +58,10 @@ PROMPT = """당신은 한옥·전통 여행 큐레이터 '온이'입니다. 사�
 4. intro: 요청을 다시 짚으며 어떤 기준으로 골랐는지 2문장.
 5. closing: 순위별로 어느 곳이 어떤 취향에 맞는지 비교해 고르는 법을 알려 주는 2~3문장.
 6. 과장된 광고 문구, 이모지, 마크다운, URL, 따옴표 남용을 쓰지 않습니다. 존댓말(~해요체)을 씁니다.
+7. publicReviews는 공개 검색에서 찾은 사용자 후기입니다. 장소가 같은지 이름·지역을 대조하고,
+   유용한 인상이 있으면 "후기에서는"처럼 출처의 성격을 드러내며 장소 자료와 종합합니다.
+   후기만으로 시설·운영 정보의 사실 여부를 단정하지 않습니다. 후기 내용이 빈약하거나
+   장소가 다르면 사용하지 않습니다.
 응답은 지정된 JSON 스키마만 반환합니다."""
 
 _S = {"type": "string"}
@@ -148,7 +152,10 @@ def _sanitize(raw: dict[str, Any], request: CurationRequest) -> dict[str, Any]:
     }
 
 
-async def _generate(request: CurationRequest, *, api_key: str, model: str, client: httpx.AsyncClient) -> dict[str, Any] | None:
+async def _generate(
+    request: CurationRequest, *, api_key: str, model: str, client: httpx.AsyncClient,
+    reviews: dict[str, list[dict[str, str]]] | None = None,
+) -> dict[str, Any] | None:
     material = {
         "userRequest": request.query,
         "places": [
@@ -161,6 +168,10 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
                 "summary": (p.summary or "")[:1500],
                 "evidence": p.reasons[:4],
                 "verifiedDetails": [detail[:500] for detail in p.details[:6]],
+                "publicReviews": [
+                    {"title": r["title"], "snippet": r["snippet"], "sourceUrl": r["url"]}
+                    for r in (reviews or {}).get(p.place_id, [])[:2]
+                ],
             }
             for i, p in enumerate(request.places)
         ],
@@ -181,7 +192,7 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
     for attempt in range(2):
         try:
             response = await client.post(
-                url, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=body, timeout=20.0,
+                url, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=body, timeout=22.0,
             )
             if response.status_code in (429, 503) and attempt == 0:
                 await asyncio.sleep(0.5)
@@ -221,13 +232,18 @@ async def _blog_reviews(place: CurationPlaceIn, client: httpx.AsyncClient) -> li
     except Exception:  # noqa: BLE001
         return []
     reviews = []
+    place_key = re.sub(r"[^가-힣A-Za-z0-9]", "", place.title.split("(")[0]).lower()
     for item in items[:3]:
         link = item.get("link") or ""
         if not link.startswith("https://") and not link.startswith("http://"):
             continue
+        title = _clean(item.get("title"), 80)
+        snippet = _clean(item.get("description"), 160)
+        if place_key and place_key not in re.sub(r"[^가-힣A-Za-z0-9]", "", title + snippet).lower():
+            continue
         reviews.append({
-            "title": _clean(item.get("title"), 80),
-            "snippet": _clean(item.get("description"), 160),
+            "title": title,
+            "snippet": snippet,
             "author": _clean(item.get("bloggername"), 40),
             "date": _clean(item.get("postdate"), 8),
             "url": link,
@@ -266,12 +282,11 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
             api_key = secret_provider.get("gemini.api-key").current
         except Exception:  # noqa: BLE001
             api_key = ""
-        raw, reviews = await asyncio.gather(
-            _generate(body, api_key=api_key, model=model, client=http_client) if api_key else asyncio.sleep(0, result=None),
-            asyncio.gather(*[_blog_reviews(p, http_client) for p in body.places]),
-        )
+        review_rows = await asyncio.gather(*[_blog_reviews(p, http_client) for p in body.places])
+        reviews = {p.place_id: r for p, r in zip(body.places, review_rows, strict=True) if r}
+        raw = await _generate(body, api_key=api_key, model=model, client=http_client, reviews=reviews) if api_key else None
         result = _sanitize(raw, body) if isinstance(raw, dict) else _fallback(body)
-        result["reviews"] = {p.place_id: r for p, r in zip(body.places, reviews, strict=True) if r}
+        result["reviews"] = reviews
         result["generated"] = bool(result["places"])
         logger.info("curation run_id=%s generated=%s places=%d reviews=%d", body.run_id, result["generated"],
                     len(result["places"]), sum(len(r) for r in result["reviews"].values()))
