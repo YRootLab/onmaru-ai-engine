@@ -47,7 +47,7 @@ RESPONSE_SCHEMA: Mapping[str, Any] = {
             },
         },
     },
-    "required": ["narration", "orderedRefs", "title", "summary", "stops", "journeyStory"],
+    "required": ["narration", "orderedRefs", "title", "summary", "stops"],
 }
 
 
