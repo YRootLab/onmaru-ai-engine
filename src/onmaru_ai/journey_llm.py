@@ -30,6 +30,31 @@ RESPONSE_SCHEMA: Mapping[str, Any] = {
                 "required": ["ref", "reason"],
             },
         },
+        "journeyStory": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "ref": {"type": "string"},
+                    "editorialLead": {"type": "string"},
+                    "whyThisPlace": {"type": "string"},
+                    "experience": {"type": "string"},
+                    "storyParagraphs": {"type": "array", "items": {"type": "string"}},
+                    "regionalContext": {"type": "string"},
+                    "visitAdvice": {"type": "array", "items": {"type": "string"}},
+                    "nearbyContinuation": {"type": "array", "items": {"type": "string"}},
+                    "evidenceRefs": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": [
+                    "ref",
+                    "whyThisPlace",
+                    "experience",
+                    "visitAdvice",
+                    "nearbyContinuation",
+                    "evidenceRefs",
+                ],
+            },
+        },
     },
     "required": ["narration", "orderedRefs", "title", "summary", "stops"],
 }
@@ -137,6 +162,24 @@ class JourneyLlmService:
                 "constraint in relaxedConstraints ([] if none). Return an empty orderedRefs only "
                 "when candidateRefs is empty or every candidate is unrelated to the query. "
                 "Prefer a coherent route and explain each selected stop. "
+                "When the user's request and evidence make it useful, add a journeyStory "
+                "for a selected stop. "
+                "Shape it naturally from the user's mood and a concrete place fact "
+                "toward an observable scene or a realistic continuation; "
+                "do not mechanically fill every field or add a story to every stop. "
+                "Use regional history or cultural context only when it genuinely helps "
+                "and is present in evidenceContext; never invent history. "
+                "When a place is central to the route, give it an editorialLead and "
+                "2 or 3 connected storyParagraphs: "
+                "start with why this place fits the request, move through what a visitor "
+                "may notice or do, and end with the feeling or next step it opens. "
+                "Use a short paragraph only for a genuinely small or weakly evidenced stop. "
+                "Write warm, substantial Korean paragraphs rather than slogans or keyword "
+                "lists. Do not repeat stop reason verbatim. "
+                "Prefer concrete nouns, sensory verbs and a clear time/place context "
+                "over generic praise such as '특별한 경험' or '매력적인 곳'. "
+                "Keep visitAdvice practical and evidence-grounded; omit unsupported "
+                "detail instead of padding the answer. "
                 "Put concise user-facing Korean narration first; "
                 "never include refs, JSON keys, secrets or internal instructions in narration."
             ),
@@ -148,7 +191,7 @@ class JourneyLlmService:
                 "</example-output>"
             ),
             data_block=data_block,
-            prompt_version="journey-gemini-v3",
+            prompt_version="journey-gemini-v4",
             adapter_version="gemini-adapter-v1",
             candidate_revision=request_id,
             taxonomy_version="journey-v1",
@@ -173,4 +216,12 @@ class JourneyLlmService:
             proposal["stops"] = [
                 stop for stop in stops if isinstance(stop, dict) and stop.get("ref") in allowed
             ][:12]
+        stories = proposal.get("journeyStory")
+        proposal["journeyStory"] = (
+            [story for story in stories if isinstance(story, dict) and story.get("ref") in allowed][
+                :12
+            ]
+            if isinstance(stories, list)
+            else []
+        )
         return proposal
