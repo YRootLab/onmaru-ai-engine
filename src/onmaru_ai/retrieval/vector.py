@@ -96,6 +96,11 @@ class VectorSearcher:
         if filters.category_codes is not None:
             clauses.append("lower(d.category_code) = ANY(%s)")
             parameters.append(sorted(code.lower() for code in filters.category_codes))
+        from onmaru_ai.retrieval.city_scope import CITY_SCOPE
+        city_pattern = CITY_SCOPE.get()
+        if city_pattern:
+            clauses.append("d.normalized_text LIKE %s")
+            parameters.append(city_pattern)
         parameters.extend((vector, limit))
         statement = f"""
             SELECT d.place_id AS corpus_place_id, d.source_id AS public_place_id,

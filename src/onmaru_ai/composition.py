@@ -558,6 +558,21 @@ def create_production_plan_execute_service(
     # The full-catalog query is ~10s on production data; cache it per corpus version.
     catalog_cache: dict[Versions, tuple[CatalogEntry, ...]] = {}
 
+    def _warm_catalog() -> None:
+        # Pay the ~10s catalog load at startup instead of inside the first user's run deadline.
+        try:
+            with store.snapshot() as snapshot:
+                if snapshot.versions not in catalog_cache:
+                    catalog_cache[snapshot.versions] = load_catalog(snapshot)
+            logger.info("plan-execute catalog warmed entries=%d", sum(len(v) for v in catalog_cache.values()))
+        except Exception as error:  # noqa: BLE001
+            logger.warning("plan-execute catalog warmup skipped: %s", type(error).__name__)
+
+    if catalog is None:
+        import threading
+
+        threading.Thread(target=_warm_catalog, name="catalog-warmup", daemon=True).start()
+
     async def planner_func(request: SafeQueryRequest) -> PlanProposal:
         from onmaru_ai.query.llm_parser import LLMQueryParser, LLMQueryParserConfig
         from onmaru_ai.query.llm_slots import extract_slots
