@@ -51,8 +51,10 @@ PROMPT = """당신은 한옥·전통 여행 큐레이터 '온이'입니다. 사�
    - highlight: 자료에서 가장 매력적인 한 가지 포인트를 1문장으로.
    - bestFor: "이런 분께" 한 구절(예: "부모님과 조용히 하룻밤 보내고 싶은 분").
    - editorialLead: 이 장소가 여정에 어울리는 이유를 자연스러운 첫 문장으로.
-   - storyParagraphs: 제공된 장소 사실이 충분할 때 현장에서 볼 장면과 머무는 방식을
-     자연스러운 문단으로. 근거가 부족하면 빈 배열로 둡니다. 다른 필드의 문장을 반복하지 않습니다.
+   - storyParagraphs: 제공된 소개와 상세 정보가 충분하면 사용자가 그곳에서 실제로 무엇을
+     보고 어떻게 머물 수 있을지 2~5줄 정도의 자연스러운 글로 풀어 주세요. 문단 수나 문장 수를
+     억지로 맞추지 말고, 근거가 부족하면 빈 배열로 둡니다. whyForYou, editorialLead,
+     highlight의 문장을 되풀이하지 않습니다. 상세 정보에 없는 체험·시설은 추측하지 않습니다.
 4. intro: 요청을 다시 짚으며 어떤 기준으로 골랐는지 2문장.
 5. closing: 순위별로 어느 곳이 어떤 취향에 맞는지 비교해 고르는 법을 알려 주는 2~3문장.
 6. 과장된 광고 문구, 이모지, 마크다운, URL, 따옴표 남용을 쓰지 않습니다. 존댓말(~해요체)을 씁니다.
@@ -94,6 +96,7 @@ class CurationPlaceIn(BaseModel):
     address: str | None = Field(default=None, max_length=300)
     summary: str | None = Field(default=None, max_length=4000)
     reasons: list[str] = Field(default_factory=list, max_length=6)
+    details: list[str] = Field(default_factory=list, max_length=6)
 
 
 class CurationRequest(BaseModel):
@@ -157,6 +160,7 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
                 "address": p.address,
                 "summary": (p.summary or "")[:1500],
                 "evidence": p.reasons[:4],
+                "verifiedDetails": [detail[:500] for detail in p.details[:6]],
             }
             for i, p in enumerate(request.places)
         ],
