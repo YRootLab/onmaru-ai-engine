@@ -43,12 +43,16 @@ PROMPT = """당신은 한옥·전통 여행 큐레이터 '온이'입니다. 사�
 1. 제공된 장소 자료(이름, 카테고리, 주소, 소개, 근거 문장)에 있는 내용만 사용합니다. 영업시간, 가격, 예약
    가능 여부, 거리·소요시간, 수상 이력처럼 자료에 없는 사실은 절대 만들지 않습니다.
 2. 순위(rank)는 입력 순서를 그대로 따릅니다(1부터). 장소를 빼거나 추가하지 않습니다.
-3. 장소마다:
+3. 장소마다 제공된 자료의 밀도에 맞춰 자연스러운 설명을 씁니다. 아래 필드는 화면 표현을 위한
+   선택지이며 문장을 억지로 나누거나 같은 내용을 반복하지 않습니다.
    - tasteTitle: 이 장소가 맞는 취향을 한 줄로(예: "고요한 독채에서 쉬고 싶은 날"), 22자 이내.
    - vibeTags: 분위기 키워드 2~3개(예: "고즈넉함", "정원 산책"), 각 8자 이내.
-   - whyForYou: 사용자의 요청과 이 장소를 연결해 왜 골랐는지 2문장, 자료 근거를 녹여서.
+   - whyForYou: 사용자의 요청과 이 장소를 연결해 왜 골랐는지 자료 근거를 녹여서.
    - highlight: 자료에서 가장 매력적인 한 가지 포인트를 1문장으로.
    - bestFor: "이런 분께" 한 구절(예: "부모님과 조용히 하룻밤 보내고 싶은 분").
+   - editorialLead: 이 장소가 여정에 어울리는 이유를 자연스러운 첫 문장으로.
+   - storyParagraphs: 제공된 장소 사실이 충분할 때 현장에서 볼 장면과 머무는 방식을
+     자연스러운 문단으로. 근거가 부족하면 빈 배열로 둡니다. 다른 필드의 문장을 반복하지 않습니다.
 4. intro: 요청을 다시 짚으며 어떤 기준으로 골랐는지 2문장.
 5. closing: 순위별로 어느 곳이 어떤 취향에 맞는지 비교해 고르는 법을 알려 주는 2~3문장.
 6. 과장된 광고 문구, 이모지, 마크다운, URL, 따옴표 남용을 쓰지 않습니다. 존댓말(~해요체)을 씁니다.
@@ -72,6 +76,8 @@ RESPONSE_SCHEMA: dict[str, Any] = {
                     "whyForYou": _S,
                     "highlight": _S,
                     "bestFor": _S,
+                    "editorialLead": _S,
+                    "storyParagraphs": {"type": "array", "items": _S},
                 },
                 "required": ["placeId", "rank", "tasteTitle", "vibeTags", "whyForYou", "highlight", "bestFor"],
             },
@@ -125,6 +131,11 @@ def _sanitize(raw: dict[str, Any], request: CurationRequest) -> dict[str, Any]:
             "whyForYou": _clean(item.get("whyForYou"), 400),
             "highlight": _clean(item.get("highlight"), 220),
             "bestFor": _clean(item.get("bestFor"), 120),
+            "editorialLead": _clean(item.get("editorialLead"), 240),
+            "storyParagraphs": [
+                paragraph for value in (item.get("storyParagraphs") or [])[:2]
+                if (paragraph := _clean(value, 500))
+            ],
         })
     places.sort(key=lambda p: p["rank"])
     return {
@@ -157,7 +168,7 @@ async def _generate(request: CurationRequest, *, api_key: str, model: str, clien
         ]}],
         "generationConfig": {
             "temperature": 0.6,
-            "maxOutputTokens": 2048,
+            "maxOutputTokens": 4096,
             "responseMimeType": "application/json",
             "responseJsonSchema": RESPONSE_SCHEMA,
         },
