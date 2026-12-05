@@ -139,6 +139,30 @@ class HybridRetrievalCoordinator:
         request: HybridSearchRequest,
         snapshot: CorpusSnapshot,
     ) -> CandidateSet:
+        from onmaru_ai.retrieval.city_scope import CITY_SCOPE, resolve_city_pattern
+        if CITY_SCOPE.get() is None and not getattr(request, "_city_scope_tried", False):
+            pattern = resolve_city_pattern(
+                request.plan.approved_filters.region_codes,
+                request.plan.semantic_query,
+                getattr(snapshot, "connection", None),
+                snapshot.versions.corpus_revision,
+            )
+            if pattern:
+                token = CITY_SCOPE.set(pattern)
+                try:
+                    scoped = self._execute(request, snapshot)
+                finally:
+                    CITY_SCOPE.reset(token)
+                logger.info("HybridRetrieval city_scope=%s candidates=%d", pattern.strip("% "), len(scoped.candidates))
+                if scoped.candidates:
+                    return scoped
+        return self._execute(request, snapshot)
+
+    def _execute(
+        self,
+        request: HybridSearchRequest,
+        snapshot: CorpusSnapshot,
+    ) -> CandidateSet:
         plan = request.plan
         mode = plan.approved_retrieval_mode.upper()
         started = request.clock_ns()
@@ -316,7 +340,7 @@ class HybridRetrievalCoordinator:
                     preference_tags=relaxed_tags,
                     allow_relaxation=False,
                 )
-                return self.execute(relaxed_req, snapshot)
+                return self._execute(relaxed_req, snapshot)
             if plan.approved_filters.category_codes:
                 logger.info(
                     "Hybrid retrieval returned 0 candidates; relaxing category_codes=%s "
@@ -334,7 +358,7 @@ class HybridRetrievalCoordinator:
                     preference_tags=request.preference_tags,
                     allow_relaxation=False,
                 )
-                return self.execute(relaxed_req, snapshot)
+                return self._execute(relaxed_req, snapshot)
 
         return CandidateSet.model_validate(
             {
