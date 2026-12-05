@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from onmaru_ai.retrieval.city_scope import CITY_SCOPE
+
 import re
 import time
 import unicodedata
@@ -122,6 +124,7 @@ class PostgresLexicalChunkRepository:
                 WHERE c.revision_id=%s AND d.eligibility_status='PUBLIC'
                   AND c.search_text @@@ pdb.parse(%s)
                   AND (%s::text[] IS NULL OR lower(d.region_code)=ANY(%s::text[]))
+                  AND (%s::text IS NULL OR d.normalized_text LIKE %s)
                   AND (%s::text[] IS NULL OR lower(d.category_code)=ANY(%s::text[]))
                   AND (%s::text[] IS NULL OR d.source_id=ANY(%s::text[]))
                   AND d.source_id <> ALL(%s::text[])
@@ -140,6 +143,8 @@ class PostgresLexicalChunkRepository:
                 request.query,
                 region_codes,
                 region_codes,
+                CITY_SCOPE.get(),
+                CITY_SCOPE.get(),
                 category_codes,
                 category_codes,
                 place_ids,
