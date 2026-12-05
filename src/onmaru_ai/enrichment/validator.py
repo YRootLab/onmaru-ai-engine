@@ -63,7 +63,8 @@ def validate_enrichment_payload(payload: EnrichmentPayload) -> EnrichmentPayload
         if not validate_evidence_refs(item.evidenceRefs):
             return create_insufficient_evidence_fallback(
                 payload.resourceRef,
-                "경험·방문 정보에 유효한 출처가 누락되었거나 허용되지 않은 출처가 포함되어 있습니다.",
+                "경험·방문 정보에 유효한 출처가 누락되었거나 "
+                "허용되지 않은 출처가 포함되어 있습니다.",
             )
 
     # Validate hanokHighlights

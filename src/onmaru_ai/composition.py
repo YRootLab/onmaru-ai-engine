@@ -553,7 +553,9 @@ def create_production_plan_execute_service(
         or source_env.get("ONMARU_GEMINI_MODEL_NAME")
         or "gemini-3.5-flash-lite"
     )
-    query_llm_enabled = source_env.get("ONMARU_QUERY_LLM_ENABLED", "true").strip().lower() != "false"
+    query_llm_enabled = (
+        source_env.get("ONMARU_QUERY_LLM_ENABLED", "true").strip().lower() != "false"
+    )
 
     # The full-catalog query is ~10s on production data; cache it per corpus version.
     catalog_cache: dict[Versions, tuple[CatalogEntry, ...]] = {}
