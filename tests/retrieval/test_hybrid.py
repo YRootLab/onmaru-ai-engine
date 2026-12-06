@@ -26,6 +26,9 @@ from onmaru_ai.storage.postgres import CorpusSnapshot
         ("kr-datalab-47130", "KR-47"),
         ("kr-datalab-51150", "KR-42"),
         ("kr-42", "KR-42"),
+        ("kr-45-jeonju", "KR-45"),
+        ("kr-11-jongno", "KR-11"),
+        ("kr-datalab-52111", "KR-45"),
     ],
 )
 def test_spring_datalab_region_codes_map_to_corpus_region(incoming: str, expected: str) -> None:
