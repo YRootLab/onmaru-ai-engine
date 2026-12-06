@@ -88,6 +88,8 @@ PLACE_PROMPT = f"""당신은 한옥·전통 여행 큐레이터 '온이'입니�
 - highlight: 이 장소만의 가장 매력적인 포인트 한 가지를 한두 문장으로.
 - bestFor: "이런 분께" 한 구절.
 - nearbySuggestions: 함께 둘러보면 좋은 실제 인근 장소·명소 이름. 확실히 아는 곳만 쓰고, 모르면 빈 배열로 둡니다.
+- keyPhrases: 위에서 쓴 whyForYou·editorialLead·storyParagraphs·narrative 문장 가운데, 사용자의 질문에 가장 직접 답하거나
+  이 장소만의 매력을 가장 잘 드러내는 구절 2~4개. 반드시 위 문장에 있는 표현을 글자 그대로 복사하고(8~40자), 문장 전체가 아니라 핵심 구절만 고릅니다.
 응답은 지정된 JSON 스키마만 반환합니다."""
 
 OVERVIEW_PROMPT = f"""당신은 한옥·전통 여행 큐레이터 '온이'입니다. 사용자의 질문과 이미 검증을 통과해 추천이 확정된
@@ -118,6 +120,7 @@ PLACE_SCHEMA: dict[str, Any] = {
         "highlight": _S,
         "bestFor": _S,
         "nearbySuggestions": _LIST,
+        "keyPhrases": _LIST,
     },
     "required": ["tasteTitle", "vibeTags", "whyForYou", "editorialLead", "storyParagraphs", "highlight", "bestFor"],
 }
@@ -199,6 +202,12 @@ def _sanitize_place(raw: dict[str, Any], place: CurationPlaceIn, rank: int) -> d
         "practicalTips": _clean_list(raw.get("practicalTips")),
         "nearbySuggestions": _clean_list(raw.get("nearbySuggestions"), 60),
     }
+    # 하이라이트는 실제로 쓰인 문장 안에 그대로 있는 구절만 남긴다(지어낸 구절이 강조되지 않게).
+    body = " ".join([out["whyForYou"], out["editorialLead"], out["narrative"], *story])
+    out["keyPhrases"] = [
+        phrase for phrase in _clean_list(raw.get("keyPhrases"), 60)
+        if 6 <= len(phrase) <= 60 and phrase in body
+    ][:4]
     if not (out["whyForYou"] or out["editorialLead"] or story):
         return None
     return out
