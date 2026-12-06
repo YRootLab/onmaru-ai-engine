@@ -6,6 +6,8 @@ return the whole province (안동, 영주...). When the approved region is a cit
 ("% 경주시 %") that lexical and dense SQL both apply. If the scoped search finds nothing, the caller
 retries without it.
 """
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import re
@@ -14,7 +16,7 @@ from typing import Any
 
 CITY_SCOPE: ContextVar[str | None] = ContextVar("onmaru_city_scope", default=None)
 
-_CITY_CODE = re.compile(r"^kr-datalab-\d{5}$", re.IGNORECASE)
+_CITY_CODE = re.compile(r"^kr-(?:datalab-\d{5}|\d{2}-[a-z]+)$", re.IGNORECASE)
 _PARTICLES = re.compile(r"(에서|으로|로|쪽|근처|주변|부근|일대|에|의|은|는|이|가|을|를|도|만|여행)$")
 _WORD = re.compile(r"[가-힣]{2,6}")
 

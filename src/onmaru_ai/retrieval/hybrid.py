@@ -1,5 +1,7 @@
 """W10: Hybrid retrieval combining lexical (BM25) and dense (vector) candidates via RRF."""
 
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import logging
@@ -546,9 +548,15 @@ def _corpus_region(code: str) -> str:
         prefix = suffix[:2]
     elif len(suffix) == 2 and suffix.isdigit():
         prefix = suffix
+    elif len(suffix) > 3 and suffix[:2].isdigit() and suffix[2] == "-":
+        # City-level catalog codes such as kr-45-jeonju or kr-11-jongno: the corpus only stores the
+        # province, so filter by it and let city_scope narrow to the city address.
+        prefix = suffix[:2]
     else:
         return normalized
-    corpus_prefix = "42" if prefix == "51" else prefix
+    # Province codes renamed after the special self-governing provinces (강원 51, 전북 52) are stored
+    # under their legacy corpus codes.
+    corpus_prefix = {"51": "42", "52": "45"}.get(prefix, prefix)
     return f"KR-{corpus_prefix}"
 
 

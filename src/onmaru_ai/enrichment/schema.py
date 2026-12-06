@@ -29,6 +29,20 @@ class VisitTipItem(BaseModel):
     evidenceRefs: list[str] = Field(min_length=1)
 
 
+class ExperienceMomentItem(BaseModel):
+    """현장에서 관찰하거나 직접 경험할 수 있는 장면."""
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=300)
+    evidenceRefs: list[str] = Field(min_length=1)
+
+
+class PracticalTipItem(BaseModel):
+    """운영 정보가 확인된 경우에만 제공하는 방문 팁."""
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=300)
+    evidenceRefs: list[str] = Field(min_length=1)
+
+
 class HanokHighlightItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     label: str = Field(min_length=1, max_length=50)
@@ -65,13 +79,16 @@ class ResourceRef(BaseModel):
 
 class EnrichmentPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    schemaVersion: str = Field(default="1.2")
+    schemaVersion: str = Field(default="1.3")
     resourceRef: ResourceRef
     coverageStatus: EnrichmentCoverageStatus
     summary: str | None = Field(default=None, max_length=1000)
     whyRecommended: list[WhyRecommendedItem] = Field(default_factory=list)
     bestFor: list[BestForItem] = Field(default_factory=list)
     visitTips: list[VisitTipItem] = Field(default_factory=list)
+    experienceMoments: list[ExperienceMomentItem] = Field(default_factory=list)
+    practicalTips: list[PracticalTipItem] = Field(default_factory=list)
+    nearbySuggestions: list[VisitTipItem] = Field(default_factory=list)
     hanokHighlights: list[HanokHighlightItem] = Field(default_factory=list)
     reviewSummary: ReviewSummaryBlock | None = None
     tags: list[str] = Field(default_factory=list)

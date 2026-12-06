@@ -26,6 +26,9 @@ from onmaru_ai.storage.postgres import CorpusSnapshot
         ("kr-datalab-47130", "KR-47"),
         ("kr-datalab-51150", "KR-42"),
         ("kr-42", "KR-42"),
+        ("kr-45-jeonju", "KR-45"),
+        ("kr-11-jongno", "KR-11"),
+        ("kr-datalab-52111", "KR-45"),
     ],
 )
 def test_spring_datalab_region_codes_map_to_corpus_region(incoming: str, expected: str) -> None:
@@ -84,6 +87,7 @@ def _mock_snapshot(
     revoked_places: set[Any] | None = None, revoked_sources: set[Any] | None = None
 ) -> CorpusSnapshot:
     snapshot = MagicMock(spec=CorpusSnapshot)
+    snapshot.versions = _load_sample_plan().versions
     snapshot.revoked_places = revoked_places or set()
     snapshot.revoked_sources = revoked_sources or set()
     snapshot.connection = None
@@ -299,11 +303,13 @@ def test_approved_place_and_exclusion_filters_hold_in_every_route_branch(
     )
     plan = plan.model_copy(update={"approved_filters": filters})
     items = [
-        {"chunk_id": f"00000000-0000-0000-0000-{i:012d}",
-         "place_id": pid, "source_id": "source", "source_revision": "r1"}
-        for i, pid in enumerate(
-            ("p-allowed", "p-pinned", "p-excluded", "p-other"), start=1
-        )
+        {
+            "chunk_id": f"00000000-0000-0000-0000-{i:012d}",
+            "place_id": pid,
+            "source_id": "source",
+            "source_revision": "r1",
+        }
+        for i, pid in enumerate(("p-allowed", "p-pinned", "p-excluded", "p-other"), start=1)
     ]
     lex = MagicMock()
     dense = MagicMock()
@@ -314,9 +320,9 @@ def test_approved_place_and_exclusion_filters_hold_in_every_route_branch(
     if dense_fails:
         dense.search.side_effect = RuntimeError("dense failed")
 
-    result = HybridRetrievalCoordinator(
-        lexical_searcher=lex, dense_searcher=dense
-    ).execute(HybridSearchRequest(plan=plan), _mock_snapshot())
+    result = HybridRetrievalCoordinator(lexical_searcher=lex, dense_searcher=dense).execute(
+        HybridSearchRequest(plan=plan), _mock_snapshot()
+    )
 
     returned_places = {candidate.place_id for candidate in result.candidates}
     assert returned_places == {"p-allowed", "p-pinned"}

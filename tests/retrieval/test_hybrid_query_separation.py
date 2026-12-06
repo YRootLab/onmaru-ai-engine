@@ -89,6 +89,7 @@ def test_bm25_receives_keywords_and_dense_receives_rewritten_query() -> None:
     )
 
     snapshot = MagicMock(spec=CorpusSnapshot)
+    snapshot.versions = plan.versions
     snapshot.revoked_places = frozenset()
     snapshot.revoked_sources = frozenset()
     snapshot.connection = None
@@ -223,6 +224,7 @@ def test_relaxation_re_search_preserves_mandatory_constraints() -> None:
     )
 
     snapshot = MagicMock(spec=CorpusSnapshot)
+    snapshot.versions = plan.versions
     snapshot.revoked_places = frozenset()
     snapshot.revoked_sources = frozenset()
     snapshot.connection = None
