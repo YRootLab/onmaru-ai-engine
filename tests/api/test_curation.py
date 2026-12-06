@@ -184,3 +184,54 @@ def test_output_strips_urls_and_markup(monkeypatch: pytest.MonkeyPatch) -> None:
     assert data["intro"] == "안녕"
     assert data["closing"] == "끝"
     assert "http" not in data["places"][0]["whyForYou"] and "<" not in data["places"][0]["whyForYou"]
+
+
+def _events(text: str) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+async def _stream(fake: FakeGemini, body: dict[str, Any] | None = None) -> tuple[httpx.Response, httpx.Response]:
+    app = FastAPI()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fake)) as upstream:
+        install_curation(app, FakeSecretProvider(), upstream)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ai") as client:
+            headers = {"Authorization": f"Bearer {_token()}"}
+            first = await client.post("/internal/v1/journey/curate/stream", json=body or _body(), headers=headers)
+            second = await client.post("/internal/v1/journey/curate/stream", json=body or _body(), headers=headers)
+            return first, second
+
+
+def test_stream_emits_each_place_then_reviews_and_done(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
+    fake = FakeGemini(fail_place="두번째 한옥")
+    first, second = asyncio.run(_stream(fake))
+
+    assert first.status_code == 200 and first.headers["content-type"].startswith("text/event-stream")
+    events = _events(first.text)
+    names = [name for name, _ in events]
+    assert names.count("overview") == 1
+    assert [data["placeId"] for name, data in events if name == "place" and data] == ["p-1"]
+    assert names[-2:] == ["reviews", "done"]
+    assert events[-1][1] == {"generated": True, "places": 1}
+
+    # Second call replays from cache without calling the model again.
+    calls = len(fake.requests)
+    replay = _events(second.text)
+    assert [name for name, _ in replay] == ["overview", "place", "reviews", "done"]
+    assert len(fake.requests) == calls
+
+
+def test_stream_requires_internal_token() -> None:
+    app = FastAPI()
+
+    async def run() -> httpx.Response:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(FakeGemini())) as upstream:
+            install_curation(app, FakeSecretProvider(), upstream)
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ai") as client:
+                return await client.post("/internal/v1/journey/curate/stream", json=_body())
+
+    assert asyncio.run(run()).status_code == 401

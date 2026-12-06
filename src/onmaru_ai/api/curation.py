@@ -32,11 +32,12 @@ import logging
 import os
 import re
 from collections import OrderedDict
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from onmaru_ai.config.secrets import SecretProvider
@@ -373,12 +374,37 @@ def _empty() -> dict[str, Any]:
     return {"intro": "", "closing": "", "places": []}
 
 
+def _sse(event: str, data: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+async def _stream(
+    request: CurationRequest, *, config: _LlmConfig | None, client: httpx.AsyncClient,
+) -> AsyncIterator[tuple[str, Any]]:
+    """Yields (event, data) as each piece finishes: places in completion order, then reviews and done."""
+    tasks: dict[asyncio.Task[Any], str] = {}
+    if config is not None:
+        tasks[asyncio.ensure_future(_curate_overview(request, config=config, client=client))] = "overview"
+        for i, place in enumerate(request.places):
+            tasks[asyncio.ensure_future(_curate_place(request, place, i + 1, config=config, client=client))] = "place"
+    reviews_task = asyncio.ensure_future(asyncio.gather(*[_blog_reviews(p, client) for p in request.places]))
+    try:
+        for finished in asyncio.as_completed(list(tasks)):
+            result = await finished
+            yield ("overview", result) if isinstance(result, dict) and "intro" in result else ("place", result)
+        reviews = await reviews_task
+        yield "reviews", {p.place_id: r for p, r in zip(request.places, reviews, strict=True) if r}
+    finally:
+        for task in [*tasks, reviews_task]:
+            if not task.done():
+                task.cancel()
+
+
 def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client: httpx.AsyncClient) -> None:
     cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
     model = os.environ.get("ONMARU_CURATION_MODEL_NAME") or os.environ.get("ONMARU_GEMINI_MODEL_NAME") or "gemini-3.5-flash-lite"
 
-    @app.post("/internal/v1/journey/curate", response_model=None)
-    async def curate(request: Request) -> JSONResponse:
+    def _authorize(request: Request) -> JSONResponse | None:
         try:
             validate_internal_token(
                 request.headers.get("authorization", ""), secret_provider, required_scope="journey.plan:write",
@@ -387,32 +413,23 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
             detail = error.detail
             code = str(detail["code"]) if isinstance(detail, dict) else "INTERNAL_AUTH_INVALID"
             return JSONResponse(status_code=error.status_code, content={"code": code})
-        try:
-            body = CurationRequest.model_validate(await request.json())
-        except (ValidationError, ValueError):
-            return JSONResponse(status_code=422, content={"code": "INVALID_PAYLOAD"})
+        return None
 
-        if body.run_id in cache:
-            cache.move_to_end(body.run_id)
-            return JSONResponse(content=cache[body.run_id], headers={"Cache-Control": "no-store"})
-
+    def _config() -> _LlmConfig | None:
         try:
             api_key = secret_provider.get("gemini.api-key").current
         except Exception:  # noqa: BLE001
             api_key = ""
-        config = _LlmConfig(
+        if not api_key:
+            return None
+        return _LlmConfig(
             api_key=api_key,
             model=model,
             grounding=os.environ.get("ONMARU_CURATION_SEARCH_GROUNDING", "").strip().lower() in _TRUTHY,
             timeout=float(os.environ.get("ONMARU_CURATION_TIMEOUT_SECONDS") or 20.0),
         )
-        generated, reviews = await asyncio.gather(
-            _generate(body, config=config, client=http_client) if api_key else asyncio.sleep(0, result=_empty()),
-            asyncio.gather(*[_blog_reviews(p, http_client) for p in body.places]),
-        )
-        result = generated if generated["places"] else _empty()
-        result["reviews"] = {p.place_id: r for p, r in zip(body.places, reviews, strict=True) if r}
-        result["generated"] = bool(result["places"])
+
+    def _remember(body: CurationRequest, result: dict[str, Any]) -> None:
         logger.info(
             "curation run_id=%s generated=%s places=%d/%d grounded=%d reviews=%d", body.run_id, result["generated"],
             len(result["places"]), len(body.places), sum(1 for p in result["places"] if p.get("sources")),
@@ -422,4 +439,68 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
             cache[body.run_id] = result
             while len(cache) > 500:
                 cache.popitem(last=False)
+
+    async def _parse(request: Request) -> CurationRequest | JSONResponse:
+        try:
+            return CurationRequest.model_validate(await request.json())
+        except (ValidationError, ValueError):
+            return JSONResponse(status_code=422, content={"code": "INVALID_PAYLOAD"})
+
+    @app.post("/internal/v1/journey/curate", response_model=None)
+    async def curate(request: Request) -> JSONResponse:
+        if (denied := _authorize(request)) is not None:
+            return denied
+        body = await _parse(request)
+        if isinstance(body, JSONResponse):
+            return body
+        if body.run_id in cache:
+            cache.move_to_end(body.run_id)
+            return JSONResponse(content=cache[body.run_id], headers={"Cache-Control": "no-store"})
+        config = _config()
+        generated, reviews = await asyncio.gather(
+            _generate(body, config=config, client=http_client) if config else asyncio.sleep(0, result=_empty()),
+            asyncio.gather(*[_blog_reviews(p, http_client) for p in body.places]),
+        )
+        result = generated if generated["places"] else _empty()
+        result["reviews"] = {p.place_id: r for p, r in zip(body.places, reviews, strict=True) if r}
+        result["generated"] = bool(result["places"])
+        _remember(body, result)
         return JSONResponse(content=result, headers={"Cache-Control": "no-store"})
+
+    @app.post("/internal/v1/journey/curate/stream", response_model=None)
+    async def curate_stream(request: Request) -> JSONResponse | StreamingResponse:
+        """Same narrative as /curate, streamed as SSE: `overview`, one `place` per finished place, `reviews`, `done`."""
+        if (denied := _authorize(request)) is not None:
+            return denied
+        body = await _parse(request)
+        if isinstance(body, JSONResponse):
+            return body
+
+        async def events() -> AsyncIterator[str]:
+            cached = cache.get(body.run_id)
+            if cached is not None:
+                cache.move_to_end(body.run_id)
+                yield _sse("overview", {"intro": cached["intro"], "closing": cached["closing"]})
+                for place in cached["places"]:
+                    yield _sse("place", place)
+                yield _sse("reviews", cached["reviews"])
+                yield _sse("done", {"generated": True, "places": len(cached["places"])})
+                return
+            result: dict[str, Any] = {"intro": "", "closing": "", "places": [], "reviews": {}}
+            async for event, data in _stream(body, config=_config(), client=http_client):
+                if event == "overview":
+                    result.update(data)
+                elif event == "place":
+                    if data is None:
+                        continue
+                    result["places"].append(data)
+                elif event == "reviews":
+                    result["reviews"] = data
+                yield _sse(event, data)
+            result["places"].sort(key=lambda p: p["rank"])
+            result["generated"] = bool(result["places"])
+            _remember(body, result)
+            yield _sse("done", {"generated": result["generated"], "places": len(result["places"])})
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
