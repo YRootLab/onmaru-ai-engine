@@ -1078,3 +1078,6 @@ Continuation checkpoint (2026-11-24, production execution):
 - Remaining: draft PR172 external review/exact-head CI, approved full active corpus/source/fact/cassette inputs, supported SQL/explain/compare/refine runtime, full quality measurement, authorized live-nightly/secret/BE-staging AC. No private corpus, secret, live API, production DB, deployment, merge or issue close.
 
 #116 · FE #474 첫 질문의 되묻기 옵션을 실제 조립 경로에 연결. 후속 대화와 건너뛰기는 제외.
+
+- 여정 상세 설명 부분 실패 복구 및 회귀 검증 · AI #210 / BE #1061 / FE #657
+- AI #210 · API 87건 통과, Ruff 및 mypy 통과 · 로컬 검증, 운영 배포 전
