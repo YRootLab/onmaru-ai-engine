@@ -43,8 +43,17 @@ def verified_translations(source: dict[str, str], result: object) -> dict[str, s
         if re.search(r"[가-힣]", value):
             continue
         # Dates, prices, addresses and counts must not acquire different numbers.
-        if re.findall(r"\d+", original) != re.findall(r"\d+", value):
-            continue
+        source_numbers = re.findall(r"\d+", original)
+        target_numbers = re.findall(r"\d+", value)
+        if source_numbers != target_numbers:
+            # Bilingual names repeat their number: 한옥 201(Hanok 201) -> Hanok 201.
+            repeated_name = (
+                bool(target_numbers)
+                and len(source_numbers) % len(target_numbers) == 0
+                and source_numbers == target_numbers * (len(source_numbers) // len(target_numbers))
+            )
+            if not repeated_name:
+                continue
         accepted[key] = value.strip()
     return accepted
 

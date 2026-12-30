@@ -95,3 +95,11 @@ def test_internal_route_requires_localization_scope_and_returns_only_input_keys(
                 assert "tools" not in calls[0]
 
     asyncio.run(run())
+
+
+def test_bilingual_name_can_drop_duplicated_numerals_but_never_change_them() -> None:
+    assert verified_translations({KEY: "한옥 201(Hanok 201)"}, {KEY: "Hanok 201"}) == {
+        KEY: "Hanok 201"
+    }
+    assert verified_translations({KEY: "한옥 201(Hanok 201)"}, {KEY: "Hanok 202"}) == {}
+    assert verified_translations({KEY: "주소 40-3"}, {KEY: "Address 40"}) == {}
