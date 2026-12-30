@@ -1,5 +1,7 @@
 # Changelog
 
+- #225: 공개 관광 텍스트의 영어 현지화 내부 API를 추가했다. 전용 권한·배치/시간 예산·출력 키·숫자·한글 잔류 검증으로 장소 원본을 보존한다.
+
 ## 2026-12-03
 
 - #152: pin all five public A2 files and account for 200 user cases / 146 generation-eligible cases through a snapshot-only offline batch command; preserve provenance, deterministic results and explicit failures/missing dependent turns without claiming whole production corpus quality.
