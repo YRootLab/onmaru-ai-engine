@@ -266,3 +266,40 @@ def test_hanok_evidence_and_shortfall_preserve_contract() -> None:
     updated = _report_hanok_shortfall(plan, proposal)
     assert updated.unverified_conditions and "4곳" in updated.unverified_conditions[-1]
     assert updated.places == proposal.places
+
+
+def test_walk_counts_distinct_stops_and_keeps_village_evidence() -> None:
+    from unittest.mock import MagicMock
+
+    from onmaru_ai.composition import _hanok_evidence, _report_hanok_shortfall
+
+    plan = ApprovedQueryPlan.model_validate(contract_payload("accepted-approved-hybrid"))
+    plan = plan.model_copy(update={"semantic_query": "비 오는 날 서울에서 조용히 산책할 한옥 4곳"})
+    evidence = EvidenceSet.model_validate(contract_payload("accepted-evidenceset"))
+    rows, items = [], []
+    for index, (title, address) in enumerate([
+        ("삼청동오위장김춘영가옥", "서울특별시 중구 퇴계로34길 28"),
+        ("남산골한옥마을", "서울특별시 중구 퇴계로34길 28 (필동2가)"),
+        ("백인제가옥", "서울특별시 종로구 북촌로7길 16 (가회동)"),
+        ("북촌한옥마을", "서울특별시 종로구 계동길 37 (계동)"),
+        ("은평한옥마을", "서울특별시 은평구 연서로50길 7-10 (진관동)"),
+    ]):
+        item = evidence.evidence[0].model_copy(update={
+            "source_id": f"s-{index}", "place_id": f"p-{index}",
+            "chunk_id": f"c-{index}", "evidence_id": f"e-{index}",
+        })
+        items.append(item)
+        rows.append({"source_id": item.source_id, "source_revision": item.source_revision,
+                     "category_code": "HANOK", "title": title,
+                     "normalized_text": f"위치: {address}"})
+    snapshot = MagicMock()
+    snapshot.connection.execute.return_value.fetchall.return_value = rows
+    evidence = evidence.model_copy(update={"evidence": tuple(items),
+                                           "allowed_place_ids": tuple(i.place_id for i in items)})
+    result = _hanok_evidence(plan, evidence, snapshot)
+    assert result.allowed_place_ids == ("p-1", "p-2", "p-3", "p-4")
+    EvidenceSet.model_validate(result.model_dump(by_alias=True))
+    proposal = ValidatedProposal.model_validate(contract_payload("accepted-validatedproposal"))
+    notes = _report_hanok_shortfall(plan, proposal).unverified_conditions or ()
+    assert any("비를 피할" in text for text in notes)
+    assert any("혼잡도" in text for text in notes)
