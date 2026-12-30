@@ -1,0 +1,6 @@
+{"query": "비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아.", "region": [], "categories": ["HANOK", "HANOK_CAFE", "HANOK_STAY", "HANOK_EXPERIENCE"], "eligible": 1051, "seoul": 137, "villages": []}
+{"query": "비 오는 날 서울에서 조용히 산책할 한옥 4곳 추천해 줘", "region": ["KR-11"], "categories": ["HANOK", "HANOK_CAFE", "HANOK_STAY", "HANOK_EXPERIENCE"], "eligible": 137, "seoul": 137, "villages": []}
+{"query": "서울 한옥 카페 4곳", "region": ["KR-11"], "categories": ["HANOK", "HANOK_CAFE", "HANOK_STAY", "HANOK_EXPERIENCE"], "eligible": 137, "seoul": 137, "villages": []}
+{"query": "비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아.", "region": ["KR-11"], "categories": ["HANOK", "HISTORIC_SITE"], "eligible": 7, "seoul": 7, "villages": ["북촌한옥마을", "남산골한옥마을", "은평한옥마을"]}
+{"query": "비 오는 날 서울에서 조용히 산책할 한옥 4곳 추천해 줘", "region": ["KR-11"], "categories": ["HANOK", "HISTORIC_SITE"], "eligible": 7, "seoul": 7, "villages": ["북촌한옥마을", "남산골한옥마을", "은평한옥마을"]}
+{"query": "서울 한옥 카페 4곳", "region": ["KR-11"], "categories": ["HANOK_CAFE"], "eligible": 0, "seoul": 0, "villages": []}

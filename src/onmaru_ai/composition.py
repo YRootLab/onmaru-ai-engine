@@ -32,6 +32,7 @@ from onmaru_ai.contracts import (
 )
 from onmaru_ai.generation import EvidenceGenerator, GenerationInput
 from onmaru_ai.generation.models import GenerationFallback
+from onmaru_ai.hanok_walk import road_key, walk_notes
 from onmaru_ai.orchestration import OrchestrationEngine
 from onmaru_ai.progress import CallbackProgressSink
 from onmaru_ai.providers.gemini.models import GeminiFailureCode, GeminiProviderError
@@ -158,6 +159,17 @@ def _hanok_evidence(plan: ApprovedQueryPlan, evidence: EvidenceSet, snapshot: An
     count = re.search(r"(?<![0-9])([1-5])\s*곳", plan.semantic_query or "")
     limit = int(count[1]) if count else 5
     matched = [e for e in evidence.evidence if (e.source_id, e.source_revision) in supported]
+    if re.search(r"산책|걷기|걷고", plan.semantic_query or ""):
+        by_source = {(r["source_id"], r["source_revision"]): r for r in rows}
+        stops: dict[str, tuple[bool, str]] = {}
+        for item in matched:
+            doc = by_source[(item.source_id, item.source_revision)]
+            key = road_key(doc["normalized_text"] or "") or item.place_id
+            village = "한옥마을" in (doc["title"] or "").replace(" ", "")
+            if key not in stops or (village and not stops[key][0]):
+                stops[key] = (village, item.place_id)
+        selected = {place for _, place in stops.values()}
+        matched = [e for e in matched if e.place_id in selected]
     ids = tuple(dict.fromkeys(e.place_id for e in matched))[:limit]
     return evidence.model_copy(update={
         "allowed_place_ids": ids,
@@ -341,16 +353,17 @@ class ProductionEvidenceGenerator:
 
 def _report_hanok_shortfall(plan: ApprovedQueryPlan, proposal: ValidatedProposal) -> ValidatedProposal:
     count = re.search(r"(?<![0-9])([1-5])\s*곳", plan.semantic_query or "")
-    if not count or len(proposal.places) >= int(count[1]):
-        return proposal
-    note = f"요청한 {count[1]}곳 중 한옥 후보 {len(proposal.places)}곳을 찾았습니다."
+    notes = list(walk_notes(plan.semantic_query or "", len(proposal.places)))
+    if count and len(proposal.places) < int(count[1]) and not notes:
+        notes.append(f"요청한 {count[1]}곳 중 한옥 후보 {len(proposal.places)}곳을 찾았습니다.")
     conditions = tuple(proposal.unverified_conditions or ())
-    if len(conditions) >= 20:
+    combined = tuple(dict.fromkeys((*conditions, *notes)))[:20]
+    if not notes or combined == conditions:
         return proposal
     return ValidatedProposal.model_validate({
         **proposal.model_dump(by_alias=True),
         "unverifiedConditionsStatus": "REPORTED",
-        "unverifiedConditions": (*conditions, note),
+        "unverifiedConditions": combined,
     })
 
 

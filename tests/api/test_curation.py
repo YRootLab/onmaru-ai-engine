@@ -359,3 +359,13 @@ def test_catalog_requires_auth_and_separates_hanok_from_nearby() -> None:
                 assert len(response.json()["items"]) == 1
 
     asyncio.run(scenario())
+
+
+def test_walk_overview_discloses_unconfirmed_conditions_and_shortfall() -> None:
+    body = _body()
+    body["query"] = "비오는날 조용한 한옥 산책 서울 4곳"
+    response = asyncio.run(_post(FakeGemini(), body))
+    assert response.status_code == 200
+    intro = response.json()["intro"]
+    assert "4곳 중 한옥 후보 2곳" in intro
+    assert "비를 피할" in intro and "실시간 혼잡도" in intro
