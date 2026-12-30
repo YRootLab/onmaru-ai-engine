@@ -1,4 +1,5 @@
 """Conservative span interpretation. Unknown meaning never becomes generic retrieval."""
+
 from __future__ import annotations
 
 import re
@@ -53,12 +54,15 @@ REFERENCE = re.compile(
 # Extending this list requires new reviewed golds. It is not a stop-word remover:
 # the original accepted text is retained verbatim as semanticQuery.
 GRAMMAR = re.compile(
-    r"(?:알려\s*줘|알려주세요|알려|추천해줘|추천|가볼 만한|갈|곳|장소|명소|"
+    r"(?:recommend(?:ations)?|please|suggest|find|show|me|some|a|an|the|in|near|for|"
+    r"with|to|visit|want|I|would|like|places?|not|without|avoid|exclude|or|"
+    r"알려\s*줘|알려주세요|알려|추천해줘|추천|가볼 만한|갈|곳|장소|명소|"
     r"이야기도|이야기|설명해줘|설명|왜|어떤 의미|관련 있나요|관련|있나요|"
     r"비교와|비교|차이와|차이|바꿔줘|바꿔|말고|빼고|빼줘|빼주세요|제외|"
     r"넣어줘|넣어|꼭|추가|유지하고|유지|고정|조건 완화|또는|그리고|"
     r"주변|전국|지역 무관|상관없이|도|와|과|은|는|을|를|가|의|만|에서|에|"
-    r"[1-5]\s*곳)(?=$|\s|[\"'.,!?])"
+    r"[1-5]\s*곳)(?=$|\s|[\"'.,!?])",
+    re.IGNORECASE,
 )
 
 
@@ -74,16 +78,25 @@ def _erase(text: str, spans: list[tuple[int, int]]) -> str:
 
 
 def _negative(text: str, mention: Mention, next_start: int) -> bool:
-    span = text[mention.end:next_start]
+    if re.search(r"\b(?:not|without|avoid|exclude)\s+(?:in\s+)?$", text[: mention.start], re.I):
+        return True
+    span = text[mention.end : next_start]
     return bool(NEGATION.search(span) or ADJECTIVE_NEGATION.search(span[:15]))
 
 
-def _resolve_place(mention: Mention, regions: tuple[str, ...], request: SafeQueryRequest,
-                   catalog: tuple[CatalogEntry, ...]) -> str:
+def _resolve_place(
+    mention: Mention,
+    regions: tuple[str, ...],
+    request: SafeQueryRequest,
+    catalog: tuple[CatalogEntry, ...],
+) -> str:
     options = mention.codes
     if len(options) > 1 and regions:
-        options = tuple(code for code in options if any(
-            entry.code == code and entry.region_code in regions for entry in catalog))
+        options = tuple(
+            code
+            for code in options
+            if any(entry.code == code and entry.region_code in regions for entry in catalog)
+        )
     if len(options) > 1:
         confirmed = request.confirmed_context.last_confirmed_place_ids
         options = tuple(code for code in options if code in confirmed)
@@ -107,19 +120,31 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
         raise InterpretationError(denied)
     mentions = match_mentions(text, catalog)
     spans = [(m.start, m.end) for m in mentions]
-    marked = [(m, _negative(text, m, mentions[i + 1].start if i + 1 < len(mentions)
-                           else len(text))) for i, m in enumerate(mentions)]
-    regions = _unique([code for m, neg in marked if m.kind == "REGION" and not neg
-                       for code in m.codes])
-    if len(regions) > 2 or (len(regions) > 1 and "또는" not in text):
+    marked = [
+        (m, _negative(text, m, mentions[i + 1].start if i + 1 < len(mentions) else len(text)))
+        for i, m in enumerate(mentions)
+    ]
+    regions = _unique(
+        [code for m, neg in marked if m.kind == "REGION" and not neg for code in m.codes]
+    )
+    if len(regions) > 2 or (
+        len(regions) > 1 and "또는" not in text and not re.search(r"\bor\b", text, re.I)
+    ):
         raise InterpretationError("CONFLICTING_CONDITIONS")
     nationwide = re.search(r"(?<!\w)전국(?:으로|에서|의|에)?(?!\w)", text)
     if not regions and not nationwide and request.confirmed_context.region_code:
         regions = (request.confirmed_context.region_code,)
-    positive = _unique([ConceptCode(code) for m, neg in marked if m.kind == "CONCEPT" and not neg
-                        for code in m.codes])
-    negative = _unique([ConceptCode(code) for m, neg in marked if m.kind == "CONCEPT" and neg
-                        for code in m.codes])
+    positive = _unique(
+        [
+            ConceptCode(code)
+            for m, neg in marked
+            if m.kind == "CONCEPT" and not neg
+            for code in m.codes
+        ]
+    )
+    negative = _unique(
+        [ConceptCode(code) for m, neg in marked if m.kind == "CONCEPT" and neg for code in m.codes]
+    )
     if set(positive) & set(negative):
         raise InterpretationError("CONFLICTING_CONDITIONS")
     if len(positive) > 4 or len(negative) > 2:
@@ -147,7 +172,7 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
             raise InterpretationError("AMBIGUOUS_TARGET")
         target = cards[ordinal]
         end = next((m.start for m in mentions if m.start >= ref.end()), len(text))
-        if NEGATION.search(text[ref.end():end]):
+        if NEGATION.search(text[ref.end() : end]):
             excluded.append(target)
             pinned = [pin for pin in pinned if pin != target]
         else:
@@ -158,8 +183,9 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
     fields: list[CanonicalField] = []
     for field, aliases in FIELD_ALIASES.items():
         for alias in aliases:
-            for match in re.finditer(r"(?<!\w)" + re.escape(alias) + r"(?:도|와|과|는|를)?(?=$|\W)",
-                                     text):
+            for match in re.finditer(
+                r"(?<!\w)" + re.escape(alias) + r"(?:도|와|과|는|를)?(?=$|\W)", text
+            ):
                 fields.append(field)
                 spans.append(match.span())
     canonical = _unique(fields)
@@ -199,31 +225,39 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
     # recommendation they must not turn an unconstrained authority bound into a
     # one-place retrieval query.
     place_ids = _narrow(bounds.place_ids, target_ids)
-    category_codes = _unique([code for m, neg in marked if m.kind == "CATEGORY" and not neg
-                              for code in m.codes])
+    category_codes = _unique(
+        [code for m, neg in marked if m.kind == "CATEGORY" and not neg for code in m.codes]
+    )
     # A concept wins an equal-length alias match. Keep its retrieval constraint too.
     if (
         operation == "RECOMMEND"
         and ConceptCode.HANOK in positive
         and not category_codes
-        and any(e.kind == "CATEGORY" and e.code == "HANOK" and e.status == "ACTIVE"
-                for e in catalog)
+        and any(
+            e.kind == "CATEGORY" and e.code == "HANOK" and e.status == "ACTIVE" for e in catalog
+        )
     ):
         category_codes = ("HANOK",)
         if (
             (ConceptCode.WALKABLE in positive or re.search(r"한옥\s*마을", text))
             and (bounds.category_codes is None or "HISTORIC_SITE" in bounds.category_codes)
-            and any(e.kind == "CATEGORY" and e.code == "HISTORIC_SITE" and e.status == "ACTIVE"
-                    for e in catalog)
+            and any(
+                e.kind == "CATEGORY" and e.code == "HISTORIC_SITE" and e.status == "ACTIVE"
+                for e in catalog
+            )
         ):
             category_codes += ("HISTORIC_SITE",)
-    filters = HardFilters.model_validate({
-        **bounds.model_dump(by_alias=True),
-        "placeIds": place_ids,
-        "regionCodes": _narrow(bounds.region_codes, regions),
-        "categoryCodes": _narrow(bounds.category_codes, category_codes),
-        "pinnedPlaceIds": pinned_ids, "excludedPlaceIds": excluded_ids,
-    })
+    filters = HardFilters.model_validate(
+        {
+            **bounds.model_dump(by_alias=True),
+            "placeIds": place_ids,
+            "regionCodes": _narrow(bounds.region_codes, regions),
+            "categoryCodes": _narrow(bounds.category_codes, category_codes),
+            "pinnedPlaceIds": pinned_ids,
+            "excludedPlaceIds": excluded_ids,
+        }
+    )
+
     return Interpretation(
         text,
         operation,

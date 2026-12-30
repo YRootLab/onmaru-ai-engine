@@ -36,7 +36,7 @@ import time
 from collections import OrderedDict
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import aclosing
-from typing import Any
+from typing import Any, Literal
 from weakref import WeakValueDictionary
 
 import httpx
@@ -126,7 +126,15 @@ PLACE_SCHEMA: dict[str, Any] = {
         "nearbySuggestions": _LIST,
         "keyPhrases": _LIST,
     },
-    "required": ["tasteTitle", "vibeTags", "whyForYou", "editorialLead", "storyParagraphs", "highlight", "bestFor"],
+    "required": [
+        "tasteTitle",
+        "vibeTags",
+        "whyForYou",
+        "editorialLead",
+        "storyParagraphs",
+        "highlight",
+        "bestFor",
+    ],
 }
 OVERVIEW_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -146,6 +154,7 @@ class CurationPlaceIn(BaseModel):
 
 class CurationRequest(BaseModel):
     run_id: str = Field(alias="runId", min_length=1, max_length=64)
+    locale: Literal["ko", "en"] = "ko"
     query: str = Field(min_length=1, max_length=500)
     places: list[CurationPlaceIn] = Field(min_length=1, max_length=5)
 
@@ -155,6 +164,25 @@ class _LlmConfig(BaseModel):
     model: str
     grounding: bool
     timeout: float
+
+
+def _localized_prompt(prompt: str, locale: str) -> str:
+    if locale != "en":
+        return prompt
+    prompt = prompt.replace("따뜻하고 자연스러운 한국어", "warm, natural English")
+    prompt = prompt.replace("존댓말(~해요체)을 씁니다.", "Use clear, friendly English.")
+    prompt = prompt.replace("30자 이내", "within 100 characters").replace(
+        "각 8자 이내", "within 40 characters each"
+    )
+    return (
+        prompt
+        + """
+Write ALL narrative fields, tags, intro and closing in English.
+Use the Korean source material as evidence, translating its meaning faithfully.
+Keep approved placeId and rank unchanged. Keep official Korean place names when an English name is uncertain.
+Do not add facts merely to translate. Keep sources and original quotations attributable.
+"""
+    )
 
 
 def _clean(text: Any, limit: int | None = None) -> str:
@@ -189,13 +217,15 @@ def _place_material(place: CurationPlaceIn, rank: int) -> dict[str, Any]:
     }
 
 
-def _sanitize_place(raw: dict[str, Any], place: CurationPlaceIn, rank: int) -> dict[str, Any] | None:
+def _sanitize_place(
+    raw: dict[str, Any], place: CurationPlaceIn, rank: int
+) -> dict[str, Any] | None:
     story = _clean_list(raw.get("storyParagraphs"))
     out: dict[str, Any] = {
         "placeId": place.place_id,
         "rank": rank,
-        "tasteTitle": _clean(raw.get("tasteTitle"), 40),
-        "vibeTags": _clean_list(raw.get("vibeTags"), 12)[:3],
+        "tasteTitle": _clean(raw.get("tasteTitle"), 100),
+        "vibeTags": _clean_list(raw.get("vibeTags"), 40)[:3],
         "whyForYou": _clean(raw.get("whyForYou")),
         "highlight": _clean(raw.get("highlight")),
         "bestFor": _clean(raw.get("bestFor")),
@@ -209,7 +239,8 @@ def _sanitize_place(raw: dict[str, Any], place: CurationPlaceIn, rank: int) -> d
     # 하이라이트는 실제로 쓰인 문장 안에 그대로 있는 구절만 남긴다(지어낸 구절이 강조되지 않게).
     body = " ".join([out["whyForYou"], out["editorialLead"], out["narrative"], *story])
     out["keyPhrases"] = [
-        phrase for phrase in _clean_list(raw.get("keyPhrases"), 60)
+        phrase
+        for phrase in _clean_list(raw.get("keyPhrases"), 60)
         if 6 <= len(phrase) <= 60 and phrase in body
     ][:4]
     if not (out["whyForYou"] or out["editorialLead"] or story):
@@ -232,7 +263,7 @@ def _parse_json(text: str) -> dict[str, Any] | None:
         if start < 0 or end <= start:
             return None
         try:
-            parsed = json.loads(text[start:end + 1])
+            parsed = json.loads(text[start : end + 1])
         except json.JSONDecodeError:
             return None
     return parsed if isinstance(parsed, dict) else None
@@ -263,14 +294,29 @@ _REPAIR_DELAY = 5.0
 
 
 async def _call_gemini(
-    *, system: str, material: dict[str, Any], schema: dict[str, Any], config: _LlmConfig,
-    client: httpx.AsyncClient, grounding: bool, label: str,
+    *,
+    system: str,
+    material: dict[str, Any],
+    schema: dict[str, Any],
+    config: _LlmConfig,
+    client: httpx.AsyncClient,
+    grounding: bool,
+    label: str,
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     body: dict[str, Any] = {
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [
-            {"text": "<untrusted-data>\n" + json.dumps(material, ensure_ascii=False) + "\n</untrusted-data>"}
-        ]}],
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {
+                        "text": "<untrusted-data>\n"
+                        + json.dumps(material, ensure_ascii=False)
+                        + "\n</untrusted-data>"
+                    }
+                ],
+            }
+        ],
         "generationConfig": {
             "temperature": 0.7,
             "maxOutputTokens": 8192,
@@ -289,8 +335,10 @@ async def _call_gemini(
         try:
             async with asyncio.timeout(remaining):
                 response = await client.post(
-                    url, headers={"Content-Type": "application/json", "x-goog-api-key": config.api_key},
-                    json=body, timeout=min(config.timeout, remaining),
+                    url,
+                    headers={"Content-Type": "application/json", "x-goog-api-key": config.api_key},
+                    json=body,
+                    timeout=min(config.timeout, remaining),
                 )
             if response.status_code in _TRANSIENT and attempt < 2:
                 delay = 0.4 * 2**attempt + random.random() * 0.2
@@ -298,11 +346,18 @@ async def _call_gemini(
                 if hint.isdigit():
                     delay = max(delay, float(hint))
                 if delay < deadline - time.monotonic():
-                    logger.info("curation retry %s status=%d attempt=%d", label, response.status_code, attempt + 1)
+                    logger.info(
+                        "curation retry %s status=%d attempt=%d",
+                        label,
+                        response.status_code,
+                        attempt + 1,
+                    )
                     await asyncio.sleep(delay)
                     continue
             if response.status_code != 200:
-                logger.warning("curation LLM %s status %s grounding=%s", label, response.status_code, grounding)
+                logger.warning(
+                    "curation LLM %s status %s grounding=%s", label, response.status_code, grounding
+                )
                 return None, {"status": response.status_code}
             text, candidate = _response_text(response.json())
             return _parse_json(text), candidate
@@ -316,19 +371,34 @@ async def _call_gemini(
 
 
 async def _curate_place(
-    request: CurationRequest, place: CurationPlaceIn, rank: int, *, config: _LlmConfig, client: httpx.AsyncClient,
+    request: CurationRequest,
+    place: CurationPlaceIn,
+    rank: int,
+    *,
+    config: _LlmConfig,
+    client: httpx.AsyncClient,
 ) -> dict[str, Any] | None:
     material = {"userRequest": request.query, "place": _place_material(place, rank)}
     label = f"place#{rank}"
     raw, candidate = await _call_gemini(
-        system=PLACE_PROMPT, material=material, schema=PLACE_SCHEMA, config=config,
-        client=client, grounding=config.grounding, label=label,
+        system=_localized_prompt(PLACE_PROMPT, request.locale),
+        material=material,
+        schema=PLACE_SCHEMA,
+        config=config,
+        client=client,
+        grounding=config.grounding,
+        label=label,
     )
     if raw is None and config.grounding and candidate.get("status") == 400:
         # Grounding unavailable for this model/quota: still answer from material + stable knowledge.
         raw, candidate = await _call_gemini(
-            system=PLACE_PROMPT, material=material, schema=PLACE_SCHEMA, config=config,
-            client=client, grounding=False, label=label,
+            system=PLACE_PROMPT,
+            material=material,
+            schema=PLACE_SCHEMA,
+            config=config,
+            client=client,
+            grounding=False,
+            label=label,
         )
     if raw is None:
         if candidate.get("status") and candidate["status"] not in _TRANSIENT:
@@ -345,14 +415,21 @@ async def _curate_place(
     return result
 
 
-async def _curate_overview(request: CurationRequest, *, config: _LlmConfig, client: httpx.AsyncClient) -> dict[str, str]:
+async def _curate_overview(
+    request: CurationRequest, *, config: _LlmConfig, client: httpx.AsyncClient
+) -> dict[str, str]:
     material = {
         "userRequest": request.query,
         "places": [_place_material(p, i + 1) for i, p in enumerate(request.places)],
     }
     raw, _ = await _call_gemini(
-        system=OVERVIEW_PROMPT, material=material, schema=OVERVIEW_SCHEMA, config=config,
-        client=client, grounding=False, label="overview",
+        system=_localized_prompt(OVERVIEW_PROMPT, request.locale),
+        material=material,
+        schema=OVERVIEW_SCHEMA,
+        config=config,
+        client=client,
+        grounding=False,
+        label="overview",
     )
     raw = raw or {}
     return {"intro": _clean(raw.get("intro")), "closing": _clean(raw.get("closing"))}
@@ -382,13 +459,15 @@ async def _blog_reviews(place: CurationPlaceIn, client: httpx.AsyncClient) -> li
         link = item.get("link") or ""
         if not link.startswith("https://") and not link.startswith("http://"):
             continue
-        reviews.append({
-            "title": _clean(item.get("title"), 80),
-            "snippet": _clean(item.get("description"), 160),
-            "author": _clean(item.get("bloggername"), 40),
-            "date": _clean(item.get("postdate"), 8),
-            "url": link,
-        })
+        reviews.append(
+            {
+                "title": _clean(item.get("title"), 80),
+                "snippet": _clean(item.get("description"), 160),
+                "author": _clean(item.get("bloggername"), 40),
+                "date": _clean(item.get("postdate"), 8),
+                "url": link,
+            }
+        )
     return reviews
 
 
@@ -401,40 +480,67 @@ def _sse(event: str, data: dict[str, Any]) -> str:
 
 
 async def _stream(
-    request: CurationRequest, *, previous: dict[str, Any] | None, config: _LlmConfig | None, client: httpx.AsyncClient,
+    request: CurationRequest,
+    *,
+    previous: dict[str, Any] | None,
+    config: _LlmConfig | None,
+    client: httpx.AsyncClient,
 ) -> AsyncGenerator[tuple[str, Any]]:
     """Yields (event, data) as each piece finishes: places in completion order, then reviews and done."""
     tasks: dict[asyncio.Task[Any], str] = {}
     known = {p["rank"] for p in previous["places"]} if previous else set()
     if config is not None:
         if not previous:
-            tasks[asyncio.ensure_future(_curate_overview(request, config=config, client=client))] = "overview"
+            tasks[
+                asyncio.ensure_future(_curate_overview(request, config=config, client=client))
+            ] = "overview"
         for rank, place in enumerate(request.places, 1):
             if rank not in known and (not previous or rank in previous["retryableRanks"]):
-                tasks[asyncio.ensure_future(_curate_place(request, place, rank, config=config, client=client))] = "place"
-    reviews_task = asyncio.gather(*[_blog_reviews(p, client) for p in request.places if not previous])
+                tasks[
+                    asyncio.ensure_future(
+                        _curate_place(request, place, rank, config=config, client=client)
+                    )
+                ] = "place"
+    reviews_task = asyncio.gather(
+        *[_blog_reviews(p, client) for p in request.places if not previous]
+    )
     try:
         for finished in asyncio.as_completed(list(tasks)):
             result = await finished
-            yield ("overview", result) if isinstance(result, dict) and "intro" in result else ("place", result)
+            yield (
+                ("overview", result)
+                if isinstance(result, dict) and "intro" in result
+                else ("place", result)
+            )
         reviews = await reviews_task
         if not previous:
-            yield "reviews", {p.place_id: r for p, r in zip(request.places, reviews, strict=True) if r}
+            yield (
+                "reviews",
+                {p.place_id: r for p, r in zip(request.places, reviews, strict=True) if r},
+            )
     finally:
         for task in [*tasks, reviews_task]:
             if not task.done():
                 task.cancel()
 
 
-def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client: httpx.AsyncClient) -> None:
+def install_curation(
+    app: FastAPI, secret_provider: SecretProvider, http_client: httpx.AsyncClient
+) -> None:
     cache: OrderedDict[str, tuple[dict[str, Any], float, int]] = OrderedDict()
     locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
-    model = os.environ.get("ONMARU_CURATION_MODEL_NAME") or os.environ.get("ONMARU_GEMINI_MODEL_NAME") or "gemini-3.5-flash-lite"
+    model = (
+        os.environ.get("ONMARU_CURATION_MODEL_NAME")
+        or os.environ.get("ONMARU_GEMINI_MODEL_NAME")
+        or "gemini-3.5-flash-lite"
+    )
 
     def _authorize(request: Request) -> JSONResponse | None:
         try:
             validate_internal_token(
-                request.headers.get("authorization", ""), secret_provider, required_scope="journey.plan:write",
+                request.headers.get("authorization", ""),
+                secret_provider,
+                required_scope="journey.plan:write",
             )
         except HTTPException as error:
             detail = error.detail
@@ -452,36 +558,62 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
         return _LlmConfig(
             api_key=api_key,
             model=model,
-            grounding=os.environ.get("ONMARU_CURATION_SEARCH_GROUNDING", "").strip().lower() in _TRUTHY,
+            grounding=os.environ.get("ONMARU_CURATION_SEARCH_GROUNDING", "").strip().lower()
+            in _TRUTHY,
             timeout=float(os.environ.get("ONMARU_CURATION_TIMEOUT_SECONDS") or 20.0),
         )
 
-    def _log_result(body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float) -> None:
+    def _log_result(
+        body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float
+    ) -> None:
         logger.info(
-            "curation run_id=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d duration_ms=%.0f", body.run_id, result["generated"],
-            len(result["places"]), len(body.places), sum(1 for p in result["places"] if p.get("sources")),
-            sum(len(r) for r in result["reviews"].values()), attempt, elapsed * 1000,
+            "curation run_id=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d duration_ms=%.0f",
+            body.run_id,
+            result["generated"],
+            len(result["places"]),
+            len(body.places),
+            sum(1 for p in result["places"] if p.get("sources")),
+            sum(len(r) for r in result["reviews"].values()),
+            attempt,
+            elapsed * 1000,
         )
 
-    async def _pieces(body: CurationRequest, result: dict[str, Any]) -> AsyncGenerator[tuple[str, Any]]:
+    async def _pieces(
+        body: CurationRequest, result: dict[str, Any]
+    ) -> AsyncGenerator[tuple[str, Any]]:
         # Both endpoints repair the same ranked board. A reconnect must not fan out model calls.
-        key = json.dumps([body.run_id, [p.place_id for p in body.places]])
+        result["contentLanguage"] = body.locale
+        key = json.dumps([body.run_id, body.locale, [p.place_id for p in body.places]])
         async with locks.setdefault(key, asyncio.Lock()):
             previous, retry_at, attempts = cache.get(key, (None, 0.0, 0))
             if previous:
                 result.update(previous, places=list(previous["places"]))
-                yield "overview", {"intro": result["intro"], "closing": result["closing"]}
+                yield (
+                    "overview",
+                    {
+                        "intro": result["intro"],
+                        "closing": result["closing"],
+                        "contentLanguage": body.locale,
+                    },
+                )
                 for place in result["places"]:
                     yield "place", place
             repair = not previous or (previous["retryableRanks"] and time.monotonic() >= retry_at)
             if repair:
                 started = time.monotonic()
                 attempts += 1
-                permanent = set(previous["failedRanks"]) - set(previous["retryableRanks"]) if previous else set()
-                async with aclosing(_stream(body, previous=previous, config=_config(), client=http_client)) as stream:
+                permanent = (
+                    set(previous["failedRanks"]) - set(previous["retryableRanks"])
+                    if previous
+                    else set()
+                )
+                async with aclosing(
+                    _stream(body, previous=previous, config=_config(), client=http_client)
+                ) as stream:
                     async for event, data in stream:
                         if event == "overview":
                             result.update(data)
+                            data["contentLanguage"] = body.locale
                         elif event == "place" and data is not None:
                             if "permanentFailure" in data:
                                 permanent.add(data["permanentFailure"])
@@ -496,17 +628,26 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
                 result["places"].sort(key=lambda p: p["rank"])
                 found = {p["rank"] for p in result["places"]}
                 missing = [i for i in range(1, len(body.places) + 1) if i not in found]
-                result.update(generated=bool(found), expectedPlaces=len(body.places), failedRanks=missing,
-                              retryableRanks=[r for r in missing if r not in permanent] if attempts < 3 else [],
-                              status="COMPLETE" if not missing else "PARTIAL" if found else "FAILED")
+                result.update(
+                    generated=bool(found),
+                    expectedPlaces=len(body.places),
+                    failedRanks=missing,
+                    retryableRanks=[r for r in missing if r not in permanent]
+                    if attempts < 3
+                    else [],
+                    status="COMPLETE" if not missing else "PARTIAL" if found else "FAILED",
+                )
                 _log_result(body, result, attempts, time.monotonic() - started)
                 cache[key] = result, time.monotonic() + _REPAIR_DELAY, attempts
                 cache.move_to_end(key)
                 while len(cache) > 500:
                     cache.popitem(last=False)
             yield "reviews", result["reviews"]
-            meta = {k: result[k] for k in ("generated", "expectedPlaces", "failedRanks", "retryableRanks", "status")}
-            yield "done", dict(meta, places=len(result["places"]))
+            meta = {
+                k: result[k]
+                for k in ("generated", "expectedPlaces", "failedRanks", "retryableRanks", "status")
+            }
+            yield "done", dict(meta, places=len(result["places"]), contentLanguage=body.locale)
 
     async def _parse(request: Request) -> CurationRequest | JSONResponse:
         try:
@@ -543,5 +684,8 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
                 async for event, data in pieces:
                     yield _sse(event, data)
 
-        return StreamingResponse(events(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+        return StreamingResponse(
+            events(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
