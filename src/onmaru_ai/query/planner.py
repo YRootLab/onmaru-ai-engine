@@ -194,11 +194,17 @@ class QueryPlanner:
             ),
         )
 
-        proposed_filters = (
-            llm_result.frame.to_hard_filters(request.authority_bounds.filters)
-            if (not self._llm_parser.config.shadow_mode and not llm_result.is_fallback)
-            else frame.filters
-        )
+        proposed_filters = frame.filters
+        if not self._llm_parser.config.shadow_mode and not llm_result.is_fallback:
+            proposed_filters = llm_result.frame.to_hard_filters(request.authority_bounds.filters)
+            # Keep grounded hanok constraints even if the model omits the region
+            # or reduces a walking request to the generic hanok family.
+            categories = frame.filters.category_codes or ()
+            if frame.operation == "RECOMMEND" and any(c.startswith("HANOK") for c in categories):
+                proposed_filters = proposed_filters.model_copy(update={
+                    "region_codes": frame.filters.region_codes or proposed_filters.region_codes,
+                    "category_codes": categories,
+                })
 
         return self._build(request, {
             "route": route, "retrievalMode": mode, "reasonCodes": [reason],

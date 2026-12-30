@@ -86,13 +86,14 @@ DEFAULT_CATEGORY_ENTRIES: Final[tuple[CatalogEntry, ...]] = (
         code="HANOK_CAFE",
         kind="CATEGORY",
         display_label="한옥카페·찻집",
-        synonyms=("찻집", "전통찻집", "다원", "한옥카페", "티하우스"),
+        synonyms=("찻집", "전통찻집", "다원", "한옥카페", "한옥 카페", "티하우스"),
     ),
     CatalogEntry(
         code="HANOK_STAY",
         kind="CATEGORY",
         display_label="한옥스테이",
-        synonyms=("한옥스테이", "고택스테이", "한옥숙소", "한옥민박", "한옥호텔", "한옥펜션"),
+        synonyms=("한옥스테이", "한옥 스테이", "고택스테이", "한옥숙소", "한옥 숙소",
+                  "한옥민박", "한옥호텔", "한옥펜션"),
     ),
     CatalogEntry(
         code="TRADITIONAL_MARKET",
@@ -104,7 +105,7 @@ DEFAULT_CATEGORY_ENTRIES: Final[tuple[CatalogEntry, ...]] = (
         code="HANOK_EXPERIENCE",
         kind="CATEGORY",
         display_label="한옥체험",
-        synonyms=("한옥체험", "전통체험", "다도체험", "공예체험", "한복체험"),
+        synonyms=("한옥체험", "한옥 체험", "전통체험", "다도체험", "공예체험", "한복체험"),
     ),
     CatalogEntry(
         code="CULTURE_ART",
