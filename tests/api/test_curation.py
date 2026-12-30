@@ -41,6 +41,7 @@ def _place_output(name: str) -> dict[str, Any]:
         "highlight": "정원을 품은 본채와 별채 구성이 매력이에요.",
         "bestFor": "부모님과 조용히 하룻밤 보내고 싶은 분",
         "nearbySuggestions": ["창덕궁", "북촌 한옥마을"],
+        "keyPhrases": ["본채와 별채가 정원을 감싸는 집", "지어낸 구절이라 버려져야 함", "짧음"],
     }
 
 
@@ -114,6 +115,7 @@ def test_rich_fields_are_returned_without_truncation(monkeypatch: pytest.MonkeyP
     assert len(first["experienceMoments"]) == 3
     assert first["practicalTips"] and first["nearbySuggestions"] == ["창덕궁", "북촌 한옥마을"]
     assert len(first["vibeTags"]) == 3
+    assert first["keyPhrases"] == ["본채와 별채가 정원을 감싸는 집"]
     assert "sources" not in first
 
     # Overview + one call per place, and the full summary/evidence reach the model (no 1,500-char cut).
