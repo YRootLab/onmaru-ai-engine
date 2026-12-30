@@ -1102,3 +1102,7 @@ Continuation checkpoint (2026-11-24, production execution):
 - 12/28 한옥 자료 1,080건에 주소 기반 지역 매핑 후 후보 필터 적용 시 서울 7곳, 마을 지정 시 북촌·남산골·은평 3곳. 최종 순위 검증과 구별. pytest 1517 passed, 141 skipped. Ruff/mypy 통과.
 - 운영 배포 후 신규 여정에서 서울·산책 근거, 우천·조용함 설명, 수량과 부족 안내 확인 전 #209 유지.
 - 후속 요청으로 develop → release → master 승격, AWS AI 전용 배포, 실제 채팅 재검증 및 PRD 작성 진행.
+
+## #209 · fix/209-walk-evidence
+- 운영 원문 5/5, 4곳 요청 4/4 서울. 동일 도로명 주소와 우천·한적함 미확인 안내 보완. 운영 일일 한도 소진으로 추가 실채팅은 미검증.
+- AI #220 및 BE #1094 배포 확인, BE #1091 종료. 추가 변경은 1522 passed, 141 skipped, Ruff/mypy 통과. docs/engineering/hanok-relevance 패키지 및 브라우저 검증 통과.
