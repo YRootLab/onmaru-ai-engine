@@ -1081,3 +1081,5 @@ Continuation checkpoint (2026-11-24, production execution):
 
 - 여정 상세 설명 부분 실패 복구 및 회귀 검증 · AI #210 / BE #1061 / FE #657
 - AI #210 · API 87건 통과, Ruff 및 mypy 통과 · 로컬 검증, 운영 배포 전
+
+- #213 · 운영 이미지 glibc 네 패키지의 수정 버전 하한 설정. 기존 이미지 검사 유지.

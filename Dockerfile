@@ -24,6 +24,8 @@ WORKDIR /app
 RUN apk update \
     && apk upgrade --no-cache \
     && apk add --no-cache \
+        'ld-linux-2.44>=2.44-r34' 'glibc-2.44-locale-posix>=2.44-r34' \
+        'glibc-2.44>=2.44-r34' 'libcrypt1-2.44>=2.44-r34' \
         'openssl-4.0-libssl=4.0.4-r0' \
         'openssl-4.0-libcrypto=4.0.4-r0' \
         python-3.12 ca-certificates libstdc++ libgomp \
