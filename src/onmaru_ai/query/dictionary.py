@@ -1,4 +1,5 @@
 """Reviewed local questions-1 vocabulary; catalog identities come from a trusted snapshot."""
+
 from __future__ import annotations
 
 import re
@@ -53,19 +54,66 @@ CONCEPT_ALIASES: dict[ConceptCode, tuple[str, ...]] = {
     ConceptCode.COUPLE: ("연인", "둘이"),
     ConceptCode.FRIENDS: ("친구와",),
     ConceptCode.QUIET: (
-        "조용한", "한적한", "조용하게", "조용히", "한적하게",
-        "조용하지", "한적하지", "조용", "한적",
+        "조용한",
+        "한적한",
+        "조용하게",
+        "조용히",
+        "한적하게",
+        "조용하지",
+        "한적하지",
+        "조용",
+        "한적",
     ),
     ConceptCode.LIVELY: ("활기찬", "북적이는", "활기차고", "활기차지", "북적북적"),
     ConceptCode.WALKABLE: (
-        "걷기 좋은", "산책", "걷고 싶어", "산책하려고해", "산책하려고", "산책하기",
-        "산책할", "걷기",
+        "걷기 좋은",
+        "산책",
+        "걷고 싶어",
+        "산책하려고해",
+        "산책하려고",
+        "산책하기",
+        "산책할",
+        "걷기",
     ),
 }
-EXACT_CONCEPTS = frozenset({
-    ConceptCode.INDEPENDENCE_MOVEMENT, ConceptCode.JOSEON_PERIOD,
-    ConceptCode.TRADITIONAL_MARKET, ConceptCode.HANOK, ConceptCode.K_CONTENT,
-})
+# English names are aliases for reviewed entities, never new catalog identities.
+ENGLISH_REGION_NAMES: dict[str, tuple[str, ...]] = {
+    "서울": ("Seoul",),
+    "부산": ("Busan",),
+    "전주": ("Jeonju",),
+    "경주": ("Gyeongju",),
+    "제주": ("Jeju",),
+    "경기": ("Gyeonggi",),
+    "강원": ("Gangwon",),
+    "인천": ("Incheon",),
+    "대구": ("Daegu",),
+    "대전": ("Daejeon",),
+    "광주": ("Gwangju",),
+    "울산": ("Ulsan",),
+}
+_ENGLISH_CONCEPTS = {
+    ConceptCode.HANOK: ("hanok", "hanoks", "traditional Korean house"),
+    ConceptCode.QUIET: ("quiet", "peaceful", "tranquil"),
+    ConceptCode.WALKABLE: ("walk", "walking", "stroll"),
+    ConceptCode.HISTORY: ("history", "historic", "historical"),
+    ConceptCode.ARCHITECTURE: ("architecture",),
+    ConceptCode.TRADITIONAL_MARKET: ("traditional market", "traditional markets"),
+    ConceptCode.FAMILY_SUITABILITY: ("family", "children", "parents"),
+    ConceptCode.SOLO: ("alone", "solo"),
+    ConceptCode.COUPLE: ("couple",),
+}
+for _code, _words in _ENGLISH_CONCEPTS.items():
+    CONCEPT_ALIASES[_code] += _words
+
+EXACT_CONCEPTS = frozenset(
+    {
+        ConceptCode.INDEPENDENCE_MOVEMENT,
+        ConceptCode.JOSEON_PERIOD,
+        ConceptCode.TRADITIONAL_MARKET,
+        ConceptCode.HANOK,
+        ConceptCode.K_CONTENT,
+    }
+)
 
 # A suffix must consume the rest of its word, preventing 한옥마을맛집 -> 한옥.
 PARTICLES = (
@@ -92,17 +140,22 @@ def match_mentions(text: str, catalog: tuple[CatalogEntry, ...]) -> tuple[Mentio
     for entry in catalog:
         if entry.status != "ACTIVE":
             continue
-        for word in (entry.display_label, *entry.synonyms):
+        english = (
+            ENGLISH_REGION_NAMES.get(entry.display_label, ()) if entry.kind == "REGION" else ()
+        )
+        for word in (entry.display_label, *entry.synonyms, *english):
             aliases.setdefault((word, entry.kind), []).append(entry.code)
     candidates: list[Mention] = []
     for (alias, kind), codes in aliases.items():
         # A literal alias absent from the query cannot match the escaped pattern.
         # Avoid compiling the entire public catalog on every bounded request.
-        if alias not in text:
+        if alias.lower() not in text.lower():
             continue
-        pattern = re.compile(r"(?<![\w])" + re.escape(alias) + PARTICLES + BOUNDARY)
-        candidates.extend(Mention(m.start(), m.end(), kind, tuple(dict.fromkeys(codes)))
-                          for m in pattern.finditer(text))
+        pattern = re.compile(r"(?<![\w])" + re.escape(alias) + PARTICLES + BOUNDARY, re.IGNORECASE)
+        candidates.extend(
+            Mention(m.start(), m.end(), kind, tuple(dict.fromkeys(codes)))
+            for m in pattern.finditer(text)
+        )
     # Greedy longest match globally, followed by text order. Stable ties do not
     # silently select between a catalog identity and a concept of the same name.
     chosen: list[Mention] = []
