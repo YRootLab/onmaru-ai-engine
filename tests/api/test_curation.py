@@ -218,7 +218,8 @@ def test_stream_emits_each_place_then_reviews_and_done(monkeypatch: pytest.Monke
     assert names.count("overview") == 1
     assert [data["placeId"] for name, data in events if name == "place" and data] == ["p-1"]
     assert names[-2:] == ["reviews", "done"]
-    assert events[-1][1] == {"generated": True, "places": 1}
+    assert events[-1][1]["failedRanks"] == [2]
+    assert events[-1][1]["status"] == "PARTIAL"
 
     # Second call replays from cache without calling the model again.
     calls = len(fake.requests)
@@ -237,3 +238,85 @@ def test_stream_requires_internal_token() -> None:
                 return await client.post("/internal/v1/journey/curate/stream", json=_body())
 
     assert asyncio.run(run()).status_code == 401
+
+
+def test_partial_repair_across_sse_and_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    from onmaru_ai.api import curation
+
+    monkeypatch.setattr(curation, "_REPAIR_DELAY", 0)
+    monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
+    body = _body()
+    body["places"] = [dict(body["places"][0], placeId=f"p-{i}", title=f"장소 {i}") for i in range(1, 6)]
+    calls = [0] * 6
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        text = json.loads(request.content)["contents"][0]["parts"][0]["text"]
+        material = json.loads(text.split("\n", 1)[1].rsplit("\n", 1)[0])
+        rank = material.get("place", {}).get("rank", 0)
+        calls[rank] += 1
+        if rank in (1, 4) and calls[rank] <= 3:
+            return httpx.Response(503)
+        return FakeGemini()(request)
+
+    async def run() -> None:
+        app = FastAPI()
+        async with AsyncClient(transport=httpx.MockTransport(respond)) as upstream:
+            install_curation(app, FakeSecretProvider(), upstream)
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ai") as client:
+                headers = {"Authorization": f"Bearer {_token()}"}
+                route = "/internal/v1/journey/curate"
+                events = _events((await client.post(route+"/stream", json=body, headers=headers)).text)
+                assert [v["failedRanks"] for k, v in events if k == "done"] == [[1, 4]]
+                assert calls == [1, 3, 1, 1, 3, 1]
+                responses = await asyncio.gather(*(client.post(route, json=body, headers=headers) for _ in range(3)))
+                for response in responses:
+                    assert response.json()["status"] == "COMPLETE"
+                    assert [p["rank"] for p in response.json()["places"]] == [1, 2, 3, 4, 5]
+                assert calls == [1, 4, 1, 1, 4, 1]
+
+    asyncio.run(run())
+
+
+def test_permanent_error_never_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Denied(FakeGemini):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            self.requests.append(json.loads(request.content))
+            return httpx.Response(403)
+
+    monkeypatch.setenv("ONMARU_CURATION_SEARCH_GROUNDING", "true")
+    fake = Denied()
+    first, second = asyncio.run(_stream(fake))
+    for response in (first, second):
+        done = _events(response.text)[-1][1]
+        assert done["status"] == "FAILED" and done["retryableRanks"] == []
+    assert len(fake.requests) == 3
+
+
+def test_persistent_failure_has_bounded_recovery(monkeypatch: pytest.MonkeyPatch) -> None:
+    from onmaru_ai.api import curation
+
+    monkeypatch.setattr(curation, "_REPAIR_DELAY", 0)
+    monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
+    fake = FakeGemini(fail_place="두번째 한옥")
+
+    async def run() -> None:
+        app = FastAPI()
+        async with AsyncClient(transport=httpx.MockTransport(fake)) as upstream:
+            install_curation(app, FakeSecretProvider(), upstream)
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ai") as client:
+                for expected in ([2], [2], [], []):
+                    result = await client.post("/internal/v1/journey/curate", json=_body(),
+                                               headers={"Authorization": f"Bearer {_token()}"})
+                    assert result.json()["retryableRanks"] == expected
+                    assert result.json()["failedRanks"] == [2]
+                assert len(fake.requests) == 11  # overview + first place + three rounds of three attempts
+
+    asyncio.run(run())
+
+
+def test_duplicate_place_ids_rejected_before_generation() -> None:
+    body = _body()
+    body["places"][1] = body["places"][0]
+    fake = FakeGemini()
+    assert asyncio.run(_post(fake, body)).status_code == 422
+    assert not fake.requests

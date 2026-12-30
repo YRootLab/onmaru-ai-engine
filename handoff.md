@@ -1076,3 +1076,8 @@ Continuation checkpoint (2026-11-24, production execution):
 - Verification: offline1487passed136skipped, strict90passed0skipped, focused18passed, Ruff/mypy268/shell version tests/dataset integrity/PR baseline gate/diff check passed. Supported DB generation and missing-recording/source corruption/runtime provenance drift/unsupported-operation paths have strict regressions with HTTP dispatch forbidden.
 - PR173 integration: merged latest develop37ddce6, preserving Tier B documents.source_id SQL/savepoints and all5 new regressions unchanged. Tests auto-merged; changelog insertion conflict resolved by retaining both entries. A2 97 InFailedSqlTransaction errors are now0; current97 ValueError failures reflect the reviewed-fact generation-input boundary and fact0 snapshot. 200/146/191+9/grounded0/exit1 remain unchanged; resultHash af177c09359a024ae9b6e397edc40a727c48521624b38c2aa15e8022bfe85ac6. Integration checks: focused84passed, strict95passed0skipped, Ruff/mypy268/diff check passed; new exact-head CI tracked on PR172.
 - Remaining: draft PR172 external review/exact-head CI, approved full active corpus/source/fact/cassette inputs, supported SQL/explain/compare/refine runtime, full quality measurement, authorized live-nightly/secret/BE-staging AC. No private corpus, secret, live API, production DB, deployment, merge or issue close.
+
+#116 · FE #474 첫 질문의 되묻기 옵션을 실제 조립 경로에 연결. 후속 대화와 건너뛰기는 제외.
+
+- 여정 상세 설명 부분 실패 복구 및 회귀 검증 · AI #210 / BE #1061 / FE #657
+- AI #210 · API 87건 통과, Ruff 및 mypy 통과 · 로컬 검증, 운영 배포 전

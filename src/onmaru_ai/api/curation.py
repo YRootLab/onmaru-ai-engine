@@ -30,10 +30,14 @@ import html
 import json
 import logging
 import os
+import random
 import re
+import time
 from collections import OrderedDict
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import aclosing
 from typing import Any
+from weakref import WeakValueDictionary
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -254,6 +258,10 @@ def _grounding(candidate: dict[str, Any]) -> tuple[list[dict[str, str]], str]:
     return sources, rendered if isinstance(rendered, str) else ""
 
 
+_TRANSIENT = (429, 500, 502, 503, 504)
+_REPAIR_DELAY = 5.0
+
+
 async def _call_gemini(
     *, system: str, material: dict[str, Any], schema: dict[str, Any], config: _LlmConfig,
     client: httpx.AsyncClient, grounding: bool, label: str,
@@ -273,21 +281,32 @@ async def _call_gemini(
     if grounding:
         body["tools"] = [{"google_search": {}}]
     url = f"{GEMINI_ENDPOINT}/v1beta/models/{config.model}:generateContent"
-    for attempt in range(2):
+    deadline = time.monotonic() + min(28.0, config.timeout * 2)
+    for attempt in range(3):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
         try:
-            response = await client.post(
-                url, headers={"Content-Type": "application/json", "x-goog-api-key": config.api_key},
-                json=body, timeout=config.timeout,
-            )
-            if response.status_code in (429, 503) and attempt == 0:
-                await asyncio.sleep(0.5)
-                continue
+            async with asyncio.timeout(remaining):
+                response = await client.post(
+                    url, headers={"Content-Type": "application/json", "x-goog-api-key": config.api_key},
+                    json=body, timeout=min(config.timeout, remaining),
+                )
+            if response.status_code in _TRANSIENT and attempt < 2:
+                delay = 0.4 * 2**attempt + random.random() * 0.2
+                hint = response.headers.get("Retry-After", "")
+                if hint.isdigit():
+                    delay = max(delay, float(hint))
+                if delay < deadline - time.monotonic():
+                    logger.info("curation retry %s status=%d attempt=%d", label, response.status_code, attempt + 1)
+                    await asyncio.sleep(delay)
+                    continue
             if response.status_code != 200:
                 logger.warning("curation LLM %s status %s grounding=%s", label, response.status_code, grounding)
-                return None, {}
+                return None, {"status": response.status_code}
             text, candidate = _response_text(response.json())
             return _parse_json(text), candidate
-        except httpx.TimeoutException:
+        except (TimeoutError, httpx.TimeoutException):
             logger.warning("curation LLM %s timed out grounding=%s", label, grounding)
             return None, {}
         except Exception as error:  # noqa: BLE001
@@ -305,17 +324,19 @@ async def _curate_place(
         system=PLACE_PROMPT, material=material, schema=PLACE_SCHEMA, config=config,
         client=client, grounding=config.grounding, label=label,
     )
-    if raw is None and config.grounding:
+    if raw is None and config.grounding and candidate.get("status") == 400:
         # Grounding unavailable for this model/quota: still answer from material + stable knowledge.
         raw, candidate = await _call_gemini(
             system=PLACE_PROMPT, material=material, schema=PLACE_SCHEMA, config=config,
             client=client, grounding=False, label=label,
         )
     if raw is None:
+        if candidate.get("status") and candidate["status"] not in _TRANSIENT:
+            return {"permanentFailure": rank}
         return None
     result = _sanitize_place(raw, place, rank)
     if result is None:
-        return None
+        return {"permanentFailure": rank}
     sources, entry_point = _grounding(candidate)
     if sources:
         result["sources"] = sources
@@ -335,14 +356,6 @@ async def _curate_overview(request: CurationRequest, *, config: _LlmConfig, clie
     )
     raw = raw or {}
     return {"intro": _clean(raw.get("intro")), "closing": _clean(raw.get("closing"))}
-
-
-async def _generate(request: CurationRequest, *, config: _LlmConfig, client: httpx.AsyncClient) -> dict[str, Any]:
-    overview, *places = await asyncio.gather(
-        _curate_overview(request, config=config, client=client),
-        *[_curate_place(request, p, i + 1, config=config, client=client) for i, p in enumerate(request.places)],
-    )
-    return {**overview, "places": [p for p in places if p is not None]}
 
 
 async def _blog_reviews(place: CurationPlaceIn, client: httpx.AsyncClient) -> list[dict[str, str]]:
@@ -388,21 +401,25 @@ def _sse(event: str, data: dict[str, Any]) -> str:
 
 
 async def _stream(
-    request: CurationRequest, *, config: _LlmConfig | None, client: httpx.AsyncClient,
-) -> AsyncIterator[tuple[str, Any]]:
+    request: CurationRequest, *, previous: dict[str, Any] | None, config: _LlmConfig | None, client: httpx.AsyncClient,
+) -> AsyncGenerator[tuple[str, Any]]:
     """Yields (event, data) as each piece finishes: places in completion order, then reviews and done."""
     tasks: dict[asyncio.Task[Any], str] = {}
+    known = {p["rank"] for p in previous["places"]} if previous else set()
     if config is not None:
-        tasks[asyncio.ensure_future(_curate_overview(request, config=config, client=client))] = "overview"
-        for i, place in enumerate(request.places):
-            tasks[asyncio.ensure_future(_curate_place(request, place, i + 1, config=config, client=client))] = "place"
-    reviews_task = asyncio.ensure_future(asyncio.gather(*[_blog_reviews(p, client) for p in request.places]))
+        if not previous:
+            tasks[asyncio.ensure_future(_curate_overview(request, config=config, client=client))] = "overview"
+        for rank, place in enumerate(request.places, 1):
+            if rank not in known and (not previous or rank in previous["retryableRanks"]):
+                tasks[asyncio.ensure_future(_curate_place(request, place, rank, config=config, client=client))] = "place"
+    reviews_task = asyncio.gather(*[_blog_reviews(p, client) for p in request.places if not previous])
     try:
         for finished in asyncio.as_completed(list(tasks)):
             result = await finished
             yield ("overview", result) if isinstance(result, dict) and "intro" in result else ("place", result)
         reviews = await reviews_task
-        yield "reviews", {p.place_id: r for p, r in zip(request.places, reviews, strict=True) if r}
+        if not previous:
+            yield "reviews", {p.place_id: r for p, r in zip(request.places, reviews, strict=True) if r}
     finally:
         for task in [*tasks, reviews_task]:
             if not task.done():
@@ -410,7 +427,8 @@ async def _stream(
 
 
 def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client: httpx.AsyncClient) -> None:
-    cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
+    cache: OrderedDict[str, tuple[dict[str, Any], float, int]] = OrderedDict()
+    locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
     model = os.environ.get("ONMARU_CURATION_MODEL_NAME") or os.environ.get("ONMARU_GEMINI_MODEL_NAME") or "gemini-3.5-flash-lite"
 
     def _authorize(request: Request) -> JSONResponse | None:
@@ -438,20 +456,64 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
             timeout=float(os.environ.get("ONMARU_CURATION_TIMEOUT_SECONDS") or 20.0),
         )
 
-    def _remember(body: CurationRequest, result: dict[str, Any]) -> None:
+    def _log_result(body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float) -> None:
         logger.info(
-            "curation run_id=%s generated=%s places=%d/%d grounded=%d reviews=%d", body.run_id, result["generated"],
+            "curation run_id=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d duration_ms=%.0f", body.run_id, result["generated"],
             len(result["places"]), len(body.places), sum(1 for p in result["places"] if p.get("sources")),
-            sum(len(r) for r in result["reviews"].values()),
+            sum(len(r) for r in result["reviews"].values()), attempt, elapsed * 1000,
         )
-        if result["generated"]:
-            cache[body.run_id] = result
-            while len(cache) > 500:
-                cache.popitem(last=False)
+
+    async def _pieces(body: CurationRequest, result: dict[str, Any]) -> AsyncGenerator[tuple[str, Any]]:
+        # Both endpoints repair the same ranked board. A reconnect must not fan out model calls.
+        key = json.dumps([body.run_id, [p.place_id for p in body.places]])
+        async with locks.setdefault(key, asyncio.Lock()):
+            previous, retry_at, attempts = cache.get(key, (None, 0.0, 0))
+            if previous:
+                result.update(previous, places=list(previous["places"]))
+                yield "overview", {"intro": result["intro"], "closing": result["closing"]}
+                for place in result["places"]:
+                    yield "place", place
+            repair = not previous or (previous["retryableRanks"] and time.monotonic() >= retry_at)
+            if repair:
+                started = time.monotonic()
+                attempts += 1
+                permanent = set(previous["failedRanks"]) - set(previous["retryableRanks"]) if previous else set()
+                async with aclosing(_stream(body, previous=previous, config=_config(), client=http_client)) as stream:
+                    async for event, data in stream:
+                        if event == "overview":
+                            result.update(data)
+                        elif event == "place" and data is not None:
+                            if "permanentFailure" in data:
+                                permanent.add(data["permanentFailure"])
+                                continue
+                            result["places"].append(data)
+                        elif event == "reviews":
+                            result["reviews"] = data
+                            continue
+                        else:
+                            continue
+                        yield event, data
+                result["places"].sort(key=lambda p: p["rank"])
+                found = {p["rank"] for p in result["places"]}
+                missing = [i for i in range(1, len(body.places) + 1) if i not in found]
+                result.update(generated=bool(found), expectedPlaces=len(body.places), failedRanks=missing,
+                              retryableRanks=[r for r in missing if r not in permanent] if attempts < 3 else [],
+                              status="COMPLETE" if not missing else "PARTIAL" if found else "FAILED")
+                _log_result(body, result, attempts, time.monotonic() - started)
+                cache[key] = result, time.monotonic() + _REPAIR_DELAY, attempts
+                cache.move_to_end(key)
+                while len(cache) > 500:
+                    cache.popitem(last=False)
+            yield "reviews", result["reviews"]
+            meta = {k: result[k] for k in ("generated", "expectedPlaces", "failedRanks", "retryableRanks", "status")}
+            yield "done", dict(meta, places=len(result["places"]))
 
     async def _parse(request: Request) -> CurationRequest | JSONResponse:
         try:
-            return CurationRequest.model_validate(await request.json())
+            body = CurationRequest.model_validate(await request.json())
+            if len({place.place_id for place in body.places}) != len(body.places):
+                return JSONResponse(status_code=422, content={"code": "INVALID_PAYLOAD"})
+            return body
         except (ValidationError, ValueError):
             return JSONResponse(status_code=422, content={"code": "INVALID_PAYLOAD"})
 
@@ -462,18 +524,9 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
         body = await _parse(request)
         if isinstance(body, JSONResponse):
             return body
-        if body.run_id in cache:
-            cache.move_to_end(body.run_id)
-            return JSONResponse(content=cache[body.run_id], headers={"Cache-Control": "no-store"})
-        config = _config()
-        generated, reviews = await asyncio.gather(
-            _generate(body, config=config, client=http_client) if config else asyncio.sleep(0, result=_empty()),
-            asyncio.gather(*[_blog_reviews(p, http_client) for p in body.places]),
-        )
-        result = generated if generated["places"] else _empty()
-        result["reviews"] = {p.place_id: r for p, r in zip(body.places, reviews, strict=True) if r}
-        result["generated"] = bool(result["places"])
-        _remember(body, result)
+        result = _empty()
+        async for _ in _pieces(body, result):
+            pass
         return JSONResponse(content=result, headers={"Cache-Control": "no-store"})
 
     @app.post("/internal/v1/journey/curate/stream", response_model=None)
@@ -486,30 +539,9 @@ def install_curation(app: FastAPI, secret_provider: SecretProvider, http_client:
             return body
 
         async def events() -> AsyncIterator[str]:
-            cached = cache.get(body.run_id)
-            if cached is not None:
-                cache.move_to_end(body.run_id)
-                yield _sse("overview", {"intro": cached["intro"], "closing": cached["closing"]})
-                for place in cached["places"]:
-                    yield _sse("place", place)
-                yield _sse("reviews", cached["reviews"])
-                yield _sse("done", {"generated": True, "places": len(cached["places"])})
-                return
-            result: dict[str, Any] = {"intro": "", "closing": "", "places": [], "reviews": {}}
-            async for event, data in _stream(body, config=_config(), client=http_client):
-                if event == "overview":
-                    result.update(data)
-                elif event == "place":
-                    if data is None:
-                        continue
-                    result["places"].append(data)
-                elif event == "reviews":
-                    result["reviews"] = data
-                yield _sse(event, data)
-            result["places"].sort(key=lambda p: p["rank"])
-            result["generated"] = bool(result["places"])
-            _remember(body, result)
-            yield _sse("done", {"generated": result["generated"], "places": len(result["places"])})
+            async with aclosing(_pieces(body, _empty())) as pieces:
+                async for event, data in pieces:
+                    yield _sse(event, data)
 
         return StreamingResponse(events(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
