@@ -49,7 +49,7 @@ def verified_translations(source: dict[str, str], result: object) -> dict[str, s
         value = result.get(key)
         if not isinstance(value, str) or not value.strip() or len(value) > 6000:
             continue
-        if re.search(r"[가-힣]", value):
+        if re.search(r"[가-힣]|<[A-Za-z/!]", value):
             continue
         # Dates, prices, addresses and counts must not acquire different numbers.
         source_numbers = re.findall(r"\d+", original)

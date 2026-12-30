@@ -17,6 +17,7 @@ def test_translation_rejects_new_numbers_hangul_and_unknown_keys() -> None:
     assert verified_translations(source, {KEY: "서울 40-3"}) == {}
     assert verified_translations(source, {"unknown": "Seoul 40-3"}) == {}
     assert verified_translations({KEY: "서울"}, {KEY: "Seoul 999"}) == {}
+    assert verified_translations({KEY: "서울"}, {KEY: "<b>Seoul</b>"}) == {}
 
 
 def test_request_enforces_material_budget_and_keys() -> None:
