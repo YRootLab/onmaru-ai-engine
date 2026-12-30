@@ -9,10 +9,10 @@ from onmaru_ai.config.secrets import FakeSecretProvider
 from tests.api.test_curation import _body, _gemini, _place_output, _token
 
 
-def test_english_and_korean_same_board_use_separate_generation_and_cache():
-    prompts = []
+def test_english_and_korean_same_board_use_separate_generation_and_cache() -> None:
+    prompts: list[str] = []
 
-    def respond(request):
+    def respond(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
         prompt = payload["systemInstruction"]["parts"][0]["text"]
         prompts.append(prompt)
@@ -30,7 +30,7 @@ def test_english_and_korean_same_board_use_separate_generation_and_cache():
         result["whyForYou"] = "A garden offers room to pause." if english else "정원에서 쉬어요."
         return _gemini(result)
 
-    async def run():
+    async def run() -> None:
         app = FastAPI()
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as upstream:
             install_curation(app, FakeSecretProvider(), upstream)
