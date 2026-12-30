@@ -416,6 +416,16 @@ def _collect_span_candidate(
     out.append((score, s, e, stripped))
 
 
+def _allow_initial_clarification(request: SafeQueryRequest) -> bool:
+    context = request.conversation_context
+    if request.confirmed_context.region_code or "이대로 찾아" in request.safe_query:
+        return False
+    return context is None or not (
+        context.loop or context.recent_turns or context.last_results or context.need_state
+        or context.shown_place_ids
+    )
+
+
 def create_production_plan_execute_service(
     *,
     secret_provider: SecretProvider,
@@ -624,7 +634,11 @@ def create_production_plan_execute_service(
             config=LLMQueryParserConfig(model_alias=query_llm_model, shadow_mode=False),
             llm_caller=llm_caller,
         )
-        return QueryPlanner(catalog=selected_catalog, llm_parser=parser).plan(request)
+        return QueryPlanner(
+            catalog=selected_catalog,
+            llm_parser=parser,
+            enable_clarification_loop=_allow_initial_clarification(request),
+        ).plan(request)
 
     async def executor_func(
         body: ApprovedQueryPlan,

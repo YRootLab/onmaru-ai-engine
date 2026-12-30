@@ -320,3 +320,14 @@ def test_planner_integration_with_clarification_loop() -> None:
     assert proposal.clarification.slot in ("where", "what")
     assert len(proposal.clarification.options) >= 2
     assert proposal.clarification.allow_skip is True
+
+
+def test_production_clarification_policy_only_prompts_on_initial_question() -> None:
+    from onmaru_ai.composition import _allow_initial_clarification
+    from onmaru_ai.contracts.models import ConversationContext
+
+    request = _make_request("여행지 추천해줘")
+    assert _allow_initial_clarification(request)
+    assert not _allow_initial_clarification(_make_request("이대로 찾아줘"))
+    follow_up = request.model_copy(update={"conversation_context": ConversationContext(loop=1)})
+    assert not _allow_initial_clarification(follow_up)
