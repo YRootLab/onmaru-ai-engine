@@ -141,6 +141,30 @@ def default_verify_grant(
     )
 
 
+def _hanok_evidence(plan: ApprovedQueryPlan, evidence: EvidenceSet, snapshot: Any) -> EvidenceSet:
+    """Keep only matching public sources before exposing candidates to generation."""
+    rows = snapshot.connection.execute(
+        """SELECT source_id, source_revision, category_code, title, normalized_text FROM ai.documents
+           WHERE revision_id=%s AND source_id=ANY(%s) AND eligibility_status='PUBLIC'""",
+        (snapshot.versions.corpus_revision, [item.source_id for item in evidence.evidence]),
+    ).fetchall()
+    supported = {
+        (row["source_id"], row["source_revision"]) for row in rows
+        if str(row["category_code"]).upper() in {"HANOK", "HANOK_STAY"}
+        or re.search(r"한옥|고택|가옥|종택|고가(?:$| )", row["title"] or "")
+        or re.search(r"(?:한옥|고택)(?:으로 (?:지은|건축)|을 (?:개조|복원)|이다|입니다)",
+                     row["normalized_text"] or "")
+    }
+    count = re.search(r"(?<![0-9])([1-5])\s*곳", plan.semantic_query or "")
+    limit = int(count[1]) if count else 5
+    matched = [e for e in evidence.evidence if (e.source_id, e.source_revision) in supported]
+    ids = tuple(dict.fromkeys(e.place_id for e in matched))[:limit]
+    return evidence.model_copy(update={
+        "allowed_place_ids": ids,
+        "evidence": tuple(e for e in matched if e.place_id in ids),
+    })
+
+
 class ProductionEvidenceGenerator:
     """Gemini generator adapter using exact corpus spans; facts remain registry-gated."""
 
@@ -164,6 +188,10 @@ class ProductionEvidenceGenerator:
         del lookup_outcome
         if evidence_set is None or snapshot is None:
             return None
+        if operation == "RECOMMEND" and "HANOK" in (plan.approved_filters.category_codes or ()):
+            evidence_set = _hanok_evidence(plan, evidence_set, snapshot)
+            if not evidence_set.evidence:
+                return None
         documents = []
         for source_id, source_revision in sorted(
             {(item.source_id, item.source_revision) for item in evidence_set.evidence}
@@ -303,9 +331,27 @@ class ProductionEvidenceGenerator:
             raise GeminiProviderError(
                 GeminiFailureCode.AI_QUOTA_EXCEEDED, retry_after=result.retry_after
             )
-        if not result.proposal.places and verified_facts:
-            return _deterministic_proposal_fallback(plan, snapshot.versions, verified_facts)
-        return result.proposal
+        proposal = result.proposal
+        if not proposal.places and verified_facts:
+            proposal = _deterministic_proposal_fallback(plan, snapshot.versions, verified_facts)
+        if operation == "RECOMMEND" and "HANOK" in (plan.approved_filters.category_codes or ()):
+            return _report_hanok_shortfall(plan, proposal)
+        return proposal
+
+
+def _report_hanok_shortfall(plan: ApprovedQueryPlan, proposal: ValidatedProposal) -> ValidatedProposal:
+    count = re.search(r"(?<![0-9])([1-5])\s*곳", plan.semantic_query or "")
+    if not count or len(proposal.places) >= int(count[1]):
+        return proposal
+    note = f"요청한 {count[1]}곳 중 한옥 후보 {len(proposal.places)}곳을 찾았습니다."
+    conditions = tuple(proposal.unverified_conditions or ())
+    if len(conditions) >= 20:
+        return proposal
+    return ValidatedProposal.model_validate({
+        **proposal.model_dump(by_alias=True),
+        "unverifiedConditionsStatus": "REPORTED",
+        "unverifiedConditions": (*conditions, note),
+    })
 
 
 def _deterministic_proposal_fallback(

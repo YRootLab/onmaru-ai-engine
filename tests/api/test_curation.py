@@ -320,3 +320,42 @@ def test_duplicate_place_ids_rejected_before_generation() -> None:
     fake = FakeGemini()
     assert asyncio.run(_post(fake, body)).status_code == 422
     assert not fake.requests
+
+
+def test_catalog_requires_auth_and_separates_hanok_from_nearby() -> None:
+    from onmaru_ai.api.catalog import install_catalog
+
+    calls = []
+
+    def upstream(req: httpx.Request) -> httpx.Response:
+        assert "authorization" not in req.headers
+        data = json.loads(req.content)
+        calls.append(data)
+        row = dict(placeId="a", catalogRevisionId="v", provider="ONMARU", category="HANOK",
+                   address="서울특별시 종로구", name="북촌한옥마을", lat=37.5, lng=127)
+        items = [row, row, dict(row, name="서울상가", placeId="b"),
+                 dict(row, address="강원도 강릉시", placeId="c")]
+        if "scope" in data:
+            items = [] if data["scope"]["radiusM"] == 500 else [
+                dict(row, category="FOOD", provider="SEMAS", distanceM=650),
+                dict(row, category="FOOD", placeId="x", distanceM=1050),
+            ]
+        return httpx.Response(200, json={"source": "ONMARU", "items": items, "hasMore": False})
+
+    async def scenario() -> None:
+        app = FastAPI()
+        async with AsyncClient(transport=httpx.MockTransport(upstream)) as backend:
+            install_catalog(app, FakeSecretProvider(), backend, "http://catalog")
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://ai") as client:
+                url = "/internal/v1/journey/catalog/search"
+                assert (await client.post(url, json={})).status_code == 401
+                assert not calls
+                client.headers["Authorization"] = f"Bearer {_token()}"
+                response = await client.post(url, json={"region": "서울", "count": 4})
+                assert response.json()["missing"] == 3
+                assert [p["placeId"] for p in response.json()["items"]] == ["a"]
+                response = await client.post(url, json={"nearby": {"category": "FOOD", "lat": 37.5, "lng": 127}})
+                assert response.json()["radiusM"] == 1000
+                assert len(response.json()["items"]) == 1
+
+    asyncio.run(scenario())

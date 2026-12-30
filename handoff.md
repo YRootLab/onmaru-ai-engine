@@ -1,3 +1,11 @@
+배포 요청 · #209 수정분을 develop → release → master PR로 승격 후 AI 전용 이미지로 Lightsail에 반영. 운영 검색 연결은 별도 검증 전 비활성.
+
+후속 요청 · 89만 건 검색 연동, 한옥 근거와 요청 수 보완 및 실데이터 평가.
+
+## [#209](https://github.com/YRootLab/onmaru-ai-engine/issues/209) · fix/209-hanok-investigation
+
+한옥 추천의 지역 출처, 필터 누락과 완화, 백엔드 보조 데이터 활용 조사. [재현과 수정 결과](docs/hanok-query-209.md) · pytest 1509 passed / 141 skipped, 이후 생성·API 19건 통과, CI 범위 Ruff 및 mypy 통과. 로컬 893,199행 확인 및 HTTP 실측. Spring 사용자 경로 403, 서비스 인증·채팅 호출 배선 미완료.
+
 # Handoff
 
 ## #152 offline dialog outcome evaluation follow-up
