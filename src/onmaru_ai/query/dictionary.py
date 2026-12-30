@@ -57,7 +57,10 @@ CONCEPT_ALIASES: dict[ConceptCode, tuple[str, ...]] = {
         "조용하지", "한적하지", "조용", "한적",
     ),
     ConceptCode.LIVELY: ("활기찬", "북적이는", "활기차고", "활기차지", "북적북적"),
-    ConceptCode.WALKABLE: ("걷기 좋은", "산책", "걷고 싶어", "산책하기", "산책할", "걷기"),
+    ConceptCode.WALKABLE: (
+        "걷기 좋은", "산책", "걷고 싶어", "산책하려고해", "산책하려고", "산책하기",
+        "산책할", "걷기",
+    ),
 }
 EXACT_CONCEPTS = frozenset({
     ConceptCode.INDEPENDENCE_MOVEMENT, ConceptCode.JOSEON_PERIOD,

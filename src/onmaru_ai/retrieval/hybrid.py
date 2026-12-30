@@ -343,7 +343,8 @@ class HybridRetrievalCoordinator:
                     allow_relaxation=False,
                 )
                 return self._execute(relaxed_req, snapshot)
-            if plan.approved_filters.category_codes:
+            categories = plan.approved_filters.category_codes
+            if categories and not any(code.upper() in _HANOK_FAMILY for code in categories):
                 logger.info(
                     "Hybrid retrieval returned 0 candidates; relaxing category_codes=%s "
                     "while keeping region_codes=%s",
