@@ -48,7 +48,7 @@ CONCEPT_ALIASES: dict[ConceptCode, tuple[str, ...]] = {
     ConceptCode.INDEPENDENCE_MOVEMENT: ("독립운동", "독립운동가"),
     ConceptCode.JOSEON_PERIOD: ("조선시대", "조선"),
     ConceptCode.TRADITIONAL_MARKET: ("전통시장", "재래시장", "시장"),
-    ConceptCode.HANOK: ("한옥", "고택"),
+    ConceptCode.HANOK: ("한옥", "고택", "한옥마을", "한옥 마을"),
     ConceptCode.K_CONTENT: ("촬영지", "작품 관련 장소"),
     ConceptCode.SOLO: ("혼자",),
     ConceptCode.COUPLE: ("연인", "둘이"),
@@ -151,11 +151,15 @@ def match_mentions(text: str, catalog: tuple[CatalogEntry, ...]) -> tuple[Mentio
         # Avoid compiling the entire public catalog on every bounded request.
         if alias.lower() not in text.lower():
             continue
-        pattern = re.compile(r"(?<![\w])" + re.escape(alias) + PARTICLES + BOUNDARY, re.IGNORECASE)
+        suffix = r"(?:쪽)?(?:이면|이라면)?" if kind == "REGION" else ""
+        pattern = re.compile(
+            r"(?<![\w])" + re.escape(alias) + suffix + PARTICLES + BOUNDARY, re.IGNORECASE
+        )
         candidates.extend(
             Mention(m.start(), m.end(), kind, tuple(dict.fromkeys(codes)))
             for m in pattern.finditer(text)
         )
+
     # Greedy longest match globally, followed by text order. Stable ties do not
     # silently select between a catalog identity and a concept of the same name.
     chosen: list[Mention] = []

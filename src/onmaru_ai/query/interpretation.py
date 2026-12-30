@@ -238,6 +238,15 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
         )
     ):
         category_codes = ("HANOK",)
+        if (
+            (ConceptCode.WALKABLE in positive or re.search(r"한옥\s*마을", text))
+            and (bounds.category_codes is None or "HISTORIC_SITE" in bounds.category_codes)
+            and any(
+                e.kind == "CATEGORY" and e.code == "HISTORIC_SITE" and e.status == "ACTIVE"
+                for e in catalog
+            )
+        ):
+            category_codes += ("HISTORIC_SITE",)
     filters = HardFilters.model_validate(
         {
             **bounds.model_dump(by_alias=True),
@@ -248,6 +257,7 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
             "excludedPlaceIds": excluded_ids,
         }
     )
+
     return Interpretation(
         text,
         operation,
