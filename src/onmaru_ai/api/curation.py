@@ -305,6 +305,7 @@ async def _call_gemini(
     client: httpx.AsyncClient,
     grounding: bool,
     label: str,
+    temperature: float = 0.7,
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     body: dict[str, Any] = {
         "systemInstruction": {"parts": [{"text": system}]},
@@ -321,7 +322,7 @@ async def _call_gemini(
             }
         ],
         "generationConfig": {
-            "temperature": 0.7,
+            "temperature": temperature,
             "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
             "responseJsonSchema": schema,
