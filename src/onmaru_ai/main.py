@@ -10,6 +10,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from onmaru_ai.api.catalog import install_catalog
 from onmaru_ai.api.curation import install_curation
 from onmaru_ai.api.plan_execute import PlanExecuteService, install_plan_execute
 from onmaru_ai.composition import (
@@ -209,6 +210,12 @@ def create_app(
     )
     install_plan_execute(app, provider, plan_execute_service)
     install_curation(app, provider, client)
+    settings = os.environ if environ is None else environ
+    catalog_origin = settings.get("ONMARU_PLANNER_CATALOG_ORIGIN")
+    if catalog_origin:
+        install_catalog(
+            app, provider, client, catalog_origin, settings.get("ONMARU_HANOK_CATALOG_FILE")
+        )
     install_corpus_rest(
         app,
         provider,

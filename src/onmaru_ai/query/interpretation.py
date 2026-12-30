@@ -113,7 +113,8 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
                        for code in m.codes])
     if len(regions) > 2 or (len(regions) > 1 and "또는" not in text):
         raise InterpretationError("CONFLICTING_CONDITIONS")
-    if not regions and request.confirmed_context.region_code:
+    nationwide = re.search(r"(?<!\w)전국(?:으로|에서|의|에)?(?!\w)", text)
+    if not regions and not nationwide and request.confirmed_context.region_code:
         regions = (request.confirmed_context.region_code,)
     positive = _unique([ConceptCode(code) for m, neg in marked if m.kind == "CONCEPT" and not neg
                         for code in m.codes])
@@ -200,6 +201,15 @@ def interpret(request: SafeQueryRequest, catalog: tuple[CatalogEntry, ...]) -> I
     place_ids = _narrow(bounds.place_ids, target_ids)
     category_codes = _unique([code for m, neg in marked if m.kind == "CATEGORY" and not neg
                               for code in m.codes])
+    # A concept wins an equal-length alias match. Keep its retrieval constraint too.
+    if (
+        operation == "RECOMMEND"
+        and ConceptCode.HANOK in positive
+        and not category_codes
+        and any(e.kind == "CATEGORY" and e.code == "HANOK" and e.status == "ACTIVE"
+                for e in catalog)
+    ):
+        category_codes = ("HANOK",)
     filters = HardFilters.model_validate({
         **bounds.model_dump(by_alias=True),
         "placeIds": place_ids,

@@ -240,3 +240,29 @@ def test_claim_pointing_at_evidence_of_another_place_is_a_contract_violation() -
 
     with pytest.raises(ContractViolation):
         validate_artifact(proposal, plan, current_versions=plan.versions, evidence_set=evidence)
+
+
+def test_hanok_evidence_and_shortfall_preserve_contract() -> None:
+    from unittest.mock import MagicMock
+
+    from onmaru_ai.composition import _hanok_evidence, _report_hanok_shortfall
+
+    plan = ApprovedQueryPlan.model_validate(contract_payload("accepted-approved-hybrid"))
+    plan = plan.model_copy(update={"semantic_query": "서울 한옥 4곳"})
+    evidence = EvidenceSet.model_validate(contract_payload("accepted-evidenceset"))
+    proposal = ValidatedProposal.model_validate(contract_payload("accepted-validatedproposal"))
+    snapshot = MagicMock()
+    snapshot.versions = plan.versions
+    row = {
+        "source_id": evidence.evidence[0].source_id,
+        "source_revision": evidence.evidence[0].source_revision,
+        "title": "일반 식당", "category_code": "HANOK_EXPERIENCE",
+        "normalized_text": "한옥마을 근처의 전통 음식점",
+    }
+    snapshot.connection.execute.return_value.fetchall.return_value = [row]
+    assert not _hanok_evidence(plan, evidence, snapshot).allowed_place_ids
+    row["normalized_text"] = "한옥을 개조한 식당"
+    assert _hanok_evidence(plan, evidence, snapshot).allowed_place_ids
+    updated = _report_hanok_shortfall(plan, proposal)
+    assert updated.unverified_conditions and "4곳" in updated.unverified_conditions[-1]
+    assert updated.places == proposal.places

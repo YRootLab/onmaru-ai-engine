@@ -275,3 +275,25 @@ def test_reranker_applies_preference_tag_bonus() -> None:
     # Acceptance criterion: c-2 is boosted to rank 1 due to preference tag match
     assert boosted_reranked[0]["chunk_id"] == "c-2"
     assert boosted_reranked[0]["score"] > 0.5
+
+
+def test_empty_hanok_search_never_retries_without_category() -> None:
+    plan = _sample_plan()
+    lexical, dense = MagicMock(), MagicMock()
+    lexical.search.return_value = CandidateSet.model_validate({
+        "schemaVersion": "ai-candidate-set.v1", "runId": plan.run_id,
+        "planHash": plan.approved_plan_hash, "versions": plan.versions,
+        "stage": "LEXICAL", "candidates": (), "retrievalStatus": "NO_EVIDENCE",
+        "latencyMs": 1,
+    })
+    dense.search.return_value = ()
+    snapshot = MagicMock(spec=CorpusSnapshot)
+    snapshot.versions = plan.versions
+    snapshot.connection = None
+    snapshot.revoked_places = snapshot.revoked_sources = frozenset()
+    result = HybridRetrievalCoordinator(
+        lexical_searcher=lexical, dense_searcher=dense,
+    ).execute(HybridSearchRequest(plan=plan), snapshot)
+    assert result.retrieval_status == "NO_EVIDENCE"
+    lexical.search.assert_called_once()
+    dense.search.assert_called_once()
