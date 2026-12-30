@@ -164,6 +164,11 @@ def test_pins_do_not_narrow_unbounded_recommendation_place_ids() -> None:
     ("한옥 조용한 곳 가고싶어.", None),
     ("비오는날 조용한 한옥 서울 산책하려고해 추천좀 4곳", ("kr-11",)),
     ("전국으로 한옥 추천해줘", None),
+    ("비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아.", ("kr-11",)),
+    ("서울 쪽이면 좋아 한옥 산책", ("kr-11",)),
+    ("비 오는 날 서울에서 조용히 산책할 한옥 4곳 추천해 줘", ("kr-11",)),
+    ("서울 한옥마을 산책 추천해줘", ("kr-11",)),
+    ("서울쪽으로 한옥 산책", ("kr-11",)),
 ])
 def test_hanok_recommendation_scope(query: str, regions: tuple[str, ...] | None) -> None:
     from onmaru_ai.composition import DEFAULT_CATALOG_ENTRIES
@@ -173,6 +178,7 @@ def test_hanok_recommendation_scope(query: str, regions: tuple[str, ...] | None)
     plan = QueryPlanner(catalog=DEFAULT_CATALOG_ENTRIES).plan(req)
     validate_plan(req, plan)
     assert plan.proposed_filters.region_codes == regions
-    assert plan.proposed_filters.category_codes == ("HANOK",)
+    expected = ("HANOK", "HISTORIC_SITE") if "산책" in query else ("HANOK",)
+    assert plan.proposed_filters.category_codes == expected
     if "산책" in query:
         assert "WALKABLE" in plan.retrieval_expression.positive_concept_codes

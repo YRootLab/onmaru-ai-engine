@@ -158,3 +158,18 @@ def test_few_shot_queries_parsing_accuracy() -> None:
         res = parser.parse(req)
         assert res.is_fallback is False
         assert expected_region in res.frame.slots["WHERE"].values
+
+
+def test_active_parser_keeps_walk_scope_when_model_omits_seoul() -> None:
+    parser = LLMQueryParser(
+        catalog=TEST_CATALOG,
+        config=LLMQueryParserConfig(shadow_mode=False),
+        llm_caller=lambda **_: {"where": [], "what": ["한옥"], "is_travel_query": True},
+    )
+    planner = QueryPlanner(catalog=TEST_CATALOG, llm_parser=parser)
+    plan = planner.plan(_make_request("비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아."))
+    assert plan.step_summary is not None and plan.step_summary.llm_used
+    assert plan.proposed_filters.region_codes == ("SEOUL",)
+    assert plan.proposed_filters.category_codes == ("HANOK", "HISTORIC_SITE")
+    cafe = planner.plan(_make_request("서울 한옥 카페 추천해줘"))
+    assert cafe.proposed_filters.category_codes == ("HANOK_CAFE",)
