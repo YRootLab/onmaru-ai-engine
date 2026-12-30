@@ -297,3 +297,21 @@ def test_empty_hanok_search_never_retries_without_category() -> None:
     assert result.retrieval_status == "NO_EVIDENCE"
     lexical.search.assert_called_once()
     dense.search.assert_called_once()
+
+
+def test_seoul_walk_excludes_stays_cafes_and_unrelated_historic_sites() -> None:
+    from onmaru_ai.retrieval.hybrid import _search_categories, _walk_destination
+
+    plan = _sample_plan(semantic_query="비오는날 조용한 한옥 산책하고싶어 서울쪽이면 좋아.")
+    filters = plan.approved_filters.model_copy(
+        update={"category_codes": ("HANOK", "HISTORIC_SITE")})
+    assert _search_categories(plan.model_copy(update={"approved_filters": filters})) == (
+        "HANOK", "HISTORIC_SITE",
+    )
+    assert _search_categories(_sample_plan()) == ("HANOK_CAFE",)
+    for title in ("북촌한옥마을", "남산골한옥마을", "은평 한옥마을"):
+        assert _walk_destination(title, "HISTORIC_SITE", "kr-11", {"KR-11"})
+    assert not _walk_destination("전주한옥마을", "HISTORIC_SITE", "KR-45", {"KR-11"})
+    assert not _walk_destination("경복궁", "HISTORIC_SITE", "KR-11", {"KR-11"})
+    assert not _walk_destination("북촌한옥마을 카페", "HANOK_CAFE", "KR-11", {"KR-11"})
+    assert not _walk_destination("북촌 고택", "HANOK_STAY", "KR-11", {"KR-11"})

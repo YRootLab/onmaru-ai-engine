@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -194,7 +195,7 @@ class HybridRetrievalCoordinator:
                     region_codes = None if filters.region_codes is None else tuple(
                         _corpus_region(code) for code in filters.region_codes
                     )
-                    category_codes = _expand_category_codes(filters.category_codes)
+                    category_codes = _search_categories(plan)
                     lexical_filters = filters.model_copy(
                         update={"region_codes": region_codes, "category_codes": category_codes}
                     )
@@ -393,7 +394,7 @@ class HybridRetrievalCoordinator:
             try:
                 chunk_ids = [UUID(candidate.chunk_id) for candidate in candidates]
                 rows = connection.execute(
-                    """SELECT c.chunk_id, d.place_id FROM ai.chunks c
+                    """SELECT c.chunk_id, d.place_id, d.title, d.category_code, d.region_code FROM ai.chunks c
                          JOIN ai.documents d USING (revision_id, document_id)
                         WHERE c.revision_id=%s AND c.chunk_id=ANY(%s)
                           AND d.eligibility_status='PUBLIC'
@@ -408,6 +409,13 @@ class HybridRetrievalCoordinator:
                           )""",
                     (snapshot.versions.corpus_revision, chunk_ids),
                 ).fetchall()
+                if _hanok_walk(plan):
+                    regions = {_corpus_region(c) for c in plan.approved_filters.region_codes or ()}
+                    village_only = bool(re.search(r"한옥\s*마을", plan.semantic_query or ""))
+                    rows = [row for row in rows if _walk_destination(
+                        row["title"], row["category_code"], row["region_code"], regions,
+                        village_only=village_only,
+                    )]
                 corpus_places = {str(row["chunk_id"]): UUID(str(row["place_id"])) for row in rows}
             except Exception:
                 return ()
@@ -455,7 +463,7 @@ class HybridRetrievalCoordinator:
         region_codes = None if not filters.region_codes else frozenset(
             _corpus_region(code) for code in filters.region_codes
         )
-        expanded_categories = _expand_category_codes(filters.category_codes)
+        expanded_categories = _search_categories(plan)
         vector_filters = VectorSearchFilters(
             place_ids=None if not filters.place_ids else frozenset(filters.place_ids),
             region_codes=region_codes,
@@ -562,6 +570,30 @@ def _corpus_region(code: str) -> str:
 
 
 _HANOK_FAMILY = ("HANOK", "HANOK_CAFE", "HANOK_STAY", "HANOK_EXPERIENCE")
+
+
+def _hanok_walk(plan: ApprovedQueryPlan) -> bool:
+    categories = set(plan.approved_filters.category_codes or ())
+    return "HANOK" in categories and categories <= {"HANOK", "HISTORIC_SITE"} and bool(
+        re.search(r"산책|걷기|걷고|한옥\s*마을", plan.semantic_query or "")
+    )
+
+
+def _search_categories(plan: ApprovedQueryPlan) -> tuple[str, ...] | None:
+    categories = plan.approved_filters.category_codes
+    return categories if _hanok_walk(plan) else _expand_category_codes(categories)
+
+
+def _walk_destination(
+    title: str, category: str, region: str, regions: set[str], *, village_only: bool = False
+) -> bool:
+    name = re.sub(r"\s+", "", title or "")
+    pattern = r"한옥마을" if village_only else r"한옥(?:마을|거리|길|골목|촌|지구)|고택|종택|가옥"
+    return (
+        (not regions or (region or "").upper() in regions)
+        and (category or "").upper() in {"HANOK", "HISTORIC_SITE"}
+        and bool(re.search(pattern, name))
+    )
 
 
 def _expand_category_codes(category_codes: tuple[str, ...] | None) -> tuple[str, ...] | None:
