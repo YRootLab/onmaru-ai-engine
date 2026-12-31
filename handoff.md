@@ -1110,3 +1110,5 @@ Continuation checkpoint (2026-11-24, production execution):
 ## #209 · fix/209-walk-evidence
 - 운영 원문 5/5, 4곳 요청 4/4 서울. 동일 도로명 주소와 우천·한적함 미확인 안내 보완. 운영 일일 한도 소진으로 추가 실채팅은 미검증.
 - AI #220 및 BE #1094 배포 확인, BE #1091 종료. 추가 변경은 1522 passed, 141 skipped, Ruff/mypy 통과. docs/engineering/hanok-relevance 패키지 및 브라우저 검증 통과.
+
+- #235 · 최초 커밋부터 PR 병합까지 리뷰 선택 정책 정리. 필수 CI 유지.
