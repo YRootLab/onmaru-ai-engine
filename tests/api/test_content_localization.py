@@ -28,7 +28,10 @@ def test_request_enforces_material_budget_and_keys() -> None:
         LocalizationRequest(locale="en", texts={format(i, "064x"): "x" * 3000 for i in range(9)})
 
 
-def test_internal_route_requires_localization_scope_and_returns_only_input_keys() -> None:
+@pytest.mark.parametrize(("locale", "name"), [("en", "Seoul"), ("ja", "ソウル"), ("zh", "首尔")])
+def test_internal_route_requires_localization_scope_and_returns_only_input_keys(
+    locale: str, name: str
+) -> None:
     import asyncio
     import json
     from datetime import UTC, datetime, timedelta
@@ -50,7 +53,7 @@ def test_internal_route_requires_localization_scope_and_returns_only_input_keys(
                 "candidates": [
                     {
                         "content": {
-                            "parts": [{"text": json.dumps({KEY: "Seoul", "extra": "discard"})}]
+                            "parts": [{"text": json.dumps({KEY: name, "extra": "discard"})}]
                         }
                     }
                 ]
@@ -64,7 +67,7 @@ def test_internal_route_requires_localization_scope_and_returns_only_input_keys(
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app), base_url="http://ai"
             ) as client:
-                body = {"locale": "en", "texts": {KEY: "서울"}}
+                body = {"locale": locale, "texts": {KEY: "서울"}}
                 unauth = await client.post("/internal/v1/content/localize", json=body)
                 assert unauth.status_code == 401
                 now = datetime.now(UTC) - timedelta(seconds=2)
@@ -93,7 +96,8 @@ def test_internal_route_requires_localization_scope_and_returns_only_input_keys(
                     headers={"Authorization": "Bearer " + token("content.localize:write")},
                 )
                 assert translated.status_code == 200
-                assert translated.json()["texts"] == {KEY: "Seoul"}
+                assert translated.json()["texts"] == {KEY: name}
+                assert translated.json()["locale"] == locale
                 assert "tools" not in calls[0]
 
     asyncio.run(run())
