@@ -108,8 +108,8 @@ def test_rich_fields_are_returned_without_truncation(monkeypatch: pytest.MonkeyP
     assert len(data["intro"]) > 400 and len(data["closing"]) > 600
     first = data["places"][0]
     assert first["placeId"] == "p-1" and first["rank"] == 1
-    # No 2-paragraph / 500-char cap any more; duplicates are still removed.
-    assert len(first["storyParagraphs"]) == 3
+    # Keep whole paragraphs while limiting the total to five blocks.
+    assert len(first["storyParagraphs"]) == 2
     assert len(first["storyParagraphs"][0]) > 1000
     assert first["narrative"]
     assert len(first["experienceMoments"]) == 3
@@ -129,7 +129,7 @@ def test_rich_fields_are_returned_without_truncation(monkeypatch: pytest.MonkeyP
 def test_prompt_allows_stable_knowledge_but_forbids_dynamic_facts() -> None:
     assert "널리 확립되어 바뀌지 않는 사실" in PLACE_PROMPT
     assert "영업시간" in PLACE_PROMPT and "단정하지 않습니다" in PLACE_PROMPT
-    assert "분량 제한은 없습니다" in PLACE_PROMPT
+    assert "전체 2~5문장" in PLACE_PROMPT
 
 
 def test_search_grounding_attaches_sources(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -471,3 +471,17 @@ def test_rate_limit_defers_repair_without_retry_storm() -> None:
     assert len(fake.requests) == 3
     assert fresh.text == replay.text
     assert _events(fresh.text)[-1][1]["retryableRanks"] == [1, 2]
+
+
+def test_token_usage_aggregates_only_provider_metadata(caplog: pytest.LogCaptureFixture) -> None:
+    class Metered(FakeGemini):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            data = super().__call__(request).json()
+            data["usageMetadata"] = {"promptTokenCount": 10, "candidatesTokenCount": 3,
+                                     "thoughtsTokenCount": 2, "totalTokenCount": 15}
+            return httpx.Response(200, json=data)
+
+    with caplog.at_level("INFO", logger="onmaru_ai.api.curation"):
+        asyncio.run(_stream(Metered()))
+    assert caplog.text.count("metered_calls=3 input_tokens=30 output_tokens=9 total_tokens=45") == 1
+    assert _body()["query"] not in caplog.text

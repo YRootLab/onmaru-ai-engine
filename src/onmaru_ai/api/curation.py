@@ -78,8 +78,9 @@ PLACE_PROMPT = f"""당신은 한옥·전통 여행 큐레이터 '온이'입니�
 어떻게 쓸 것인가:
 1. 사용자의 질문을 먼저 읽고, 질문 속 조건(예: 조용함, 부모님 동반, 아이, 사진, 전통 체험, 비 오는 날)을 하나씩
    이 장소와 연결합니다. 자료로 확인되는 점과 방문 전에 확인이 필요한 점을 구분해서 말합니다.
-2. 분량 제한은 없습니다. 이 장소에 대해 할 이야기가 많으면 충분히 길고 깊게, 자료가 적으면 지어내지 말고 짧게 씁니다.
-3. 같은 문장이나 같은 내용을 여러 필드에 반복하지 않습니다. 각 필드는 서로 다른 정보를 담습니다.
+2. whyForYou, editorialLead, storyParagraphs, narrative 합계 전체 2~5문장으로 씁니다. 각 항목은 한 문장입니다.
+3. 장소 고유 사실은 제공 자료나 검색 근거에서 확인된 것만 쓰세요. 출입 가능 여부와 이동 동선을 추측하지 마세요.
+   같은 문장이나 같은 내용을 여러 필드에 반복하지 않습니다. 각 필드는 서로 다른 정보를 담습니다.
 4. 과장된 광고 문구, 이모지, 마크다운, URL을 쓰지 않습니다. 존댓말(~해요체)을 씁니다.
 
 필드 안내:
@@ -88,11 +89,11 @@ PLACE_PROMPT = f"""당신은 한옥·전통 여행 큐레이터 '온이'입니�
 - details는 해당 장소의 TourAPI 상세 자료입니다. summary와 details에 근거가 있을 때만
   사용자 취향과 실제 경험을 2~5줄로 연결합니다. 근거가 적으면 짧게 쓰고 빈 내용을 지어내지 않습니다.
   추천 이유, 첫 문장과 본문에서 같은 문장을 반복하지 않습니다.
-- whyForYou: 사용자의 질문에 직접 답하듯, 왜 이 장소를 골랐는지 질문의 조건과 자료를 엮어서 2~4문장.
+- whyForYou: 사용자의 질문에 직접 답하듯, 왜 이 장소를 골랐는지 질문의 조건과 자료를 엮어서 한 문장.
 - editorialLead: 이 장소가 어떤 곳인지 한 번에 그려지는 도입 문장.
 - storyParagraphs: 장소의 공간 구성, 역사와 동네 맥락, 건축의 특징, 머무는 방식, 계절이나 시간대에 따라 달라지는
-  풍경을 여러 문단으로 깊이 있게. 문단 수와 길이에 제한이 없습니다.
-- narrative: 이 장소에서 실제로 보내게 될 시간의 흐름(도착해서 머물고 떠나기까지)을 한 문단으로.
+  풍경 중 근거가 있는 내용만 최대 두 문장으로 씁니다. 자료가 부족하면 빈 배열로 둡니다.
+- narrative: 이 장소에서 실제로 보내게 될 시간의 흐름(도착해서 머물고 떠나기까지)을 한 문장으로. 근거가 없으면 빈 문자열로 둡니다.
 - experienceMoments: 이곳에서 즐겨볼 만한 구체적인 경험이나 발견할 장면들. 개수 제한 없음.
 - practicalTips: 예약·방문 전에 알아두면 좋은 점과 확인할 거리(질문의 조건과 연결). 바뀌는 사실은 단정하지 말고 확인을 권합니다.
 - highlight: 이 장소만의 가장 매력적인 포인트 한 가지를 한두 문장으로.
@@ -168,6 +169,10 @@ class CurationRequest(BaseModel):
 
 class _LlmConfig(BaseModel):
     provider_calls: int = 0
+    metered_calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
     rate_limits: int = 0
     retry_after: float = 0.0
     api_key: str
@@ -259,8 +264,10 @@ def _sanitize_place(
     out["whyForYou"] = distinct(out["whyForYou"])
     out["editorialLead"] = distinct(out["editorialLead"])
     story = [text for text in story if distinct(text)]
-    out["storyParagraphs"] = story
     out["narrative"] = distinct(out["narrative"])
+    reserved = sum(bool(out[k]) for k in ("whyForYou", "editorialLead", "narrative"))
+    story = story[:5 - reserved]
+    out["storyParagraphs"] = story
     # 하이라이트는 실제로 쓰인 문장 안에 그대로 있는 구절만 남긴다(지어낸 구절이 강조되지 않게).
     body = " ".join([out["whyForYou"], out["editorialLead"], out["narrative"], *story])
     out["keyPhrases"] = [
@@ -392,7 +399,18 @@ async def _call_gemini(
                     "curation LLM %s status %s grounding=%s", label, response.status_code, grounding
                 )
                 return None, {"status": response.status_code}
-            text, candidate = _response_text(response.json())
+            payload = response.json()
+            usage = payload.get("usageMetadata")
+            if isinstance(usage, dict):
+                counts = [usage.get(k, -1) for k in (
+                    "promptTokenCount", "candidatesTokenCount", "totalTokenCount"
+                )]
+                if all(type(n) is int and n >= 0 for n in counts):
+                    config.metered_calls += 1
+                    config.input_tokens += counts[0]
+                    config.output_tokens += counts[1]
+                    config.total_tokens += counts[2]
+            text, candidate = _response_text(payload)
             return _parse_json(text), candidate
         except (TimeoutError, httpx.TimeoutException):
             logger.warning("curation LLM %s timed out grounding=%s", label, grounding)
@@ -612,11 +630,12 @@ def install_curation(
 
     def _log_result(
         body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float,
-        calls: int, recovered: int, first_ms: float, rate_limits: int,
+        config: _LlmConfig | None, recovered: int, first_ms: float,
     ) -> None:
         logger.info(
             "curation status=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d "
-            "duration_ms=%.0f provider_calls=%d recovered=%d first_place_ms=%.0f rate_limits=%d",
+            "duration_ms=%.0f provider_calls=%d recovered=%d first_place_ms=%.0f rate_limits=%d "
+            "metered_calls=%d input_tokens=%d output_tokens=%d total_tokens=%d",
             result["status"],
             result["generated"],
             len(result["places"]),
@@ -624,7 +643,10 @@ def install_curation(
             sum(1 for p in result["places"] if p.get("sources")),
             sum(len(r) for r in result["reviews"].values()),
             attempt,
-            elapsed * 1000, calls, recovered, first_ms, rate_limits,
+            elapsed * 1000, config.provider_calls if config else 0, recovered, first_ms,
+            config.rate_limits if config else 0,
+            config.metered_calls if config else 0, config.input_tokens if config else 0,
+            config.output_tokens if config else 0, config.total_tokens if config else 0,
         )
 
     async def _pieces(
@@ -691,9 +713,8 @@ def install_curation(
                 )
                 _log_result(
                     body, result, attempts, time.monotonic() - started,
-                    config.provider_calls if config else 0,
+                    config,
                     len(found) - len(previous["places"]) if previous else 0, first_ms,
-                    config.rate_limits if config else 0,
                 )
                 delay = max(_REPAIR_DELAY, config.retry_after if config else 0.0)
                 cache[key] = result, time.monotonic() + delay, attempts
