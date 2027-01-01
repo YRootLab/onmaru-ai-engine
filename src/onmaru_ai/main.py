@@ -34,6 +34,7 @@ from onmaru_ai.corpus.index import (
 from onmaru_ai.corpus.rest import install_corpus_rest
 from onmaru_ai.corpus.sync import InMemoryCorpusStore
 from onmaru_ai.observability import TelemetrySink, create_telemetry_sink, install_observability
+from onmaru_ai.planner import install_planner
 from onmaru_ai.providers.gemini.adapter import GeminiAdapter
 from onmaru_ai.providers.gemini.models import GeminiConfig, GeminiPricing
 from onmaru_ai.providers.gemini.transport import HttpxGeminiTransport
@@ -201,13 +202,14 @@ def create_app(
     app.state.http_client = client
     app.state.source_revocation_poller = revocation_poller
     install_observability(app, telemetry_sink or create_telemetry_sink())
+    journey = _journey_llm(provider, environ, http_client=client)
     install_internal_auth(
         app,
         provider,
         rag_activation_log=rag_activation_log,
         rag_retriever=rag_retriever,
         rag_feature_enabled=_rag_feature_enabled(environ),
-        journey_llm=_journey_llm(provider, environ, http_client=client),
+        journey_llm=journey,
     )
     install_plan_execute(app, provider, plan_execute_service)
     install_curation(app, provider, client)
@@ -228,6 +230,21 @@ def create_app(
             DeterministicEmbeddingProvider(),
         ),
     )
+
+    writer = None
+    if journey is not None:
+        writer = GeminiAdapter(
+            GeminiConfig(
+                model_alias="planner-diary",
+                model_name=settings.get("ONMARU_GEMINI_MODEL_NAME") or "gemini-3.5-flash-lite",
+                max_output_tokens=8192,
+                pricing=GeminiPricing(input_micros_per_million=0, output_micros_per_million=0),
+            ),
+            HttpxGeminiTransport(client),
+            api_key=provider.get("gemini.api-key").current,
+            telemetry_sink=telemetry_sink or create_telemetry_sink(),
+        )
+    install_planner(app, provider, journey, writer, settings)
 
     if _screen_hanok_research_enabled(environ):
         gemini_secret = provider.get("gemini.api-key")

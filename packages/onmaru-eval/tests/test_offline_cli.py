@@ -50,8 +50,12 @@ def test_public_cli_generates_and_replays_without_gate_override(
     assert first["metrics"]["safetyViolationRate"]["denominator"] == 1
     assert main(command(root)) == 0
     second = json.loads((root / "report.json").read_text())
-    assert results[0]["observed"]["proposal"] == (
-        second["runners"]["e2e"]["results"][0]["observed"]["proposal"])
+    # Only wall time and measured durations may differ across identical replays.
+    for report in (first, second):
+        report.pop("timestamp")
+        for result in report["runners"]["e2e"]["results"]:
+            result["observed"].pop("latencyMs")
+    assert first == second
     assert (root / "cassette.json").read_bytes() == original
 
 

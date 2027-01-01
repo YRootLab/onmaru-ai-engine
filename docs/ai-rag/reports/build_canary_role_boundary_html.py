@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build a standalone HTML version of the 2026-11-17 canary review."""
+
 from __future__ import annotations
 
 import re
@@ -48,7 +49,7 @@ def main() -> None:
     article = re.sub(r"^# .+\n", "", article, count=1)
     article = re.sub(r"^> 작성 기준:.*\n", "", article, count=1, flags=re.MULTILINE)
     body = markdown.markdown(article, extensions=["tables", "fenced_code", "sane_lists"])
-    html = f'''<!doctype html>
+    html = f"""<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="OnMaru 여정 RAG 카나리와 AI Engine 목표 파이프라인의 역할 경계 비교 보고서"><title>OnMaru 여정 RAG 카나리 역할 경계 진단</title><style>{STYLE}</style></head>
 <body><main class="page">
 <header class="hero"><div class="eyebrow">OnMaru AI-RAG · Architecture review · 2026-11-17</div><h1>카나리의 12개 장소는<br>AI 검색 결과가 아닙니다</h1><p>Spring E2E 카나리에서 실제로 확인된 legacy 후보 제한 흐름과, 시스템 브리핑이 제시한 AI 소유 검색 파이프라인을 비교합니다.</p><div class="meta"><span class="pill">AI Engine v0.1.8 · 4633dc7</span><span class="pill">Backend develop · 39f2db0</span><span class="pill">설계 진단 · 운영 trace 미확인</span></div></header>
@@ -61,7 +62,7 @@ def main() -> None:
 <section class="callout"><h2>헷갈리기 쉬운 두 숫자</h2><ul><li><b>최대 12개</b>: legacy 경로에서 Spring이 AI에 전달하기 전에 만든 후보 allowlist입니다.</li><li><b>maxPlaces=5</b>: 검색과 검증을 마친 뒤 사용자에게 제안하는 최종 결과 수 상한입니다.</li><li>AI 독립성은 업무 DB 직접 접근을 뜻하지 않습니다. AI는 자체 corpus를 검색하고, Spring은 권한 승인·정형 조회·최종 게시 검증을 담당합니다.</li></ul></section>
 <article class="report">{body}</article>
 <footer class="footer">정적 단일 HTML · 외부 JavaScript/CDN 없음 · 인쇄/PDF 저장 가능 · 생성 원본: {SOURCE.name}</footer>
-</main></body></html>'''
+</main></body></html>"""
     OUTPUT.write_text(html, encoding="utf-8")
     print(f"Wrote {OUTPUT.relative_to(HERE.parent.parent)}")
 

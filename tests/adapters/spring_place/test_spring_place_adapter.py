@@ -268,3 +268,26 @@ def test_network_failure_is_sanitized_without_retry() -> None:
 
     asyncio.run(scenario())
     assert calls == 1
+
+
+def test_oversized_stream_stops_reading_and_closes() -> None:
+    class OversizedStream(httpx.AsyncByteStream):
+        closed = False
+
+        async def __aiter__(self):  # type: ignore[no-untyped-def]
+            yield b" " * (24 * 1024)
+            yield b"x"
+            raise AssertionError("must stop consuming oversized response")
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    async def scenario() -> None:
+        stream = OversizedStream()
+        client = adapter(lambda request: httpx.Response(200, stream=stream))
+        result = await client.lookup(approved(), traceparent=TRACEPARENT)
+        assert result.error_code == "INVALID_RESPONSE"
+        assert stream.closed
+        await client.aclose()
+
+    asyncio.run(scenario())
