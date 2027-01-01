@@ -167,6 +167,7 @@ class CurationRequest(BaseModel):
 
 
 class _LlmConfig(BaseModel):
+    provider_calls: int = 0
     api_key: str
     model: str
     grounding: bool
@@ -350,6 +351,7 @@ async def _call_gemini(
             break
         try:
             async with asyncio.timeout(remaining):
+                config.provider_calls += 1
                 response = await client.post(
                     url,
                     headers={"Content-Type": "application/json", "x-goog-api-key": config.api_key},
@@ -585,18 +587,20 @@ def install_curation(
         )
 
     def _log_result(
-        body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float
+        body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float,
+        calls: int, recovered: int,
     ) -> None:
         logger.info(
-            "curation run_id=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d duration_ms=%.0f",
-            body.run_id,
+            "curation status=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d "
+            "duration_ms=%.0f provider_calls=%d recovered=%d",
+            result["status"],
             result["generated"],
             len(result["places"]),
             len(body.places),
             sum(1 for p in result["places"] if p.get("sources")),
             sum(len(r) for r in result["reviews"].values()),
             attempt,
-            elapsed * 1000,
+            elapsed * 1000, calls, recovered,
         )
 
     async def _pieces(
@@ -626,8 +630,9 @@ def install_curation(
                     if previous
                     else set()
                 )
+                config = _config()
                 async with aclosing(
-                    _stream(body, previous=previous, config=_config(), client=http_client)
+                    _stream(body, previous=previous, config=config, client=http_client)
                 ) as stream:
                     async for event, data in stream:
                         if event == "overview":
@@ -657,7 +662,11 @@ def install_curation(
                     else [],
                     status="COMPLETE" if not missing else "PARTIAL" if found else "FAILED",
                 )
-                _log_result(body, result, attempts, time.monotonic() - started)
+                _log_result(
+                    body, result, attempts, time.monotonic() - started,
+                    config.provider_calls if config else 0,
+                    len(found) - len(previous["places"]) if previous else 0,
+                )
                 cache[key] = result, time.monotonic() + _REPAIR_DELAY, attempts
                 cache.move_to_end(key)
                 while len(cache) > 500:

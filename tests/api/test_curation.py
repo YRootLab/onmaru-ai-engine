@@ -240,7 +240,10 @@ def test_stream_requires_internal_token() -> None:
     assert asyncio.run(run()).status_code == 401
 
 
-def test_partial_repair_across_sse_and_json(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_partial_repair_across_sse_and_json(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="onmaru_ai.api.curation")
     from onmaru_ai.api import curation
 
     monkeypatch.setattr(curation, "_REPAIR_DELAY", 0)
@@ -277,6 +280,9 @@ def test_partial_repair_across_sse_and_json(monkeypatch: pytest.MonkeyPatch) -> 
                     assert response.json()["status"] == "COMPLETE"
                     assert [p["rank"] for p in response.json()["places"]] == [1, 2, 3, 4, 5]
                 assert calls == [1, 4, 1, 1, 4, 1]
+                assert "provider_calls=10 recovered=0" in caplog.text
+                assert "provider_calls=2 recovered=2" in caplog.text
+                assert body["query"] not in caplog.text
 
     asyncio.run(run())
 
