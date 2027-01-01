@@ -605,8 +605,6 @@ def install_curation(
                         "contentLanguage": body.locale,
                     },
                 )
-                for place in result["places"]:
-                    yield "place", place
             repair = not previous or (previous["retryableRanks"] and time.monotonic() >= retry_at)
             if repair:
                 started = time.monotonic()
@@ -628,6 +626,7 @@ def install_curation(
                                 permanent.add(data["permanentFailure"])
                                 continue
                             result["places"].append(data)
+                            continue
                         elif event == "reviews":
                             result["reviews"] = data
                             continue
@@ -651,7 +650,10 @@ def install_curation(
                 cache.move_to_end(key)
                 while len(cache) > 500:
                     cache.popitem(last=False)
+            # A repair may fill an earlier rank. Replay the merged list only once.
             yield "reviews", result["reviews"]
+            for place in result["places"]:
+                yield "place", place
             meta = {
                 k: result[k]
                 for k in ("generated", "expectedPlaces", "failedRanks", "retryableRanks", "status")

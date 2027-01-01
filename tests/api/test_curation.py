@@ -207,7 +207,7 @@ async def _stream(fake: FakeGemini, body: dict[str, Any] | None = None) -> tuple
             return first, second
 
 
-def test_stream_emits_each_place_then_reviews_and_done(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_stream_emits_reviews_before_ranked_places(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ONMARU_CURATION_SEARCH_GROUNDING", raising=False)
     fake = FakeGemini(fail_place="두번째 한옥")
     first, second = asyncio.run(_stream(fake))
@@ -217,14 +217,14 @@ def test_stream_emits_each_place_then_reviews_and_done(monkeypatch: pytest.Monke
     names = [name for name, _ in events]
     assert names.count("overview") == 1
     assert [data["placeId"] for name, data in events if name == "place" and data] == ["p-1"]
-    assert names[-2:] == ["reviews", "done"]
+    assert names == ["overview", "reviews", "place", "done"]
     assert events[-1][1]["failedRanks"] == [2]
     assert events[-1][1]["status"] == "PARTIAL"
 
     # Second call replays from cache without calling the model again.
     calls = len(fake.requests)
     replay = _events(second.text)
-    assert [name for name, _ in replay] == ["overview", "place", "reviews", "done"]
+    assert [name for name, _ in replay] == ["overview", "reviews", "place", "done"]
     assert len(fake.requests) == calls
 
 
@@ -268,7 +268,11 @@ def test_partial_repair_across_sse_and_json(monkeypatch: pytest.MonkeyPatch) -> 
                 events = _events((await client.post(route+"/stream", json=body, headers=headers)).text)
                 assert [v["failedRanks"] for k, v in events if k == "done"] == [[1, 4]]
                 assert calls == [1, 3, 1, 1, 3, 1]
-                responses = await asyncio.gather(*(client.post(route, json=body, headers=headers) for _ in range(3)))
+                repaired, *responses = await asyncio.gather(
+                    client.post(route+"/stream", json=body, headers=headers),
+                    *(client.post(route, json=body, headers=headers) for _ in range(3)),
+                )
+                assert [v["rank"] for k, v in _events(repaired.text) if k == "place"] == [1, 2, 3, 4, 5]
                 for response in responses:
                     assert response.json()["status"] == "COMPLETE"
                     assert [p["rank"] for p in response.json()["places"]] == [1, 2, 3, 4, 5]
@@ -369,3 +373,24 @@ def test_walk_overview_discloses_unconfirmed_conditions_and_shortfall() -> None:
     intro = response.json()["intro"]
     assert "4곳 중 한옥 후보 2곳" in intro
     assert "비를 피할" in intro and "실시간 혼잡도" in intro
+
+def test_ranked_stream_when_second_place_finishes_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    from onmaru_ai.api import curation
+
+    second = asyncio.Event()
+    completed: list[int] = []
+
+    async def reverse(request: Any, place: Any, rank: int, **kwargs: Any) -> dict[str, Any]:
+        if rank == 1:
+            await asyncio.wait_for(second.wait(), 2)
+        completed.append(rank)
+        second.set()
+        return {"rank": rank, "placeId": place.place_id}
+
+    monkeypatch.setattr(curation, "_curate_place", reverse)
+    fresh, replay = asyncio.run(_stream(FakeGemini()))
+    assert completed == [2, 1]
+    for response in (fresh, replay):
+        events = _events(response.text)
+        assert [name for name, _ in events] == ["overview", "reviews", "place", "place", "done"]
+        assert [data["rank"] for name, data in events if name == "place"] == [1, 2]
