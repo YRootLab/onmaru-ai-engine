@@ -21,6 +21,6 @@
 - Integration branch: `develop`. Merge `feature/*`, `fix/*`, and `docs/*` into `develop` by PR.
 - Create `release/*` from `develop`; merge release branches into `main` by PR. Routine releases do not require a `main` to `develop` back merge.
 - Create emergency `hotfix/*` from `main` and merge the fix into both `main` and `develop`.
-- Do not push directly to shared `main` or `develop` branches. Require passing CI and review before merge; protect against force pushes and branch deletion. Delete short-lived branches after merge.
+- Do not push directly to shared `main` or `develop` branches. Require passing CI before merge. Reviews, approvals and comments are optional from the first commit through PR creation and merge. Protect against force pushes and branch deletion. Delete short-lived branches after merge.
 - Create semantic version tags such as `v0.3.2` from `main` only. Rebuild and verify generated artifacts before release. Keep workflow permissions minimal and avoid workflow loops.
 - `develop` exists and receives documentation PRs. Branch rules and release automation still require separate configuration. The current CI publishes a commit image on `main`; coordinate any further Git Flow activation with that workflow.
