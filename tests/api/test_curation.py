@@ -458,3 +458,16 @@ def test_address_only_prompt_requests_brief_copy_without_truncating_evidence() -
     prompts = [r["systemInstruction"]["parts"][0]["text"] for r in fake.requests]
     assert sum("장소명과 주소만으로" in p for p in prompts) == 1
     assert PLACE_PROMPT in prompts
+
+
+def test_rate_limit_defers_repair_without_retry_storm() -> None:
+    class Limited(FakeGemini):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            self.requests.append(json.loads(request.content))
+            return httpx.Response(429, headers={"Retry-After": "1"})
+
+    fake = Limited()
+    fresh, replay = asyncio.run(_stream(fake))
+    assert len(fake.requests) == 3
+    assert fresh.text == replay.text
+    assert _events(fresh.text)[-1][1]["retryableRanks"] == [1, 2]

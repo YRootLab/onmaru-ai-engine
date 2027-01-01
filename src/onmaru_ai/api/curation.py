@@ -168,6 +168,8 @@ class CurationRequest(BaseModel):
 
 class _LlmConfig(BaseModel):
     provider_calls: int = 0
+    rate_limits: int = 0
+    retry_after: float = 0.0
     api_key: str
     model: str
     grounding: bool
@@ -365,7 +367,13 @@ async def _call_gemini(
                     json=body,
                     timeout=min(config.timeout, remaining),
                 )
-            if response.status_code in _TRANSIENT and attempt < 2:
+            if response.status_code == 429:
+                # Leave quota recovery to a later request, not every concurrent worker.
+                hint = response.headers.get("Retry-After", "").strip()
+                config.rate_limits += 1
+                seconds = float(hint) if hint.isascii() and hint.isdigit() else 30.0
+                config.retry_after = max(config.retry_after, seconds)
+            elif response.status_code in _TRANSIENT and attempt < 2:
                 delay = 0.4 * 2**attempt + random.random() * 0.2
                 hint = response.headers.get("Retry-After", "")
                 if hint.isdigit():
@@ -604,11 +612,11 @@ def install_curation(
 
     def _log_result(
         body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float,
-        calls: int, recovered: int, first_ms: float,
+        calls: int, recovered: int, first_ms: float, rate_limits: int,
     ) -> None:
         logger.info(
             "curation status=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d "
-            "duration_ms=%.0f provider_calls=%d recovered=%d first_place_ms=%.0f",
+            "duration_ms=%.0f provider_calls=%d recovered=%d first_place_ms=%.0f rate_limits=%d",
             result["status"],
             result["generated"],
             len(result["places"]),
@@ -616,7 +624,7 @@ def install_curation(
             sum(1 for p in result["places"] if p.get("sources")),
             sum(len(r) for r in result["reviews"].values()),
             attempt,
-            elapsed * 1000, calls, recovered, first_ms,
+            elapsed * 1000, calls, recovered, first_ms, rate_limits,
         )
 
     async def _pieces(
@@ -685,8 +693,10 @@ def install_curation(
                     body, result, attempts, time.monotonic() - started,
                     config.provider_calls if config else 0,
                     len(found) - len(previous["places"]) if previous else 0, first_ms,
+                    config.rate_limits if config else 0,
                 )
-                cache[key] = result, time.monotonic() + _REPAIR_DELAY, attempts
+                delay = max(_REPAIR_DELAY, config.retry_after if config else 0.0)
+                cache[key] = result, time.monotonic() + delay, attempts
                 cache.move_to_end(key)
                 while len(cache) > 500:
                     cache.popitem(last=False)
