@@ -85,6 +85,9 @@ PLACE_PROMPT = f"""당신은 한옥·전통 여행 큐레이터 '온이'입니�
 필드 안내:
 - tasteTitle: 이 장소가 맞는 취향을 한 줄로(예: "관광보다 머무는 시간 자체를 즐기고 싶다면"), 30자 이내.
 - vibeTags: 분위기 키워드 2~3개, 각 8자 이내.
+- details는 해당 장소의 TourAPI 상세 자료입니다. summary와 details에 근거가 있을 때만
+  사용자 취향과 실제 경험을 2~5줄로 연결합니다. 근거가 적으면 짧게 쓰고 빈 내용을 지어내지 않습니다.
+  추천 이유, 첫 문장과 본문에서 같은 문장을 반복하지 않습니다.
 - whyForYou: 사용자의 질문에 직접 답하듯, 왜 이 장소를 골랐는지 질문의 조건과 자료를 엮어서 2~4문장.
 - editorialLead: 이 장소가 어떤 곳인지 한 번에 그려지는 도입 문장.
 - storyParagraphs: 장소의 공간 구성, 역사와 동네 맥락, 건축의 특징, 머무는 방식, 계절이나 시간대에 따라 달라지는
@@ -153,6 +156,7 @@ class CurationPlaceIn(BaseModel):
     address: str | None = Field(default=None, max_length=300)
     summary: str | None = Field(default=None, max_length=4000)
     reasons: list[str] = Field(default_factory=list, max_length=6)
+    details: list[str] = Field(default_factory=list, max_length=6)
 
 
 class CurationRequest(BaseModel):
@@ -217,6 +221,7 @@ def _place_material(place: CurationPlaceIn, rank: int) -> dict[str, Any]:
         "address": place.address,
         "summary": place.summary or "",
         "evidence": place.reasons,
+        "details": _clean_list(place.details, 500),
     }
 
 
@@ -239,6 +244,13 @@ def _sanitize_place(
         "practicalTips": _clean_list(raw.get("practicalTips")),
         "nearbySuggestions": _clean_list(raw.get("nearbySuggestions"), 60),
     }
+    if out["editorialLead"] == out["whyForYou"]:
+        out["editorialLead"] = ""
+    seen = {out["whyForYou"], out["editorialLead"]}
+    story = [paragraph for paragraph in story if paragraph not in seen]
+    out["storyParagraphs"] = story
+    if out["narrative"] in seen or out["narrative"] in story:
+        out["narrative"] = ""
     # 하이라이트는 실제로 쓰인 문장 안에 그대로 있는 구절만 남긴다(지어낸 구절이 강조되지 않게).
     body = " ".join([out["whyForYou"], out["editorialLead"], out["narrative"], *story])
     out["keyPhrases"] = [
@@ -246,7 +258,7 @@ def _sanitize_place(
         for phrase in _clean_list(raw.get("keyPhrases"), 60)
         if 6 <= len(phrase) <= 60 and phrase in body
     ][:4]
-    if not (out["whyForYou"] or out["editorialLead"] or story):
+    if not (out["whyForYou"] or out["editorialLead"] or out["narrative"] or story):
         return None
     return out
 

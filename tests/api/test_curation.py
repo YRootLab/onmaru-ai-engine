@@ -394,3 +394,28 @@ def test_ranked_stream_when_second_place_finishes_first(monkeypatch: pytest.Monk
         events = _events(response.text)
         assert [name for name, _ in events] == ["overview", "reviews", "place", "place", "done"]
         assert [data["rank"] for name, data in events if name == "place"] == [1, 2]
+
+
+def test_five_seoul_places_keep_verified_details_and_distinct_copy() -> None:
+    from onmaru_ai.api.curation import CurationPlaceIn, _sanitize_place
+
+    body = _body()
+    names = ["북촌한옥마을", "은평한옥마을", "남산골한옥마을", "백인제가옥", "김춘영가옥"]
+    body.update(query="서울 한옥 산책", places=[
+        {"placeId": f"p-{i}", "title": name, "details": [f"{name} 자료", "<b>해설</b>", "해설"]}
+        for i, name in enumerate(names)
+    ])
+    fake = FakeGemini()
+    result = asyncio.run(_post(fake, body)).json()
+    assert len(result["places"]) == 5
+    for request in fake.requests:
+        text = request["contents"][0]["parts"][0]["text"]
+        material = json.loads(text.split("\n", 1)[1].rsplit("\n", 1)[0])
+        for row in material.get("places", [material.get("place")]):
+            assert row["details"] == [row["name"] + " 자료", "해설"]
+    place = CurationPlaceIn.model_validate(body["places"][0])
+    raw = {"whyForYou": "골목 산책", "editorialLead": "골목 산책",
+           "storyParagraphs": ["골목 산책", "한옥 거리"], "narrative": "한옥 거리"}
+    clean = _sanitize_place(raw, place, 1)
+    assert clean and clean["storyParagraphs"] == ["한옥 거리"]
+    assert not clean["editorialLead"] and not clean["narrative"]
