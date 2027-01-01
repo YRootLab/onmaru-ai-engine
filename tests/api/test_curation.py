@@ -425,3 +425,26 @@ def test_five_seoul_places_keep_verified_details_and_distinct_copy() -> None:
     clean = _sanitize_place(raw, place, 1)
     assert clean and clean["storyParagraphs"] == ["한옥 거리"]
     assert not clean["editorialLead"] and not clean["narrative"]
+
+
+def test_first_place_streams_before_slow_tail(monkeypatch: pytest.MonkeyPatch) -> None:
+    from onmaru_ai.api import curation
+
+    sent = asyncio.Event()
+    encode = curation._sse
+
+    async def generate(request: Any, place: Any, rank: int, **kwargs: Any) -> dict[str, Any]:
+        if rank == 2:
+            await asyncio.wait_for(sent.wait(), 1)
+        return {"rank": rank, "placeId": place.place_id}
+
+    def record(event: str, data: dict[str, Any]) -> str:
+        if event == "place" and data["rank"] == 1:
+            sent.set()
+        return encode(event, data)
+
+    monkeypatch.setattr(curation, "_curate_place", generate)
+    monkeypatch.setattr(curation, "_sse", record)
+    fresh, replay = asyncio.run(_stream(FakeGemini()))
+    assert fresh.text == replay.text
+    assert [name for name, _ in _events(fresh.text)] == ["overview", "reviews", "place", "place", "done"]
