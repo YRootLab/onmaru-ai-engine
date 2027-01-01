@@ -168,6 +168,8 @@ class CurationRequest(BaseModel):
 
 class _LlmConfig(BaseModel):
     provider_calls: int = 0
+    rate_limits: int = 0
+    retry_after: float = 0.0
     api_key: str
     model: str
     grounding: bool
@@ -365,7 +367,13 @@ async def _call_gemini(
                     json=body,
                     timeout=min(config.timeout, remaining),
                 )
-            if response.status_code in _TRANSIENT and attempt < 2:
+            if response.status_code == 429:
+                # Leave quota recovery to a later request, not every concurrent worker.
+                hint = response.headers.get("Retry-After", "").strip()
+                config.rate_limits += 1
+                seconds = float(hint) if hint.isascii() and hint.isdigit() else 30.0
+                config.retry_after = max(config.retry_after, seconds)
+            elif response.status_code in _TRANSIENT and attempt < 2:
                 delay = 0.4 * 2**attempt + random.random() * 0.2
                 hint = response.headers.get("Retry-After", "")
                 if hint.isdigit():
@@ -404,9 +412,20 @@ async def _curate_place(
     client: httpx.AsyncClient,
 ) -> dict[str, Any] | None:
     material = {"userRequest": request.query, "place": _place_material(place, rank)}
+    prompt = PLACE_PROMPT
+    if (
+        not _clean_list(place.details) and not _clean_list(place.reasons)
+        and _clean(place.summary) in {"", _clean(place.address)}
+    ):
+        prompt = f"""사용자의 산책·여행 취향에 맞춰 장소명과 주소만으로 안내합니다.
+{_KNOWLEDGE_POLICY}
+확인된 자료가 적으므로 whyForYou와 editorialLead를 서로 다른 한 문장씩만 작성하세요.
+질문의 조건과 위치를 연결하고 확인이 필요한 점을 제안하세요. 새 사실을 추측하지 마세요.
+storyParagraphs, experienceMoments, nearbySuggestions, keyPhrases는 빈 배열,
+narrative는 빈 문자열, 나머지는 짧은 구절로 쓰세요. 같은 내용을 반복하지 마세요."""
     label = f"place#{rank}"
     raw, candidate = await _call_gemini(
-        system=_localized_prompt(PLACE_PROMPT, request.locale),
+        system=_localized_prompt(prompt, request.locale),
         material=material,
         schema=PLACE_SCHEMA,
         config=config,
@@ -417,7 +436,7 @@ async def _curate_place(
     if raw is None and config.grounding and candidate.get("status") == 400:
         # Grounding unavailable for this model/quota: still answer from material + stable knowledge.
         raw, candidate = await _call_gemini(
-            system=PLACE_PROMPT,
+            system=_localized_prompt(prompt, request.locale),
             material=material,
             schema=PLACE_SCHEMA,
             config=config,
@@ -516,42 +535,40 @@ async def _stream(
     config: _LlmConfig | None,
     client: httpx.AsyncClient,
 ) -> AsyncGenerator[tuple[str, Any]]:
-    """Yields (event, data) as each piece finishes: places in completion order, then reviews and done."""
-    tasks: dict[asyncio.Task[Any], str] = {}
+    """Start all calls together, consume them in display order."""
     known = {p["rank"] for p in previous["places"]} if previous else set()
+    overview = None
+    places = []
     if config is not None:
         if not previous:
-            tasks[
-                asyncio.ensure_future(_curate_overview(request, config=config, client=client))
-            ] = "overview"
+            overview = asyncio.create_task(_curate_overview(request, config=config, client=client))
         for rank, place in enumerate(request.places, 1):
             if rank not in known and (not previous or rank in previous["retryableRanks"]):
-                tasks[
-                    asyncio.ensure_future(
-                        _curate_place(request, place, rank, config=config, client=client)
-                    )
-                ] = "place"
+                places.append(asyncio.create_task(
+                    _curate_place(request, place, rank, config=config, client=client)
+                ))
     reviews_task = asyncio.gather(
         *[_blog_reviews(p, client) for p in request.places if not previous]
     )
     try:
-        for finished in asyncio.as_completed(list(tasks)):
-            result = await finished
-            yield (
-                ("overview", result)
-                if isinstance(result, dict) and "intro" in result
-                else ("place", result)
-            )
+        if overview is not None:
+            yield "overview", await overview
         reviews = await reviews_task
         if not previous:
             yield (
                 "reviews",
                 {p.place_id: r for p, r in zip(request.places, reviews, strict=True) if r},
             )
+        for place_task in places:
+            yield "place", await place_task
     finally:
-        for task in [*tasks, reviews_task]:
+        pending: list[asyncio.Future[Any]] = [*places, reviews_task]
+        if overview is not None:
+            pending.append(overview)
+        for task in pending:
             if not task.done():
                 task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
 
 
 def install_curation(
@@ -595,11 +612,11 @@ def install_curation(
 
     def _log_result(
         body: CurationRequest, result: dict[str, Any], attempt: int, elapsed: float,
-        calls: int, recovered: int,
+        calls: int, recovered: int, first_ms: float, rate_limits: int,
     ) -> None:
         logger.info(
             "curation status=%s generated=%s places=%d/%d grounded=%d reviews=%d attempt=%d "
-            "duration_ms=%.0f provider_calls=%d recovered=%d",
+            "duration_ms=%.0f provider_calls=%d recovered=%d first_place_ms=%.0f rate_limits=%d",
             result["status"],
             result["generated"],
             len(result["places"]),
@@ -607,7 +624,7 @@ def install_curation(
             sum(1 for p in result["places"] if p.get("sources")),
             sum(len(r) for r in result["reviews"].values()),
             attempt,
-            elapsed * 1000, calls, recovered,
+            elapsed * 1000, calls, recovered, first_ms, rate_limits,
         )
 
     async def _pieces(
@@ -631,6 +648,7 @@ def install_curation(
             repair = not previous or (previous["retryableRanks"] and time.monotonic() >= retry_at)
             if repair:
                 started = time.monotonic()
+                first_ms = -1.0
                 attempts += 1
                 permanent = (
                     set(previous["failedRanks"]) - set(previous["retryableRanks"])
@@ -650,10 +668,12 @@ def install_curation(
                                 permanent.add(data["permanentFailure"])
                                 continue
                             result["places"].append(data)
-                            continue
+                            if previous:
+                                continue
+                            if first_ms < 0:
+                                first_ms = (time.monotonic() - started) * 1000
                         elif event == "reviews":
                             result["reviews"] = data
-                            continue
                         else:
                             continue
                         yield event, data
@@ -672,16 +692,19 @@ def install_curation(
                 _log_result(
                     body, result, attempts, time.monotonic() - started,
                     config.provider_calls if config else 0,
-                    len(found) - len(previous["places"]) if previous else 0,
+                    len(found) - len(previous["places"]) if previous else 0, first_ms,
+                    config.rate_limits if config else 0,
                 )
-                cache[key] = result, time.monotonic() + _REPAIR_DELAY, attempts
+                delay = max(_REPAIR_DELAY, config.retry_after if config else 0.0)
+                cache[key] = result, time.monotonic() + delay, attempts
                 cache.move_to_end(key)
                 while len(cache) > 500:
                     cache.popitem(last=False)
             # A repair may fill an earlier rank. Replay the merged list only once.
-            yield "reviews", result["reviews"]
-            for place in result["places"]:
-                yield "place", place
+            if previous:
+                yield "reviews", result["reviews"]
+                for place in result["places"]:
+                    yield "place", place
             meta = {
                 k: result[k]
                 for k in ("generated", "expectedPlaces", "failedRanks", "retryableRanks", "status")
@@ -711,7 +734,7 @@ def install_curation(
 
     @app.post("/internal/v1/journey/curate/stream", response_model=None)
     async def curate_stream(request: Request) -> JSONResponse | StreamingResponse:
-        """Same narrative as /curate, streamed as SSE: `overview`, one `place` per finished place, `reviews`, `done`."""
+        """Same narrative as /curate, streamed as SSE: `overview`, `reviews`, ranked `place` events, `done`."""
         if (denied := _authorize(request)) is not None:
             return denied
         body = await _parse(request)

@@ -7,3 +7,5 @@
 - #152는 재생 전체 결과 비교를 강화했다. 야간 평가용 GitHub secret, 승인된 전체 데이터와 녹화 실행 경로가 필요하다.
 - 오프라인 1,537건 통과, 141건 제외. 별도 PostgreSQL 통합 95건 통과. [정비 보고서](docs/maintenance-report-2027-01-01.md)
 - [#194](https://github.com/YRootLab/onmaru-ai-engine/issues/194) 문장부호 차이 중복 수정, #210 복구 측정 후 AI 이미지 AWS 배포.
+- [#210](https://github.com/YRootLab/onmaru-ai-engine/issues/210) 설명 지연 계측, #194 근거, [#152](https://github.com/YRootLab/onmaru-ai-engine/issues/152) 야간 인증 및 #112 #114 관측과 포트폴리오 기록.
+- #210 첫 장소를 마지막 생성까지 보류하던 문제와 429 즉시 재시도를 수정. #194 주소만 있는 자료의 설명을 간소화. #152 공개 3건으로만 녹화와 재생 검증. 전체 코퍼스·운영 비용 추세는 미검증. [측정 절차](docs/curation-latency.md)
