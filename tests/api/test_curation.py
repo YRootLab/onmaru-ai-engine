@@ -420,8 +420,8 @@ def test_five_seoul_places_keep_verified_details_and_distinct_copy() -> None:
         for row in material.get("places", [material.get("place")]):
             assert row["details"] == [row["name"] + " 자료", "해설"]
     place = CurationPlaceIn.model_validate(body["places"][0])
-    raw = {"whyForYou": "골목 산책", "editorialLead": "골목 산책",
-           "storyParagraphs": ["골목 산책", "한옥 거리"], "narrative": "한옥 거리"}
+    raw = {"whyForYou": "골목 산책", "editorialLead": "골목 산책.",
+           "storyParagraphs": ["골목 산책!", "한옥 거리", "한옥 거리."], "narrative": "한옥 거리!"}
     clean = _sanitize_place(raw, place, 1)
     assert clean and clean["storyParagraphs"] == ["한옥 거리"]
     assert not clean["editorialLead"] and not clean["narrative"]
