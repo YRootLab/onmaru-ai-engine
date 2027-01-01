@@ -245,13 +245,20 @@ def _sanitize_place(
         "practicalTips": _clean_list(raw.get("practicalTips")),
         "nearbySuggestions": _clean_list(raw.get("nearbySuggestions"), 60),
     }
-    if out["editorialLead"] == out["whyForYou"]:
-        out["editorialLead"] = ""
-    seen = {out["whyForYou"], out["editorialLead"]}
-    story = [paragraph for paragraph in story if paragraph not in seen]
+    seen: set[str] = set()
+
+    def distinct(text: str) -> str:
+        key = text.rstrip(" .!?…。！？")
+        if not key or key in seen:
+            return ""
+        seen.add(key)
+        return text
+
+    out["whyForYou"] = distinct(out["whyForYou"])
+    out["editorialLead"] = distinct(out["editorialLead"])
+    story = [text for text in story if distinct(text)]
     out["storyParagraphs"] = story
-    if out["narrative"] in seen or out["narrative"] in story:
-        out["narrative"] = ""
+    out["narrative"] = distinct(out["narrative"])
     # 하이라이트는 실제로 쓰인 문장 안에 그대로 있는 구절만 남긴다(지어낸 구절이 강조되지 않게).
     body = " ".join([out["whyForYou"], out["editorialLead"], out["narrative"], *story])
     out["keyPhrases"] = [
