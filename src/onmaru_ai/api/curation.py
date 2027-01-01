@@ -404,9 +404,20 @@ async def _curate_place(
     client: httpx.AsyncClient,
 ) -> dict[str, Any] | None:
     material = {"userRequest": request.query, "place": _place_material(place, rank)}
+    prompt = PLACE_PROMPT
+    if (
+        not _clean_list(place.details) and not _clean_list(place.reasons)
+        and _clean(place.summary) in {"", _clean(place.address)}
+    ):
+        prompt = f"""사용자의 산책·여행 취향에 맞춰 장소명과 주소만으로 안내합니다.
+{_KNOWLEDGE_POLICY}
+확인된 자료가 적으므로 whyForYou와 editorialLead를 서로 다른 한 문장씩만 작성하세요.
+질문의 조건과 위치를 연결하고 확인이 필요한 점을 제안하세요. 새 사실을 추측하지 마세요.
+storyParagraphs, experienceMoments, nearbySuggestions, keyPhrases는 빈 배열,
+narrative는 빈 문자열, 나머지는 짧은 구절로 쓰세요. 같은 내용을 반복하지 마세요."""
     label = f"place#{rank}"
     raw, candidate = await _call_gemini(
-        system=_localized_prompt(PLACE_PROMPT, request.locale),
+        system=_localized_prompt(prompt, request.locale),
         material=material,
         schema=PLACE_SCHEMA,
         config=config,
@@ -417,7 +428,7 @@ async def _curate_place(
     if raw is None and config.grounding and candidate.get("status") == 400:
         # Grounding unavailable for this model/quota: still answer from material + stable knowledge.
         raw, candidate = await _call_gemini(
-            system=PLACE_PROMPT,
+            system=_localized_prompt(prompt, request.locale),
             material=material,
             schema=PLACE_SCHEMA,
             config=config,

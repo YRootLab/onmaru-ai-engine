@@ -448,3 +448,13 @@ def test_first_place_streams_before_slow_tail(monkeypatch: pytest.MonkeyPatch) -
     fresh, replay = asyncio.run(_stream(FakeGemini()))
     assert fresh.text == replay.text
     assert [name for name, _ in _events(fresh.text)] == ["overview", "reviews", "place", "place", "done"]
+
+
+def test_address_only_prompt_requests_brief_copy_without_truncating_evidence() -> None:
+    body = _body()
+    body["places"][1].update(summary=body["places"][1]["address"])
+    fake = FakeGemini()
+    asyncio.run(_post(fake, body))
+    prompts = [r["systemInstruction"]["parts"][0]["text"] for r in fake.requests]
+    assert sum("장소명과 주소만으로" in p for p in prompts) == 1
+    assert PLACE_PROMPT in prompts
