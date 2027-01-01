@@ -425,3 +425,49 @@ def test_five_seoul_places_keep_verified_details_and_distinct_copy() -> None:
     clean = _sanitize_place(raw, place, 1)
     assert clean and clean["storyParagraphs"] == ["한옥 거리"]
     assert not clean["editorialLead"] and not clean["narrative"]
+
+
+def test_first_place_streams_before_slow_tail(monkeypatch: pytest.MonkeyPatch) -> None:
+    from onmaru_ai.api import curation
+
+    sent = asyncio.Event()
+    encode = curation._sse
+
+    async def generate(request: Any, place: Any, rank: int, **kwargs: Any) -> dict[str, Any]:
+        if rank == 2:
+            await asyncio.wait_for(sent.wait(), 1)
+        return {"rank": rank, "placeId": place.place_id}
+
+    def record(event: str, data: dict[str, Any]) -> str:
+        if event == "place" and data["rank"] == 1:
+            sent.set()
+        return encode(event, data)
+
+    monkeypatch.setattr(curation, "_curate_place", generate)
+    monkeypatch.setattr(curation, "_sse", record)
+    fresh, replay = asyncio.run(_stream(FakeGemini()))
+    assert fresh.text == replay.text
+    assert [name for name, _ in _events(fresh.text)] == ["overview", "reviews", "place", "place", "done"]
+
+
+def test_address_only_prompt_requests_brief_copy_without_truncating_evidence() -> None:
+    body = _body()
+    body["places"][1].update(summary=body["places"][1]["address"])
+    fake = FakeGemini()
+    asyncio.run(_post(fake, body))
+    prompts = [r["systemInstruction"]["parts"][0]["text"] for r in fake.requests]
+    assert sum("장소명과 주소만으로" in p for p in prompts) == 1
+    assert PLACE_PROMPT in prompts
+
+
+def test_rate_limit_defers_repair_without_retry_storm() -> None:
+    class Limited(FakeGemini):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            self.requests.append(json.loads(request.content))
+            return httpx.Response(429, headers={"Retry-After": "1"})
+
+    fake = Limited()
+    fresh, replay = asyncio.run(_stream(fake))
+    assert len(fake.requests) == 3
+    assert fresh.text == replay.text
+    assert _events(fresh.text)[-1][1]["retryableRanks"] == [1, 2]

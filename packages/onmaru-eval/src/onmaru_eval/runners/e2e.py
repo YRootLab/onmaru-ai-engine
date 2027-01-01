@@ -63,16 +63,20 @@ class E2ERunner(BaseRunner):
         | None = None,
         transport: CassetteGeminiTransport | None = None,
         request_versions: Versions | None = None,
+        model_name: str = "gemini-2.5-flash",
+        api_key: str = "offline-evaluation-only",
+        generation_timeout: float = 1,
     ) -> None:
         self._catalog = catalog
+        self._generation_timeout = generation_timeout
         self._planner = QueryPlanner(catalog=catalog)
         self._recorder = recorder or LLMRecorder(mode="PLAYBACK_ONLY")
         self._generation_input_loader = generation_input_loader
         self._request_versions = request_versions
         self._generator = EvidenceGenerator(GeminiAdapter(
-            GeminiConfig("eval", "gemini-2.5-flash", 2048, GeminiPricing(0, 0)),
+            GeminiConfig("eval", model_name, 2048, GeminiPricing(0, 0)),
             transport or CassetteGeminiTransport(self._recorder),
-            api_key="offline-evaluation-only",
+            api_key=api_key,
             telemetry_sink=InMemoryTelemetrySink(),
         ))
 
@@ -269,7 +273,9 @@ class E2ERunner(BaseRunner):
             data = self._generation_input_loader(case, approved_plan)
             if data.approved_plan != approved_plan:
                 raise ValueError("Generation input does not match approved plan")
-            generated = asyncio.run(self._generator.generate(data, timeout_seconds=1))
+            generated = asyncio.run(
+                self._generator.generate(data, timeout_seconds=self._generation_timeout)
+            )
             if generated.fallback is not None:
                 generation_error = generated.fallback.value
                 raise ValueError(generated.fallback.value)
