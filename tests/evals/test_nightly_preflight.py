@@ -20,6 +20,17 @@ def test_public_gate(
     output = tmp_path / "report.json"
     monkeypatch.setattr(sys, "argv", ["gate", str(output)])
     monkeypatch.setenv(KEY, "  " if mode == "missing" else "fake-sensitive-key")
+    dialog = tmp_path / "dialog.json"
+    dialog.write_text(
+        json.dumps(
+            {
+                "passed": True,
+                "cases": [{"passed": True, "generation_turns": 2, "grounded_generation_turns": 2}],
+            }
+        )
+    )
+    monkeypatch.setenv("DIALOG_REPORT", str(dialog))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     calls = []
 
     def evaluate(key: str, path: Path, live: bool) -> list[dict[str, Any]]:
@@ -53,3 +64,13 @@ def test_nightly_workflow_restricts_credentials_and_artifacts() -> None:
         .endswith('scripts/nightly_public.py "$RUNNER_TEMP/nightly-diagnostic.json"')
     )
     assert steps[-1]["with"]["path"] == "${{ runner.temp }}/nightly-diagnostic.json"
+
+
+def test_nightly_public_dialog_requires_every_generated_turn_grounded() -> None:
+    case = {"passed": True, "generation_turns": 2, "grounded_generation_turns": 2}
+    report = {"passed": True, "cases": [case]}
+    assert gate.dialog_counts(report) == (2, 2)
+    for total, grounded in [(0, 0), (2, 1)]:
+        case.update(generation_turns=total, grounded_generation_turns=grounded)
+        with pytest.raises(ValueError):
+            gate.dialog_counts(report)

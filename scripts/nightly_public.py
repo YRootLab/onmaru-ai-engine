@@ -52,27 +52,67 @@ def evaluate(key: str, path: Path, live: bool) -> list[dict[str, object]]:
     return [{k: v for k, v in r.observed.items() if k != "latencyMs"} for r in results]
 
 
+def dialog_counts(report: dict[str, object]) -> tuple[int, int]:
+    cases = report.get("cases")
+    if report.get("passed") is not True or not isinstance(cases, list):
+        raise ValueError("Invalid dialog report")
+    total = 0
+    for case in cases:
+        count = case["generation_turns"]
+        if (
+            case["passed"] is not True
+            or type(count) is not int
+            or count < 0
+            or count != case["grounded_generation_turns"]
+        ):
+            raise ValueError("Ungrounded dialog")
+        total += count
+    if not total:
+        raise ValueError("No generation evidence")
+    return total, total
+
+
 def main() -> int:
     start = time.monotonic()
     key = os.environ.get("ONMARU_SECRET_GEMINI_API_KEY_CURRENT", "").strip()
     status = "MISSING_REQUIRED_SECRET" if not key else "EVALUATION_FAILED"
+    metrics: dict[str, int] = {}
     try:
         if key:
+            count, grounded = dialog_counts(
+                json.loads(Path(os.environ["DIALOG_REPORT"]).read_text())
+            )
+            metrics.update(dialogGenerationTurns=count, dialogGroundedTurns=grounded)
+            start = time.monotonic()
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "record.json"
                 observed = evaluate(key, path, True)
                 if path.is_file() and observed == evaluate("offline", path, False):
                     status = "PUBLIC_REPLAY_PASSED"
+                    metrics.update(
+                        replayedCases=len(observed),
+                        groundedCases=sum(x.get("grounded") is True for x in observed),
+                    )
     except Exception:
         pass  # Provider errors may contain sensitive information.
+    duration = round((time.monotonic() - start) * 1000)
+    if status == "PUBLIC_REPLAY_PASSED":
+        # Public single-turn recording + replay only. Reference run 53112748007.
+        metrics.update(referenceMs=996, durationDeltaMs=duration - 996)
     report = {
+        **metrics,
         "model": MODEL,
         "status": status,
         "scope": "public-fixture",
-        "durationMs": round((time.monotonic() - start) * 1000),
+        "durationMs": duration,
     }
     Path(sys.argv[1]).write_text(json.dumps(report) + "\n")
     print(json.dumps(report))
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(summary).open("a") as stream:
+            stream.write("### Public fixture metrics\n")
+            for name, value in report.items():
+                stream.write(f"- {name} = {value}\n")
     return 0 if status == "PUBLIC_REPLAY_PASSED" else 2 if not key else 1
 
 

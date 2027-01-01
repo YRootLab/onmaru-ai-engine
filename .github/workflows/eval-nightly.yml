@@ -25,8 +25,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Install locked dependencies
         run: uv sync --frozen --all-groups
+      - name: Replay public multi-turn dialogue without credentials
+        run: |
+          .venv/bin/onmaru-eval dialog \
+            --scenario packages/onmaru-eval/fixtures/offline/dialog-cases.json \
+            --offline-runtime packages/onmaru-eval/fixtures/offline/dialog-runtime.json \
+            --output "$RUNNER_TEMP/dialog.json"
       - name: Record and replay three public cases
         env:
+          DIALOG_REPORT: ${{ runner.temp }}/dialog.json
           ONMARU_SECRET_GEMINI_API_KEY_CURRENT: ${{ secrets.ONMARU_SECRET_GEMINI_API_KEY_CURRENT }}
         run: |
           rm -f "$RUNNER_TEMP/nightly-diagnostic.json"

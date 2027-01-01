@@ -10,3 +10,4 @@
 - [#210](https://github.com/YRootLab/onmaru-ai-engine/issues/210) 설명 지연 계측, #194 근거, [#152](https://github.com/YRootLab/onmaru-ai-engine/issues/152) 야간 인증 및 #112 #114 관측과 포트폴리오 기록.
 - #210 첫 장소를 마지막 생성까지 보류하던 문제와 429 즉시 재시도를 수정. #194 주소만 있는 자료의 설명을 간소화. #152 공개 3건으로만 녹화와 재생 검증. 전체 코퍼스·운영 비용 추세는 미검증. [측정 절차](docs/curation-latency.md)
 - [#194](https://github.com/YRootLab/onmaru-ai-engine/issues/194) 서술 분량, #210 복구 계측, #152 야간 지표, #114 #112 검증.
+- 서울 5곳 실호출에서 4~5개 본문 블록, 6/6회 토큰 확인. 오프라인 1538 통과, 141 제외. 공개 다회 대화 2/2 근거 검증. #114 FE #474 및 #112 주간 관측은 미완료.
