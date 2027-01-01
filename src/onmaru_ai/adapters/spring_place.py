@@ -22,6 +22,18 @@ _TRACEPARENT = re.compile(r"00-([a-f0-9]{32})-([a-f0-9]{16})-([a-f0-9]{2})")
 _SQL_ROUTES = frozenset(("SQL_ONLY", "SQL_PLUS_RETRIEVAL"))
 
 
+PlaceLookupErrorCode = Literal[
+    "ROUTE_NOT_ELIGIBLE",
+    "GRANT_MISSING",
+    "CORRELATION_INVALID",
+    "LOOKUP_ALREADY_ATTEMPTED",
+    "SPRING_TIMEOUT",
+    "GRANT_REJECTED",
+    "SPRING_UNAVAILABLE",
+    "INVALID_RESPONSE",
+]
+
+
 class PlaceLookupDisposition(StrEnum):
     """Closed orchestration decisions; no downstream exception text is exposed."""
 
@@ -93,19 +105,7 @@ class PlaceLookupResponse(ClosedModel):
 class PlaceLookupOutcome(ClosedModel):
     disposition: PlaceLookupDisposition
     places: tuple[CanonicalPlaceProjection, ...] = ()
-    error_code: (
-        Literal[
-            "ROUTE_NOT_ELIGIBLE",
-            "GRANT_MISSING",
-            "CORRELATION_INVALID",
-            "LOOKUP_ALREADY_ATTEMPTED",
-            "SPRING_TIMEOUT",
-            "GRANT_REJECTED",
-            "SPRING_UNAVAILABLE",
-            "INVALID_RESPONSE",
-        ]
-        | None
-    ) = None
+    error_code: PlaceLookupErrorCode | None = None
 
     @model_validator(mode="after")
     def consistent_result(self) -> Self:
@@ -192,7 +192,8 @@ class SpringPlaceQueryAdapter:
         )
         try:
             async with asyncio.timeout(self._timeout_seconds):
-                response = await self._client.post(
+                async with self._client.stream(
+                    "POST",
                     self._url,
                     content=request.model_dump_json(by_alias=True),
                     headers={
@@ -203,20 +204,23 @@ class SpringPlaceQueryAdapter:
                         "traceparent": traceparent,
                     },
                     timeout=httpx.Timeout(self._timeout_seconds),
-                )
+                ) as response:
+                    if response.status_code in (401, 403, 409, 410):
+                        return self._failure(plan, "GRANT_REJECTED")
+                    if response.status_code != 200:
+                        return self._failure(plan, "SPRING_UNAVAILABLE")
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
+                            return self._failure(plan, "INVALID_RESPONSE")
+                        body.extend(chunk)
         except (TimeoutError, httpx.TimeoutException):
             return self._failure(plan, "SPRING_TIMEOUT")
         except httpx.HTTPError:
             return self._failure(plan, "SPRING_UNAVAILABLE")
 
-        if response.status_code in (401, 403, 409, 410):
-            return self._failure(plan, "GRANT_REJECTED")
-        if response.status_code != 200:
-            return self._failure(plan, "SPRING_UNAVAILABLE")
-        if len(response.content) > MAX_RESPONSE_BYTES:
-            return self._failure(plan, "INVALID_RESPONSE")
         try:
-            parsed_response = PlaceLookupResponse.model_validate_json(response.content)
+            parsed_response = PlaceLookupResponse.model_validate_json(body)
         except (ValidationError, ValueError):
             return self._failure(plan, "INVALID_RESPONSE")
         approved_fields = frozenset(plan.approved_canonical_fields)
@@ -225,18 +229,11 @@ class SpringPlaceQueryAdapter:
             and parsed_response.plan_hash != plan.approved_plan_hash
         ):
             return self._failure(plan, "INVALID_RESPONSE")
-        if (
-            parsed_response.source_revocation_sequence > 0
-            and (
-                parsed_response.source_revocation_sequence
-                != plan.versions.source_revocation_sequence
-            )
+        if parsed_response.source_revocation_sequence > 0 and (
+            parsed_response.source_revocation_sequence != plan.versions.source_revocation_sequence
         ):
             return self._failure(plan, "INVALID_RESPONSE")
-        if any(
-            not place.populated_fields() <= approved_fields
-            for place in parsed_response.places
-        ):
+        if any(not place.populated_fields() <= approved_fields for place in parsed_response.places):
             return self._failure(plan, "INVALID_RESPONSE")
         return PlaceLookupOutcome.model_validate(
             {
@@ -259,16 +256,7 @@ class SpringPlaceQueryAdapter:
     @staticmethod
     def _failure(
         plan: ApprovedQueryPlan,
-        error_code: Literal[
-            "ROUTE_NOT_ELIGIBLE",
-            "GRANT_MISSING",
-            "CORRELATION_INVALID",
-            "LOOKUP_ALREADY_ATTEMPTED",
-            "SPRING_TIMEOUT",
-            "GRANT_REJECTED",
-            "SPRING_UNAVAILABLE",
-            "INVALID_RESPONSE",
-        ],
+        error_code: PlaceLookupErrorCode,
         *,
         eligible: bool = True,
     ) -> PlaceLookupOutcome:

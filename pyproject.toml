@@ -74,3 +74,11 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 strict = true
 files = ["src", "tests", "packages/onmaru-eval/src", "packages/onmaru-eval/tests"]
+
+# Fixed HTML/SVG literals preserve the generated report layout and exact text.
+# Keep all other lint rules active for these standalone artifact builders.
+[tool.ruff.lint.per-file-ignores]
+"docs/ai-rag/reports/build_canary_role_boundary_html.py" = ["E501"]
+"docs/ai-rag/reports/build_system_briefing.py" = ["E501"]
+"docs/ai-rag/reports/diagrams/build_ai_engine_architecture.py" = ["E501"]
+"docs/ai-rag/reports/diagrams/build_quality_harness_architecture.py" = ["E501"]
